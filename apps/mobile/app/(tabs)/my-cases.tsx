@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, Text, ScrollView, ActivityIndicator, TouchableOpacity, FlatList, RefreshControl } from 'react-native';
+import { View, Text, ScrollView, ActivityIndicator, TouchableOpacity, FlatList, RefreshControl, TextInput } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { router } from 'expo-router';
 import NetInfo from '@react-native-community/netinfo';
@@ -91,6 +91,7 @@ export default function MyCasesScreen() {
   const [cases, setCases] = useState<CaseData[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<FilterType>('all');
+  const [query, setQuery] = useState('');
   const [conflictDrafts, setConflictDrafts] = useState<{ entryId: string; residentId: string }[]>([]);
   const [isOffline, setIsOffline] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -162,14 +163,21 @@ export default function MyCasesScreen() {
     setRefreshing(false);
   }, [loadCases]);
 
-  const filteredCases = useMemo(() =>
-    filter === 'all'
-      ? cases
-      : filter === 'conflict'
-        ? cases.filter(c => conflictDrafts.some(d => d.entryId === c.id))
-        : cases.filter(c => c.status === filter),
-  [filter, cases, conflictDrafts]
-  );
+  const filteredCases = useMemo(() => {
+    const base =
+      filter === 'all'
+        ? cases
+        : filter === 'conflict'
+          ? cases.filter(c => conflictDrafts.some(d => d.entryId === c.id))
+          : cases.filter(c => c.status === filter);
+    const needle = query.trim().toLowerCase();
+    if (!needle) return base;
+    return base.filter((c) =>
+      [c.template_name, c.template_specialty, c.case_date, c.patient_hash, c.patient_mrn, c.status]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(needle)),
+    );
+  }, [filter, cases, conflictDrafts, query]);
 
   const handleCaseTap = useCallback((c: CaseData) => {
     if (c.status === 'rejected') {
@@ -217,6 +225,26 @@ export default function MyCasesScreen() {
           </TouchableOpacity>
         </View>
       )}
+
+      <TextInput
+        value={query}
+        onChangeText={(v) => setQuery(v.slice(0, 80))}
+        placeholder="Search by date, template or patient hash"
+        placeholderTextColor={clinicalTokens.colors.text.muted}
+        accessibilityLabel="Search cases"
+        style={{
+          backgroundColor: '#FFFFFF',
+          borderRadius: 12,
+          borderWidth: 1,
+          borderColor: 'rgba(0,122,255,0.15)',
+          paddingHorizontal: 14,
+          paddingVertical: 10,
+          marginBottom: 10,
+          fontFamily: clinicalTokens.fonts.body,
+          fontSize: 14,
+          color: clinicalTokens.colors.text.primary,
+        }}
+      />
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} className="gap-2 mb-3">
         {FILTER_CHIPS.map((chip) => (
