@@ -28,11 +28,13 @@ export async function submitDraftEntry(
 ): Promise<SubmitResult> {
   const { data: entry } = await supabase
     .from('case_entries')
-    .select('id, tenant_id, resident_id, status')
+    .select('id, tenant_id, resident_id, status, deleted_at')
     .eq('id', entryId)
     .single();
 
-  if (!entry) return { status: 404, body: { error: 'Not found' } };
+  if (!entry || (entry as { deleted_at?: string | null }).deleted_at) {
+    return { status: 404, body: { error: 'Not found' } };
+  }
   if (entry.status !== 'draft') {
     return { status: 400, body: { error: 'Can only submit drafts' } };
   }

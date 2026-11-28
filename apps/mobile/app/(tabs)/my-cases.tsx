@@ -94,6 +94,7 @@ export default function MyCasesScreen() {
   const [conflictDrafts, setConflictDrafts] = useState<{ entryId: string; residentId: string }[]>([]);
   const [isOffline, setIsOffline] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [limit, setLimit] = useState(100);
 
   const loadCases = useCallback(async () => {
     setLoading(true);
@@ -114,7 +115,7 @@ export default function MyCasesScreen() {
       .eq('resident_id', profile.id)
       .is('deleted_at', null)
       .order('case_date', { ascending: false })
-      .limit(100);
+      .range(0, limit - 1);
 
     const mapped: CaseData[] = (entries ?? []).map((entry) => ({
       id: entry.id,
@@ -135,7 +136,7 @@ export default function MyCasesScreen() {
     setConflictDrafts([]);
 
     setLoading(false);
-  }, []);
+  }, [limit]);
 
   useEffect(() => {
     loadCases();
@@ -246,6 +247,20 @@ export default function MyCasesScreen() {
           <View className="bg-white rounded-xl p-6 border border-[#007AFF]/15 items-center">
             <Text className="text-gray-500" style={{ fontFamily: clinicalTokens.fonts.body }}>No cases found.</Text>
           </View>
+        }
+        ListFooterComponent={
+          cases.length >= limit ? (
+            <TouchableOpacity
+              onPress={() => setLimit((current) => current + 100)}
+              accessibilityRole="button"
+              accessibilityLabel="Load more cases"
+              style={{ alignItems: 'center', paddingVertical: 14 }}
+            >
+              <Text style={{ fontFamily: clinicalTokens.fonts.heading, color: clinicalTokens.colors.primary.DEFAULT }}>
+                Load more
+              </Text>
+            </TouchableOpacity>
+          ) : null
         }
         renderItem={renderItem}
       />

@@ -186,6 +186,7 @@ export default function CaseForm({ tenantId, tenantSlug, initialStatus, duplicat
           .from('case_entries')
           .select('template_id, is_deidentified, patient_age_years, field_values, accreditation_mappings')
           .eq('id', duplicateCaseId)
+          .is('deleted_at', null)
           .single();
         if (error || !data) {
           if (error) {
