@@ -68,6 +68,13 @@ export async function submitApproval(deps: {
   });
 }
 
+export async function requestVerification(deps: {
+  capability: CapabilitySnapshot | null;
+  write: () => Promise<unknown>;
+}): Promise<OpOutcome> {
+  return runGuardedMutation({ capability: deps.capability, action: 'case:edit', write: deps.write });
+}
+
 export async function submitEvaluation(deps: {
   capability: CapabilitySnapshot | null;
   write: () => Promise<unknown>;

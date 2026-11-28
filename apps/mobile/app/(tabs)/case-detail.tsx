@@ -12,7 +12,7 @@ import { useLocalSearchParams, router } from 'expo-router';
 import NetInfo from '@react-native-community/netinfo';
 import { supabase } from '../../lib/supabase';
 import { bestKnownCapability } from '../../lib/session';
-import { submitApproval } from '../../lib/operations';
+import { submitApproval, requestVerification } from '../../lib/operations';
 import { submitSavedCase } from '../../lib/mobile-api';
 
 import { useHaptics } from '../../lib/haptics';
@@ -39,6 +39,7 @@ interface CaseDetail {
   patient_hash: string | null;
   field_values: Record<string, unknown>;
   rejection_comment: string | null;
+  has_approval_request: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -53,6 +54,7 @@ export default function CaseDetailScreen() {
   const [viewerTenantId, setViewerTenantId] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
   const [submittingDraft, setSubmittingDraft] = useState(false);
+  const [requestingVerification, setRequestingVerification] = useState(false);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [rejectComment, setRejectComment] = useState('');
 
@@ -113,6 +115,7 @@ export default function CaseDetailScreen() {
           patient_hash: e.patient_hash as string,
           field_values: (e.field_values ?? {}) as Record<string, unknown>,
           rejection_comment: ((rejectionRequest?.comment as string | undefined) ?? null) as string | null,
+          has_approval_request: Array.isArray(e.approval_requests) && e.approval_requests.length > 0,
           created_at: e.created_at as string,
           updated_at: e.updated_at as string,
         });
@@ -201,6 +204,49 @@ export default function CaseDetailScreen() {
     setRejectModalOpen(false);
     handleApprovalAction('reject', trimmed);
   }, [rejectComment, handleApprovalAction]);
+
+  const handleRequestVerification = useCallback(async () => {
+    if (!caseId || !viewerTenantId || requestingVerification) return;
+    setRequestingVerification(true);
+    const capability = await bestKnownCapability(supabase as never);
+    const outcome = await requestVerification({
+      capability,
+      write: async () => {
+        const { data: supervisors, error: supervisorError } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('tenant_id', viewerTenantId)
+          .in('role', ['supervisor', 'director'])
+          .limit(50);
+        if (supervisorError) throw new Error(supervisorError.message);
+        if (!supervisors || supervisors.length === 0) {
+          throw new Error('No supervisors or directors are available for verification.');
+        }
+        const { error } = await supabase.from('approval_requests').insert(
+          supervisors.map((s: { id: string }) => ({
+            tenant_id: viewerTenantId,
+            entry_id: caseId,
+            supervisor_id: s.id,
+            status: 'pending',
+            comment: 'Verification requested by resident',
+          })),
+        );
+        if (error) throw new Error(error.message);
+      },
+    });
+    setRequestingVerification(false);
+    if (outcome.kind === 'confirmed') {
+      haptics.submitSuccess();
+      await loadCase();
+      Alert.alert('Requested', 'Your supervisors can now verify this case.');
+    } else if (outcome.kind === 'denied') {
+      Alert.alert('Not permitted', outcome.reason);
+    } else if (outcome.kind === 'transient') {
+      Alert.alert('Connection issue', 'Could not send the request. Try again.');
+    } else {
+      Alert.alert('Could not request verification', outcome.copy);
+    }
+  }, [caseId, viewerTenantId, requestingVerification, haptics, loadCase]);
 
   const handleSubmitDraft = useCallback(async () => {
     if (!caseId || submittingDraft) return;
@@ -331,6 +377,24 @@ export default function CaseDetailScreen() {
         </GlassPanel>
         </Animated.View>
       )}
+
+      {caseDetail.status === 'approved' &&
+        role === 'resident' &&
+        !caseDetail.has_approval_request && (
+          <Animated.View entering={Entering.staggeredSlideUp(0)}>
+            <TouchableOpacity
+              className="rounded-xl py-4 items-center mb-3 border border-[#007AFF]/40 bg-[#007AFF]/10"
+              onPress={handleRequestVerification}
+              disabled={requestingVerification || isOffline}
+              accessibilityLabel="Request verification for this case"
+              accessibilityRole="button"
+            >
+              <Text style={{ fontFamily: clinicalTokens.fonts.heading }} className="text-primary">
+                {requestingVerification ? 'Sending…' : 'Request verification'}
+              </Text>
+            </TouchableOpacity>
+          </Animated.View>
+        )}
 
       {viewerProfileId && viewerTenantId && (
         <CaseComments
