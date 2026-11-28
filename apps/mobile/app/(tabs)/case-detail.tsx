@@ -14,6 +14,7 @@ import { supabase } from '../../lib/supabase';
 import { bestKnownCapability } from '../../lib/session';
 import { submitApproval, requestVerification } from '../../lib/operations';
 import { submitSavedCase } from '../../lib/mobile-api';
+import { logPhiRead } from '../../lib/security/audit-trail';
 
 import { useHaptics } from '../../lib/haptics';
 import Animated from 'react-native-reanimated';
@@ -44,6 +45,13 @@ interface CaseDetail {
   updated_at: string;
 }
 
+function maskIdentifier(value: string | null): string {
+  if (!value) return '—';
+  const trimmed = value.trim();
+  if (trimmed.length <= 4) return '••••';
+  return `••••${trimmed.slice(-4)}`;
+}
+
 export default function CaseDetailScreen() {
   const { caseId } = useLocalSearchParams<{ caseId: string }>();
   const [caseDetail, setCaseDetail] = useState<CaseDetail | null>(null);
@@ -51,6 +59,8 @@ export default function CaseDetailScreen() {
   const [isOffline, setIsOffline] = useState(false);
   const [role, setRole] = useState<UserRole | null>(null);
   const [viewerProfileId, setViewerProfileId] = useState<string | null>(null);
+  const [viewerUserId, setViewerUserId] = useState<string | null>(null);
+  const [phiRevealed, setPhiRevealed] = useState(false);
   const [viewerTenantId, setViewerTenantId] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
   const [submittingDraft, setSubmittingDraft] = useState(false);
@@ -62,6 +72,7 @@ export default function CaseDetailScreen() {
 
   const loadCase = useCallback(async () => {
     if (!caseId) return;
+    setPhiRevealed(false);
 
     const {
       data: { user },
@@ -83,6 +94,7 @@ export default function CaseDetailScreen() {
     }
 
     setRole(profile.role as UserRole);
+    setViewerUserId(user.id);
     setViewerProfileId(profile.id as string);
     setViewerTenantId(profile.tenant_id as string);
 
@@ -332,10 +344,10 @@ export default function CaseDetailScreen() {
         ) : (
           <View>
             <Text className="text-gray-900 text-sm" style={{ fontFamily: 'Geist Mono' }}>
-              MRN: {caseDetail.patient_mrn ?? '—'}
+              MRN: {phiRevealed ? caseDetail.patient_mrn ?? '—' : maskIdentifier(caseDetail.patient_mrn)}
             </Text>
             <Text className="text-gray-400 text-xs mt-1" style={{ fontFamily: 'Geist Mono' }}>
-              DOB: {caseDetail.patient_dob ?? '—'}
+              DOB: {phiRevealed ? caseDetail.patient_dob ?? '—' : maskIdentifier(caseDetail.patient_dob)}
             </Text>
           </View>
         )}
@@ -377,6 +389,33 @@ export default function CaseDetailScreen() {
         </GlassPanel>
         </Animated.View>
       )}
+
+      {!caseDetail.is_deidentified &&
+        !phiRevealed &&
+        viewerUserId &&
+        (caseDetail.patient_mrn || caseDetail.patient_dob) && (
+          <TouchableOpacity
+            onPress={() => {
+              setPhiRevealed(true);
+              void logPhiRead({
+                userId: viewerUserId,
+                table: 'case_entries',
+                rowId: caseDetail.id,
+                phiFields: {
+                  patient_mrn: caseDetail.patient_mrn,
+                  patient_dob: caseDetail.patient_dob,
+                },
+              });
+            }}
+            accessibilityLabel="Reveal patient identifiers"
+            accessibilityRole="button"
+            style={{ alignSelf: 'flex-start', marginBottom: 12, paddingHorizontal: 12, paddingVertical: 8 }}
+          >
+            <Text style={{ fontFamily: clinicalTokens.fonts.heading, color: clinicalTokens.colors.primary.DEFAULT }}>
+              Reveal patient identifiers
+            </Text>
+          </TouchableOpacity>
+        )}
 
       {caseDetail.status === 'approved' &&
         role === 'resident' &&
