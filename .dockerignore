@@ -1,7 +1,16 @@
 .git
 .gitignore
+# Bare patterns match ROOT-level paths only — nested workspace dirs must use
+# ** globs. Without **/node_modules the host's (possibly stale) apps/*/node_modules
+# and packages/*/node_modules get COPY'd over the container's pnpm install,
+# leaving dangling symlinks (observed: host had next@16.3.1, lockfile says 16.4.6
+# → "Cannot find module /app/apps/web/node_modules/next/dist/bin/next").
 node_modules
+**/node_modules
 .next
+**/.next
+.turbo
+**/.turbo
 .expo
 coverage
 .superpowers
@@ -15,4 +24,6 @@ docs
 .vscode
 .idea
 .env
-.env.local
+.env.*
+**/.env
+**/.env.*
