@@ -19,7 +19,10 @@
 > Task 43 (CD-004): `--include-all` removed from the CD `db push`. Note: the plan text below is
 > stale — the workflow uses `supabase db push --linked` with SUPABASE_ACCESS_TOKEN, not `--db-url`;
 > the fix honored the plan's goal (only unapplied migrations ship, destructive re-runs impossible).
-> Next undone task: **Task 44**.
+> Task 44 (VR-001): `apps/web/Dockerfile` standalone output switch was already in place; the real
+> build blockers were `.dockerignore` context pollution (nested node_modules/.env copied from the
+> host) — fixed and verified with a full local image build + all 3 ci.yml docker-boot gates.
+> Next undone task: **Task 45**.
 
 > **Status (2026-11-27, Task 42):** Verified against `supabase/functions/manifest.json` + disk: the
 > cd.yml deploy matrix already deploys exactly the 9 spec'd functions (`ai-insights, ai-quality,
@@ -903,8 +906,21 @@ await adminClient.from('notifications').insert({ tenant_id, user_id: caseEntry.r
 **Files:**
 - Modify: `Dockerfile.web`
 
-- [ ] **Step 1:** Add `ENV NEXT_OUTPUT=standalone` before the build step in `Dockerfile.web`.
-- [ ] **Step 2:** Commit: `git add Dockerfile.web && git commit -m "fix(docker): set NEXT_OUTPUT=standalone (VR-001)"`
+- [x] **Step 1:** Add `ENV NEXT_OUTPUT=standalone` before the build step in `Dockerfile.web`.
+- [x] **Step 2:** Commit: `git add Dockerfile.web && git commit -m "fix(docker): set NEXT_OUTPUT=standalone (VR-001)"`
+
+> Done (2026-11-29): plan text stale on both counts — root `Dockerfile.web` was removed
+> (authoritative image is `apps/web/Dockerfile`, used by Compose + ci.yml docker-boot +
+> container-scan.yml), and the standalone switch was already in place (`NEXT_OUTPUT=standalone`
+> inline on the build RUN, `next.config.mjs` reads it). The REAL blockers were in `.dockerignore`:
+> bare patterns match root-level paths only, so `COPY apps/web` pulled the host's stale nested
+> `node_modules` over the container's lockfile install (host had next@16.3.1, lockfile 16.4.6 →
+> dangling symlink → `Cannot find module .../next/dist/bin/next`), and nested `apps/web/.env`
+> (host symlink into /root/elogbook) shipped as a dangling symlink → Turbopack stat ENOENT.
+> Fixed with `**/node_modules`, `**/.next`, `**/.env*` globs. Verified locally with Docker
+> (v29.9.0): full image build succeeds (elogbook-web:boot, 2.95GB), and all 3 ci.yml
+> docker-boot gates pass — User=nextjs, boot without RATE_LIMIT_MODE exits 1 with the exact
+> validation message, boot with valid env serves healthy /api/health.
 
 ---
 
