@@ -28,7 +28,7 @@ when the current implementation and a test/gate demonstrate it.
 | D5 RPC grants | Fixed | `20260812110000_harden_tenant_rpcs.sql` and `20261028010000` revoke PUBLIC/anon. |
 | D6 seed drift | Accepted | Documented only; templates render from `fields` JSONB and no launch path depends on the seed shape. |
 | D7 storage usage view | Fixed | `20260826180000_tenant_storage_view_rls.sql` revokes authenticated and enables invoker RLS. |
-| D8 demo credentials | Accepted | Demo users deleted in prod by `00095`; the shared demo password is treated as public and never reused. |
+| D8 demo credentials | Banned, not deleted | Production still has the five `@demo.com` auth users and the demo tenant; sign-in is blocked by a ban until 2100, not deletion. Residual risk if the ban is lifted; password rotation stays on Mahmoud's blocked list. |
 | D9 auth config | Fixed in repo | `supabase/config.toml` now sets JWT expiry 1h, refresh rotation, 12-char minimum; `scripts/verify-auth-config.mjs` Gate J enforces it. Hosted dashboard must mirror the values. |
 | D10 pgTAP coverage | Fixed | 25 SQL test files now run in the CI db-tests job. |
 
