@@ -35,7 +35,7 @@ export async function submitDraftEntry(
   if (!entry || (entry as { deleted_at?: string | null }).deleted_at) {
     return { status: 404, body: { error: 'Not found' } };
   }
-  if (entry.status !== 'draft') {
+  if (entry.status !== 'draft' && entry.status !== 'rejected') {
     return { status: 400, body: { error: 'Can only submit drafts' } };
   }
 

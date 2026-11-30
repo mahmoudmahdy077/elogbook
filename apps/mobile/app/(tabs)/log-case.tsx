@@ -454,6 +454,10 @@ export default function LogCaseScreen() {
       // M3: edits go through the same durable submit path (never silently online-only).
       const capability =
         await bestKnownCapability(supabase as never);
+      // H6: never send status on an edit. The row keeps draft/rejected; the
+      // submit RPC owns the transition (and individual auto-approval).
+      const editPayload: Record<string, unknown> = { ...caseData };
+      delete editPayload.status;
       const outcome = await submitCase(
         {
           capability,
@@ -463,21 +467,19 @@ export default function LogCaseScreen() {
             if (error) throw new Error(error.message);
           },
         },
-        { action: 'update', targetId: editCaseId, payload: caseData },
+        { action: 'update', targetId: editCaseId, payload: editPayload },
       );
       if (outcome.kind === 'submitted') {
-        // Institution cases are saved as drafts; submit them through the web
-        // API so supervisor approvals, the webhook and the push all fire.
-        if (tenant?.tenant_type !== 'individual') {
-          const submitted = await submitSavedCase(editCaseId);
-          if (!submitted.ok) {
-            setSubmitting(false);
-            isSubmitting.current = false;
-            setValidationError(
-              `Case saved as a draft, but submission failed (${submitted.error}). Open My Cases to submit it.`,
-            );
-            return;
-          }
+        // Submit/reopen through the web API so supervisor approvals, the
+        // webhook and the push all fire (individual tenants auto-approve).
+        const submitted = await submitSavedCase(editCaseId);
+        if (!submitted.ok) {
+          setSubmitting(false);
+          isSubmitting.current = false;
+          setValidationError(
+            `Case saved as a draft, but submission failed (${submitted.error}). Open My Cases to submit it.`,
+          );
+          return;
         }
         haptics.submitSuccess();
         setConfirmationSuccess(true);
