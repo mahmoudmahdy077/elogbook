@@ -1,6 +1,6 @@
 -- E1-L2/H6: direct status changes are denied; submit/approve RPCs still work.
 BEGIN;
-SELECT plan(7);
+SELECT plan(10);
 INSERT INTO tenants (id, name, slug, tenant_type, mrn_hash_salt) VALUES
   ('00000000-0000-0000-0000-00000000b001','Guard Tenant','guard-tenant','institution',encode(gen_random_bytes(32),'hex')),
   ('00000000-0000-0000-0000-00000000b002','Guard Solo','guard-solo','individual',encode(gen_random_bytes(32),'hex'))
@@ -30,6 +30,12 @@ SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-00000000b101","app_metadata":{"tenant_id":"00000000-0000-0000-0000-00000000b001","user_role":"resident"}}';
 SELECT throws_ok($$UPDATE public.case_entries SET status='pending' WHERE id='00000000-0000-0000-0000-00000000b401'$$,'42501',NULL,'resident cannot set pending directly');
 SELECT lives_ok($$UPDATE public.case_entries SET field_values='{"note":"edited"}'::jsonb WHERE id='00000000-0000-0000-0000-00000000b401'$$,'resident can still edit draft content');
+SELECT is(
+  (SELECT public.submit_case_operation('guard-op-pend', 'update',
+    '00000000-0000-0000-0000-00000000b401', '{"status":"pending"}'::jsonb) ->> 'error'),
+  'policy: status_requires_submit_rpc',
+  'resident cannot submit through the operation RPC'
+);
 SELECT is((SELECT (public.submit_case('00000000-0000-0000-0000-00000000b401')->>'status')), 'pending', 'submit_case moves draft to pending');
 
 -- Individual tenant: submit auto-approves.
@@ -42,6 +48,17 @@ SELECT is((SELECT (public.submit_case('00000000-0000-0000-0000-00000000b403')->>
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-00000000b102","app_metadata":{"tenant_id":"00000000-0000-0000-0000-00000000b001","user_role":"supervisor"}}';
+SELECT is(
+  (SELECT public.submit_case_operation('guard-op-appr', 'update',
+    '00000000-0000-0000-0000-00000000b402', '{"status":"approved"}'::jsonb) ->> 'error'),
+  'policy: status_requires_submit_rpc',
+  'supervisor cannot approve through the operation RPC'
+);
+SELECT is(
+  (SELECT count(*) FROM public.approval_requests WHERE entry_id='00000000-0000-0000-0000-00000000b402'),
+  0::bigint,
+  'denied operation created no approval side-effect row'
+);
 SELECT throws_ok($$UPDATE public.case_entries SET status='approved' WHERE id='00000000-0000-0000-0000-00000000b402'$$,'42501',NULL,'supervisor cannot patch pending -> approved');
 SELECT is((SELECT (public.approve_case('00000000-0000-0000-0000-00000000b402','00000000-0000-0000-0000-00000000b102','ok')->>'success')), 'true', 'approve_case RPC still succeeds');
 SELECT is((SELECT count(*) FROM public.approval_requests WHERE entry_id='00000000-0000-0000-0000-00000000b402' AND status='approved'), 1::bigint, 'approve_case wrote the approval side-effect row');

@@ -9,9 +9,12 @@
 -- Every status writer was audited: approve_case, reject_case, submit_case,
 -- auto_approve_individual, submit_case_operation and the enforce trigger.
 -- Status changes into approved/rejected now require a transaction-local GUC
--- set only by approve_case/reject_case/auto_approve_individual. Residents may
--- only write draft/rejected directly; submission moves to submit_case, which
--- also reopens a rejected case for resubmission.
+-- set only by approve_case, reject_case and auto_approve_individual.
+-- submit_case_operation no longer writes status at all: an update payload that
+-- carries a status key is rejected, so submission stays in submit_case and
+-- approval/rejection stays in approve_case/reject_case (with their audit,
+-- webhook and push side effects). Residents may only write draft/rejected
+-- directly; submit_case also reopens a rejected case for resubmission.
 --
 -- destructive: no — functions/policies replaced, one trigger behaviour added.
 
@@ -436,20 +439,14 @@ BEGIN
         EXIT work;
       END IF;
     END LOOP;
-    -- H6: only supervisor+ may move a case into a final state through the
-    -- offline operation RPC; bind the GUC to this row so a prior operation in
-    -- the same transaction cannot authorize another row.
-    IF p_payload ? 'status' AND p_payload ->> 'status' IN ('approved', 'rejected') THEN
-      IF v_role NOT IN ('supervisor', 'director', 'institution_admin', 'admin') THEN
-        v_result := jsonb_build_object('success', false, 'error', 'policy: forbidden');
-        EXIT work;
-      END IF;
-      PERFORM set_config(
-        'app.case_status_rpc',
-        (CASE WHEN p_payload ->> 'status' = 'approved' THEN 'approve' ELSE 'reject' END)
-          || ':' || v_row.id::text,
-        true
-      );
+    -- H6: the offline operation RPC never owns a status transition. Submitting
+    -- must go through submit_case (ownership, tenant, subscription and the
+    -- rejected-reopen path) and approving/rejecting through approve_case /
+    -- reject_case (approval row, webhook, push). Rejecting every status key
+    -- also stops an older queued client op from re-opening the bypass.
+    IF p_payload ? 'status' THEN
+      v_result := jsonb_build_object('success', false, 'error', 'policy: status_requires_submit_rpc');
+      EXIT work;
     END IF;
 
     -- Mode flips are rejected here; the trigger is the second lock.
@@ -472,7 +469,6 @@ BEGIN
       patient_age_years = CASE WHEN p_payload ? 'patient_age_years' THEN NULLIF(p_payload ->> 'patient_age_years', '')::int ELSE patient_age_years END,
       case_date = COALESCE(NULLIF(p_payload ->> 'case_date', '')::date, case_date),
       field_values = COALESCE(p_payload -> 'field_values', field_values),
-      status = COALESCE(p_payload ->> 'status', status),
       updated_at = NOW()
      WHERE id = v_row.id;
     v_result := jsonb_build_object('success', true, 'id', v_row.id, 'op_id', p_op_id);

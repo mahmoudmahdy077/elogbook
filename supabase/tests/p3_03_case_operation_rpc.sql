@@ -1,6 +1,6 @@
 -- p3_03: submit_case_operation — tenant isolation, ownership, replay (N1/N3).
 BEGIN;
-SELECT plan(13);
+SELECT plan(16);
 
 -- Fixtures.
 INSERT INTO auth.users (id, instance_id, email)
@@ -97,20 +97,45 @@ SELECT matches(
   'client_operation_id cannot be rewritten through updates'
 );
 
--- 6. Status transitions follow the state machine, and approved rows lock
--- against resident edits while staying open to supervisors.
-SELECT ok(
-  (SELECT (public.submit_case_operation('p3-op-pend', 'update',
+-- 6. Status must move through the dedicated RPCs. The offline operation RPC
+-- rejects any status key, so a resident cannot submit (and skip the
+-- subscription/rejected-reopen path of submit_case) and a supervisor cannot
+-- approve/reject (and skip the approval row, webhook and push of
+-- approve_case/reject_case). Approved rows still lock against resident edits.
+SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated","app_metadata":{"tenant_id":"00000000-0000-0000-0000-0000000000c1","user_role":"resident"}}';
+SELECT is(
+  (SELECT public.submit_case_operation('p3-op-pend', 'update',
     current_setting('test.p3_row_id')::uuid,
-    '{"status":"pending"}'::jsonb) ->> 'success')::boolean),
-  'owner submits the draft for review (draft -> pending)'
+    '{"status":"pending"}'::jsonb) ->> 'error'),
+  'policy: status_requires_submit_rpc',
+  'owner cannot submit through the operation RPC'
+);
+SELECT is(
+  (SELECT public.submit_case(current_setting('test.p3_row_id')::uuid) ->> 'status'),
+  'pending',
+  'owner submits the draft for review through submit_case'
 );
 SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-0000000000a3","role":"authenticated","app_metadata":{"tenant_id":"00000000-0000-0000-0000-0000000000c1","user_role":"supervisor"}}';
-SELECT ok(
-  (SELECT (public.submit_case_operation('p3-op-ap', 'update',
+SELECT is(
+  (SELECT public.submit_case_operation('p3-op-ap', 'update',
     current_setting('test.p3_row_id')::uuid,
-    '{"status":"approved"}'::jsonb) ->> 'success')::boolean),
-  'supervisor approval succeeds'
+    '{"status":"approved"}'::jsonb) ->> 'error'),
+  'policy: status_requires_submit_rpc',
+  'supervisor cannot approve through the operation RPC'
+);
+SELECT is(
+  (SELECT public.submit_case_operation('p3-op-rej', 'update',
+    current_setting('test.p3_row_id')::uuid,
+    '{"status":"rejected"}'::jsonb) ->> 'error'),
+  'policy: status_requires_submit_rpc',
+  'supervisor cannot reject through the operation RPC'
+);
+SELECT is(
+  (SELECT public.approve_case(
+    current_setting('test.p3_row_id')::uuid,
+    '00000000-0000-0000-0000-0000000000a3', 'p3 approval') ->> 'success'),
+  'true',
+  'supervisor approval goes through approve_case'
 );
 SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated","app_metadata":{"tenant_id":"00000000-0000-0000-0000-0000000000c1","user_role":"resident"}}';
 SELECT is(
