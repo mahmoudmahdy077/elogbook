@@ -41,7 +41,11 @@ BEGIN
        AND tenant_id = NEW.tenant_id
      LIMIT 1;
 
-    IF v_caller_role NOT IN ('supervisor', 'director', 'institution_admin', 'admin') THEN
+    -- v_caller_role is NULL for service_role and for a caller without a
+    -- profile in this tenant; NULL NOT IN (...) is NULL, so the NULL check is
+    -- required or the branch falls through and lets the insert pass.
+    IF v_caller_role IS NULL
+       OR v_caller_role NOT IN ('supervisor', 'director', 'institution_admin', 'admin') THEN
       RAISE EXCEPTION
         'SEC-002: only supervisors+ may insert pre-approved/rejected cases (role=%)',
         COALESCE(v_caller_role, 'none')
