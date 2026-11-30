@@ -56,7 +56,8 @@ BEGIN
     IF v_caller_role NOT IN ('supervisor', 'director', 'institution_admin', 'admin') THEN
       RAISE EXCEPTION
         'SEC-002: only supervisors+ may insert pre-approved/rejected cases (role=%)',
-        COALESCE(v_caller_role, 'none');
+        COALESCE(v_caller_role, 'none')
+        USING ERRCODE = '42501';
     END IF;
     RETURN NEW;
   END IF;

@@ -8,7 +8,7 @@
 -- resident inserts land as draft, pending comes from submit_case, supervisor
 -- pre-approved inserts keep an approval row.
 BEGIN;
-SELECT plan(8);
+SELECT plan(10);
 
 INSERT INTO tenants (id, name, slug, tenant_type, mrn_hash_salt) VALUES
   ('00000000-0000-0000-0000-00000000c001', 'Loop7 Inst', 'loop7-inst', 'institution', encode(gen_random_bytes(32), 'hex')),
@@ -51,12 +51,12 @@ SELECT throws_ok($$
 $$,'42501',NULL,'resident cannot insert an approved case');
 
 -- Active institution resident: pending lands as draft (Loop 7).
+SELECT lives_ok($$
+  INSERT INTO public.case_entries (tenant_id, resident_id, template_id, case_date, status, is_deidentified, client_operation_id)
+  VALUES ('00000000-0000-0000-0000-00000000c001','00000000-0000-0000-0000-00000000c201','00000000-0000-0000-0000-00000000c301','2026-12-01','pending',true,'p230-direct-1')
+$$,'institution resident pending insert is accepted');
 SELECT is(
-  (WITH ins AS (
-     INSERT INTO public.case_entries (tenant_id, resident_id, template_id, case_date, status, is_deidentified)
-     VALUES ('00000000-0000-0000-0000-00000000c001','00000000-0000-0000-0000-00000000c201','00000000-0000-0000-0000-00000000c301','2026-12-01','pending',true)
-     RETURNING status)
-   SELECT status FROM ins),
+  (SELECT status FROM public.case_entries WHERE client_operation_id = 'p230-direct-1'),
   'draft',
   'institution resident insert is forced to draft'
 );
@@ -104,12 +104,12 @@ SELECT is(
 -- Individual tenant: pending is auto-approved (unchanged).
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-00000000c104","role":"authenticated","app_metadata":{"tenant_id":"00000000-0000-0000-0000-00000000c003","user_role":"resident"}}';
+SELECT lives_ok($$
+  INSERT INTO public.case_entries (tenant_id, resident_id, template_id, case_date, status, is_deidentified, client_operation_id)
+  VALUES ('00000000-0000-0000-0000-00000000c003','00000000-0000-0000-0000-00000000c204','00000000-0000-0000-0000-00000000c303','2026-12-01','pending',true,'p230-solo-1')
+$$,'individual tenant pending insert is accepted');
 SELECT is(
-  (WITH ins AS (
-     INSERT INTO public.case_entries (tenant_id, resident_id, template_id, case_date, status, is_deidentified)
-     VALUES ('00000000-0000-0000-0000-00000000c003','00000000-0000-0000-0000-00000000c204','00000000-0000-0000-0000-00000000c303','2026-12-01','pending',true)
-     RETURNING status)
-   SELECT status FROM ins),
+  (SELECT status FROM public.case_entries WHERE client_operation_id = 'p230-solo-1'),
   'approved',
   'individual tenant insert still auto-approves'
 );
