@@ -951,7 +951,7 @@ await adminClient.from('notifications').insert({ tenant_id, user_id: caseEntry.r
 
 ### Task 46 — Fix EAS project ID + owner mismatch
 
-`[x]` Done — `apps/mobile/app.json` has owner `mahmahdys-team` and projectId `c0d8281c-0fae-4a16-b7ba-0b7a4a170bb7`; EAS account ownership cannot be checked without the Expo login.
+`[!]` Needs Expo account access — `app.json` has owner `mahmahdys-team` and projectId `c0d8281c-0fae-4a16-b7ba-0b7a4a170bb7`, but ownership/mismatch cannot be verified without the Expo login. Not counted as done.
 
 **Goal:** `eas build` doesn't fail with "Project ID mismatch".
 
