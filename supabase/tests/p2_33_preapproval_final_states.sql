@@ -4,22 +4,26 @@
 -- Residual 2: the service_role claim in the Loop 7 comment was false.
 -- Residual 4: a supervisor may insert a final-state case only for themselves.
 BEGIN;
-SELECT plan(6);
+SELECT plan(7);
 
 INSERT INTO tenants (id, name, slug, tenant_type, mrn_hash_salt) VALUES
-  ('00000000-0000-0000-0000-00000000e001', 'Loop8 Pre', 'loop8-pre', 'institution', encode(gen_random_bytes(32), 'hex'))
+  ('00000000-0000-0000-0000-00000000e001', 'Loop8 Pre', 'loop8-pre', 'institution', encode(gen_random_bytes(32), 'hex')),
+  ('00000000-0000-0000-0000-00000000e002', 'Loop8 Other', 'loop8-other', 'institution', encode(gen_random_bytes(32), 'hex'))
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO auth.users (id, instance_id, email) VALUES
   ('00000000-0000-0000-0000-00000000e101', '00000000-0000-0000-0000-000000000000', 'loop8-sup@example.com'),
-  ('00000000-0000-0000-0000-00000000e102', '00000000-0000-0000-0000-000000000000', 'loop8-res@example.com')
+  ('00000000-0000-0000-0000-00000000e102', '00000000-0000-0000-0000-000000000000', 'loop8-res@example.com'),
+  ('00000000-0000-0000-0000-00000000e103', '00000000-0000-0000-0000-000000000000', 'loop8-other@example.com')
 ON CONFLICT (id) DO NOTHING;
 
 DELETE FROM profiles WHERE user_id IN (
-  '00000000-0000-0000-0000-00000000e101','00000000-0000-0000-0000-00000000e102');
+  '00000000-0000-0000-0000-00000000e101','00000000-0000-0000-0000-00000000e102',
+  '00000000-0000-0000-0000-00000000e103');
 INSERT INTO profiles (id, tenant_id, user_id, role, full_name, status) VALUES
   ('00000000-0000-0000-0000-00000000e201', '00000000-0000-0000-0000-00000000e001', '00000000-0000-0000-0000-00000000e101', 'supervisor', 'Loop8 Sup', 'active'),
-  ('00000000-0000-0000-0000-00000000e202', '00000000-0000-0000-0000-00000000e001', '00000000-0000-0000-0000-00000000e102', 'resident', 'Loop8 Res', 'active');
+  ('00000000-0000-0000-0000-00000000e202', '00000000-0000-0000-0000-00000000e001', '00000000-0000-0000-0000-00000000e102', 'resident', 'Loop8 Res', 'active'),
+  ('00000000-0000-0000-0000-00000000e203', '00000000-0000-0000-0000-00000000e002', '00000000-0000-0000-0000-00000000e103', 'resident', 'Loop8 Other', 'active');
 
 INSERT INTO case_templates (id, tenant_id, specialty, name, fields) VALUES
   ('00000000-0000-0000-0000-00000000e301', '00000000-0000-0000-0000-00000000e001', 'surgery', 'Loop8 T', '[]')
@@ -49,7 +53,18 @@ SELECT throws_ok($$
   VALUES ('00000000-0000-0000-0000-00000000e001','00000000-0000-0000-0000-00000000e202','00000000-0000-0000-0000-00000000e301','2026-12-03','approved',true)
 $$,'42501',NULL,'supervisor cannot pre-approve another resident case');
 
+-- The permissive lapsed-tenant policy used to OR this through: a supervisor
+-- could insert into another tenant. The policy is now RESTRICTIVE (loop 8).
+SELECT throws_ok($$
+  INSERT INTO public.case_entries (tenant_id, resident_id, case_date, status, is_deidentified)
+  VALUES ('00000000-0000-0000-0000-00000000e002','00000000-0000-0000-0000-00000000e203','2026-12-03','draft',true)
+$$,'42501',NULL,'supervisor cannot insert a case into another tenant');
+
 -- service_role: final-state direct insert is denied (the comment now says so).
+-- Clear the persisted JWT claims first; otherwise auth.uid() still resolves to
+-- the supervisor and the SEC-002 check sees a supervisor role.
+RESET ROLE;
+SET LOCAL request.jwt.claims TO '{}';
 SET LOCAL ROLE service_role;
 SELECT throws_ok($$
   INSERT INTO public.case_entries (tenant_id, resident_id, template_id, case_date, status, is_deidentified)
