@@ -1,8 +1,10 @@
--- p2_33 — Loop 8: final-state inserts are audited and self-only.
+-- p2_33 — Loop 8: final-state inserts are audited, self-only and tenant-bound.
 --
 -- Residual 1: supervisor+ could INSERT 'rejected' with no approval row.
 -- Residual 2: the service_role claim in the Loop 7 comment was false.
 -- Residual 4: a supervisor may insert a final-state case only for themselves.
+-- Adversarial finding: the lapsed-tenant INSERT policy was permissive, so it
+-- ORed supervisor+ into an allow for another resident or another tenant.
 BEGIN;
 SELECT plan(7);
 
@@ -29,6 +31,24 @@ INSERT INTO case_templates (id, tenant_id, specialty, name, fields) VALUES
   ('00000000-0000-0000-0000-00000000e301', '00000000-0000-0000-0000-00000000e001', 'surgery', 'Loop8 T', '[]')
 ON CONFLICT (id) DO NOTHING;
 
+-- service_role first, before any request.jwt.claims is set: auth.uid() is NULL.
+SET LOCAL ROLE service_role;
+SELECT throws_ok($$
+  INSERT INTO public.case_entries (tenant_id, resident_id, template_id, case_date, status, is_deidentified)
+  VALUES ('00000000-0000-0000-0000-00000000e001','00000000-0000-0000-0000-00000000e202','00000000-0000-0000-0000-00000000e301','2026-12-03','approved',true)
+$$,'42501',NULL,'service_role direct pre-approved insert is denied');
+
+SELECT lives_ok($$
+  INSERT INTO public.case_entries (tenant_id, resident_id, template_id, case_date, status, is_deidentified, client_operation_id)
+  VALUES ('00000000-0000-0000-0000-00000000e001','00000000-0000-0000-0000-00000000e202','00000000-0000-0000-0000-00000000e301','2026-12-03','pending',true,'p233-svc')
+$$,'service_role pending import is accepted');
+RESET ROLE;
+SELECT is(
+  (SELECT status FROM public.case_entries WHERE client_operation_id = 'p233-svc'),
+  'pending',
+  'service_role pending import keeps its status'
+);
+
 -- Supervisor pre-rejected insert (own case) stays allowed and is recorded.
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-00000000e101","role":"authenticated","app_metadata":{"tenant_id":"00000000-0000-0000-0000-00000000e001","user_role":"supervisor"}}';
@@ -53,34 +73,11 @@ SELECT throws_ok($$
   VALUES ('00000000-0000-0000-0000-00000000e001','00000000-0000-0000-0000-00000000e202','00000000-0000-0000-0000-00000000e301','2026-12-03','approved',true)
 $$,'42501',NULL,'supervisor cannot pre-approve another resident case');
 
--- The permissive lapsed-tenant policy used to OR this through: a supervisor
--- could insert into another tenant. The policy is now RESTRICTIVE (loop 8).
+-- ... nor insert into another tenant (the permissive lapsed policy used to
+-- OR this through; it is RESTRICTIVE as of loop 8).
 SELECT throws_ok($$
   INSERT INTO public.case_entries (tenant_id, resident_id, case_date, status, is_deidentified)
   VALUES ('00000000-0000-0000-0000-00000000e002','00000000-0000-0000-0000-00000000e203','2026-12-03','draft',true)
 $$,'42501',NULL,'supervisor cannot insert a case into another tenant');
-
--- service_role: final-state direct insert is denied (the comment now says so).
--- Clear the persisted JWT claims first; otherwise auth.uid() still resolves to
--- the supervisor and the SEC-002 check sees a supervisor role.
-RESET ROLE;
-SET LOCAL request.jwt.claims TO '{}';
-SET LOCAL ROLE service_role;
-SELECT throws_ok($$
-  INSERT INTO public.case_entries (tenant_id, resident_id, template_id, case_date, status, is_deidentified)
-  VALUES ('00000000-0000-0000-0000-00000000e001','00000000-0000-0000-0000-00000000e202','00000000-0000-0000-0000-00000000e301','2026-12-03','approved',true)
-$$,'42501',NULL,'service_role direct pre-approved insert is denied');
-
--- service_role pending import still passes and stays pending.
-SELECT lives_ok($$
-  INSERT INTO public.case_entries (tenant_id, resident_id, template_id, case_date, status, is_deidentified, client_operation_id)
-  VALUES ('00000000-0000-0000-0000-00000000e001','00000000-0000-0000-0000-00000000e202','00000000-0000-0000-0000-00000000e301','2026-12-03','pending',true,'p233-svc')
-$$,'service_role pending import is accepted');
-RESET ROLE;
-SELECT is(
-  (SELECT status FROM public.case_entries WHERE client_operation_id = 'p233-svc'),
-  'pending',
-  'service_role pending import keeps its status'
-);
 
 ROLLBACK;
