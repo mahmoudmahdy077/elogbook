@@ -1,3 +1,4 @@
+import { useFocusEffect } from 'expo-router';
 import { useState, useEffect, useCallback } from 'react';
 import {
   View,
@@ -76,9 +77,11 @@ export default function AIInsightsScreen() {
     setLoading(false);
   }, []);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     loadProfile();
+  }, [loadProfile]));
 
+  useEffect(() => {
     const netUnsub = NetInfo.addEventListener((state) => {
       setIsOffline(state.isConnected !== true);
     });

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, TouchableOpacity, FlatList, RefreshControl, TextInput } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import NetInfo from '@react-native-community/netinfo';
 
 import { syncService } from '../../lib/sync';
@@ -139,8 +139,11 @@ export default function MyCasesScreen() {
     setLoading(false);
   }, [limit]);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     loadCases();
+  }, [loadCases]));
+
+  useEffect(() => {
     const unsub = NetInfo.addEventListener((state) => {
       setIsOffline(state.isConnected !== true);
     });

@@ -1,3 +1,4 @@
+import { useFocusEffect } from 'expo-router';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
@@ -568,9 +569,9 @@ export default function EvaluationsScreen() {
     }
   }, []);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     loadEvaluations();
-  }, [loadEvaluations]);
+  }, [loadEvaluations]));
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);

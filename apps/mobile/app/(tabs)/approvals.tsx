@@ -1,3 +1,4 @@
+import { useFocusEffect } from 'expo-router';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
@@ -168,9 +169,11 @@ export default function ApprovalsScreen() {
     setLoading(false);
   }, []);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     loadProfileAndApprovals();
+  }, [loadProfileAndApprovals]));
 
+  useEffect(() => {
     const netUnsub = NetInfo.addEventListener((state) => {
       setIsOffline(state.isConnected !== true);
     });
