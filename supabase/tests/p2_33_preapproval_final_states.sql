@@ -6,7 +6,7 @@
 -- Adversarial finding: the lapsed-tenant INSERT policy was permissive, so it
 -- ORed supervisor+ into an allow for another resident or another tenant.
 BEGIN;
-SELECT plan(7);
+SELECT plan(10);
 
 INSERT INTO tenants (id, name, slug, tenant_type, mrn_hash_salt) VALUES
   ('00000000-0000-0000-0000-00000000e001', 'Loop8 Pre', 'loop8-pre', 'institution', encode(gen_random_bytes(32), 'hex')),
@@ -33,6 +33,9 @@ ON CONFLICT (id) DO NOTHING;
 
 -- service_role first, before any request.jwt.claims is set: auth.uid() is NULL.
 SET LOCAL ROLE service_role;
+SELECT is(current_user, 'service_role', 'diagnostic: role is service_role');
+SELECT ok(auth.uid() IS NULL, 'diagnostic: no JWT identity');
+SELECT is(current_setting('session_replication_role', true), 'origin', 'diagnostic: triggers are active');
 SELECT throws_ok($$
   INSERT INTO public.case_entries (tenant_id, resident_id, template_id, case_date, status, is_deidentified)
   VALUES ('00000000-0000-0000-0000-00000000e001','00000000-0000-0000-0000-00000000e202','00000000-0000-0000-0000-00000000e301','2026-12-03','approved',true)
