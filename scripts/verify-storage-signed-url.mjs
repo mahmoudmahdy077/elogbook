@@ -30,7 +30,7 @@ const emailB = `loop8-storage-b-${run}@example.com`;
 const userPassword = randomBytes(18).toString('hex');
 const slugA = `loop8-a-${run}`;
 const slugB = `loop8-b-${run}`;
-const created = { users: [], tenants: [], profiles: [], objects: [] };
+const created = { users: [], tenants: [], profiles: [], objects: [], cases: [], templates: [] };
 
 function fail(message, extra) {
   console.error(`FAIL: ${message}`);
@@ -121,10 +121,37 @@ try {
 
   const tenantA = await createTenant('Loop8 Storage A', slugA);
   const tenantB = await createTenant('Loop8 Storage B', slugB);
-  await ensureProfile(tenantA.id, userA.id, 'Loop8 Storage A');
+  const profileA = await ensureProfile(tenantA.id, userA.id, 'Loop8 Storage A');
 
-  const ownPath = `${slugA}/own-case/own.pdf`;
-  const foreignPath = `${slugB}/foreign-case/secret.pdf`;
+  // The storage SELECT policy scopes residents by the case id in folder 2,
+  // so the positive control needs a real case owned by A.
+  const template = await call('/rest/v1/case_templates', {
+    method: 'POST',
+    headers: { Prefer: 'return=representation' },
+    body: { tenant_id: tenantA.id, specialty: 'surgery', name: `Loop8 T ${run}`, fields: [] },
+  });
+  if (!template.ok) fail('could not create template', template);
+  const templateId = (Array.isArray(template.json) ? template.json[0] : template.json).id;
+  created.templates.push(templateId);
+
+  const entry = await call('/rest/v1/case_entries', {
+    method: 'POST',
+    headers: { Prefer: 'return=representation' },
+    body: {
+      tenant_id: tenantA.id,
+      resident_id: profileA.id,
+      template_id: templateId,
+      case_date: '2026-12-01',
+      status: 'draft',
+      is_deidentified: true,
+    },
+  });
+  if (!entry.ok) fail('could not create case', entry);
+  const caseId = (Array.isArray(entry.json) ? entry.json[0] : entry.json).id;
+  created.cases.push(caseId);
+
+  const ownPath = `${slugA}/${caseId}/own.pdf`;
+  const foreignPath = `${slugB}/00000000-0000-0000-0000-00000000d699/secret.pdf`;
   await upload(ownPath, Buffer.from('%PDF-1.4 loop8 own'));
   await upload(foreignPath, Buffer.from('%PDF-1.4 loop8 foreign'));
 
@@ -164,6 +191,8 @@ try {
   for (const path of created.objects) {
     await call(`/storage/v1/object/case-attachments/${path.split('/').map(encodeURIComponent).join('/')}`, { method: 'DELETE' }).catch(() => {});
   }
+  for (const id of created.cases) await call(`/rest/v1/case_entries?id=eq.${id}`, { method: 'DELETE' }).catch(() => {});
+  for (const id of created.templates) await call(`/rest/v1/case_templates?id=eq.${id}`, { method: 'DELETE' }).catch(() => {});
   for (const id of created.profiles) await call(`/rest/v1/profiles?id=eq.${id}`, { method: 'DELETE' }).catch(() => {});
   for (const id of created.tenants) await call(`/rest/v1/tenants?id=eq.${id}`, { method: 'DELETE' }).catch(() => {});
   for (const id of created.users) await call(`/auth/v1/admin/users/${id}`, { method: 'DELETE' }).catch(() => {});
