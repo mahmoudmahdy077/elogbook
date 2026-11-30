@@ -22,7 +22,14 @@
 > Task 44 (VR-001): `apps/web/Dockerfile` standalone output switch was already in place; the real
 > build blockers were `.dockerignore` context pollution (nested node_modules/.env copied from the
 > host) — fixed and verified with a full local image build + all 3 ci.yml docker-boot gates.
-> Next undone task: **Task 45**.
+> Task 45 (ENV-001, SEC-001): repo-wide sweep for Supabase creds (JWT *and* `sb_publishable_`
+> formats) found `app.json`/`eas.json` already clean (ba9dd4a) and mobile reading creds via
+> `process.env` — but `opencode.json` embedded the prod project_ref in the MCP URL and
+> `scripts/comprehensive-test.ps1` hardcoded the prod URL + publishable key. Both now env-driven
+> (`{env:SUPABASE_PROJECT_REF}` / `SUPABASE_URL` + `SUPABASE_ANON_KEY` with fail-fast), commit
+> baf0c81. Remaining manual step (needs EAS auth, cannot run from cron): set
+> `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY` via `eas env:create` before the
+> next cloud build. Next code-doable task: **Task 47** (Task 46 needs interactive `eas init`).
 
 > **Status (2026-11-27, Task 42):** Verified against `supabase/functions/manifest.json` + disk: the
 > cd.yml deploy matrix already deploys exactly the 9 spec'd functions (`ai-insights, ai-quality,
@@ -933,10 +940,10 @@ await adminClient.from('notifications').insert({ tenant_id, user_id: caseEntry.r
 - Modify: `apps/mobile/eas.json`
 - Modify: `opencode.json`
 
-- [ ] **Step 1:** Remove the hardcoded `supabaseUrl` and `supabaseAnonKey` values from `app.json`, `eas.json`, `opencode.json`.
-- [ ] **Step 2:** Set them via EAS secrets: `eas env:create EXPO_PUBLIC_SUPABASE_URL --value=...` and `eas env:create EXPO_PUBLIC_SUPABASE_ANON_KEY --value=...`.
-- [ ] **Step 3:** Read them in code via `Constants.expoConfig.extra` or `process.env.EXPO_PUBLIC_SUPABASE_URL`.
-- [ ] **Step 4:** Commit: `git add apps/mobile/app.json apps/mobile/eas.json opencode.json && git commit -m "fix(secrets): strip hardcoded Supabase creds (ENV-001, SEC-001)"`
+- [x] **Step 1:** Remove the hardcoded `supabaseUrl` and `supabaseAnonKey` values from `app.json`, `eas.json`, `opencode.json`. (`app.json`/`eas.json` already clean via ba9dd4a; `opencode.json` project_ref → `{env:SUPABASE_PROJECT_REF}`; bonus: `scripts/comprehensive-test.ps1` prod URL + `sb_publishable_` key → env with fail-fast — baf0c81)
+- [ ] **Step 2:** Set them via EAS secrets: `eas env:create EXPO_PUBLIC_SUPABASE_URL --value=...` and `eas env:create EXPO_PUBLIC_SUPABASE_ANON_KEY --value=...`. (BLOCKED from cron: needs EAS CLI auth — manual step before next cloud build; local/EAS builds can also source them from a locally-set env at build time)
+- [x] **Step 3:** Read them in code via `Constants.expoConfig.extra` or `process.env.EXPO_PUBLIC_SUPABASE_URL`. (already true: `apps/mobile/lib/supabase.ts:21,24`)
+- [x] **Step 4:** Commit: `git add apps/mobile/app.json apps/mobile/eas.json opencode.json && git commit -m "fix(secrets): strip hardcoded Supabase creds (ENV-001, SEC-001)"` (baf0c81, pushed to main)
 
 ---
 
