@@ -20,11 +20,13 @@ export async function POST(
 
   const { data: entry } = await supabase
     .from('case_entries')
-    .select('id, tenant_id, resident_id, status')
+    .select('id, tenant_id, resident_id, status, deleted_at')
     .eq('id', id)
     .single();
 
-  if (!entry) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  if (!entry || (entry as { deleted_at?: string | null }).deleted_at) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  }
   if (entry.status !== 'approved') {
     return NextResponse.json({ error: 'Only approved cases can request verification' }, { status: 400 });
   }

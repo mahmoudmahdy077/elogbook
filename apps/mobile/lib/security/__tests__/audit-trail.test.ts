@@ -18,10 +18,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 // Hoisted mocks (must be defined before vi.mock calls due to hoisting)
 // ---------------------------------------------------------------------------
 
-const { storage, mockInsert, mockGetSession, mockGetRoleFromAuth } =
+const { storage, mockInsert, mockRpc, mockGetSession, mockGetRoleFromAuth } =
   vi.hoisted(() => ({
     storage: new Map<string, string>(),
     mockInsert: vi.fn().mockResolvedValue({ error: null }),
+    mockRpc: vi.fn().mockResolvedValue({ error: null }),
     mockGetSession: vi.fn().mockResolvedValue({
       data: { session: { user: { id: 'user-123' } } },
       error: null,
@@ -59,6 +60,7 @@ vi.mock('../../supabase', () => ({
     from: vi.fn(() => ({
       insert: mockInsert,
     })),
+    rpc: mockRpc,
     auth: {
       getSession: mockGetSession,
     },
@@ -130,6 +132,7 @@ describe('audit-trail', () => {
     clearAccountContext();
     setAccountContext({ userId: 'user-123', tenantId: 'tenant-1', profileId: 'profile-1' });
     mockInsert.mockReset().mockResolvedValue({ error: null });
+    mockRpc.mockReset().mockResolvedValue({ error: null });
     mockGetSession.mockReset().mockResolvedValue({
       data: { session: { user: { id: 'user-123' } } },
       error: null,
@@ -424,15 +427,15 @@ describe('audit-trail', () => {
       const count = await flushAuditLog();
       expect(count).toBe(2);
 
-      // Verify Supabase insert was called with correct payload shape
-      expect(mockInsert).toHaveBeenCalledTimes(1);
-      const insertedRows = mockInsert.mock.calls[0]![0] as Array<Record<string, unknown>>;
-      expect(insertedRows).toHaveLength(2);
-      expect(insertedRows[0]!.table_name).toBe('case_entries');
-      expect(insertedRows[0]!.action).toBe('read');
-      expect(insertedRows[0]!.data_hash).toBeTruthy();
-      // No PHI in the payload
-      expect(JSON.stringify(insertedRows)).not.toContain('MRN-100');
+      // One log_phi_access RPC per entry, with no PHI in the payload.
+      expect(mockRpc).toHaveBeenCalledTimes(2);
+      const first = mockRpc.mock.calls[0]![0] as string;
+      const args = mockRpc.mock.calls[0]![1] as Record<string, unknown>;
+      expect(first).toBe('log_phi_access');
+      expect(args.p_table).toBe('case_entries');
+      expect(args.p_action).toBe('read');
+      expect(args.p_data_hash).toBeTruthy();
+      expect(JSON.stringify(args)).not.toContain('MRN-100');
 
       // Buffer should be cleared after successful flush
       expect(await getAuditLog()).toHaveLength(0);
@@ -441,7 +444,7 @@ describe('audit-trail', () => {
     it('returns 0 when buffer is empty', async () => {
       const count = await flushAuditLog();
       expect(count).toBe(0);
-      expect(mockInsert).not.toHaveBeenCalled();
+      expect(mockRpc).not.toHaveBeenCalled();
     });
 
     it('keeps entries on network failure for retry', async () => {
@@ -453,7 +456,7 @@ describe('audit-trail', () => {
         data: 'x',
       });
 
-      mockInsert.mockResolvedValueOnce({
+      mockRpc.mockResolvedValueOnce({
         error: { message: 'network error' },
       });
 
@@ -474,7 +477,7 @@ describe('audit-trail', () => {
         data: 'y',
       });
 
-      mockInsert.mockResolvedValueOnce({
+      mockRpc.mockResolvedValueOnce({
         error: { message: 'relation "audit_logs" does not exist' },
       });
 
@@ -494,7 +497,7 @@ describe('audit-trail', () => {
         data: 'z',
       });
 
-      mockInsert.mockRejectedValueOnce(new Error('connection refused'));
+      mockRpc.mockRejectedValueOnce(new Error('connection refused'));
 
       const count = await flushAuditLog();
       expect(count).toBe(0);
@@ -520,7 +523,7 @@ describe('audit-trail', () => {
       // Advance timer to trigger flush
       await vi.advanceTimersByTimeAsync(30_000);
 
-      expect(mockInsert).toHaveBeenCalled();
+      expect(mockRpc).toHaveBeenCalled();
     });
 
     it('skips flush when not authenticated', async () => {
@@ -540,7 +543,7 @@ describe('audit-trail', () => {
       startAuditFlush();
       await vi.advanceTimersByTimeAsync(30_000);
 
-      expect(mockInsert).not.toHaveBeenCalled();
+      expect(mockRpc).not.toHaveBeenCalled();
     });
 
     it('stopAuditFlush cancels the timer', async () => {
@@ -557,7 +560,7 @@ describe('audit-trail', () => {
       mockInsert.mockClear();
 
       await vi.advanceTimersByTimeAsync(60_000);
-      expect(mockInsert).not.toHaveBeenCalled();
+      expect(mockRpc).not.toHaveBeenCalled();
     });
 
     it('is safe to call startAuditFlush multiple times', async () => {
@@ -575,7 +578,7 @@ describe('audit-trail', () => {
       await vi.advanceTimersByTimeAsync(30_000);
 
       // Only one flush should occur per interval
-      expect(mockInsert).toHaveBeenCalledTimes(1);
+      expect(mockRpc).toHaveBeenCalledTimes(1);
 
       stopAuditFlush();
     });

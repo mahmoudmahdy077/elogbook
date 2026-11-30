@@ -61,12 +61,14 @@ export default async function AdminPage({ params }: { params: Promise<{ tenant: 
       supabase
         .from('case_entries')
         .select('id', { count: 'exact', head: true })
-        .eq('tenant_id', profile.tenant_id),
+        .eq('tenant_id', profile.tenant_id)
+        .is('deleted_at', null),
       supabase
         .from('case_entries')
         .select('id', { count: 'exact', head: true })
         .eq('tenant_id', profile.tenant_id)
-        .eq('status', 'pending'),
+        .eq('status', 'pending')
+        .is('deleted_at', null),
     ]);
 
   if (templatesError) return <ErrorDisplay message={templatesError.message} />;

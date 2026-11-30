@@ -12,7 +12,9 @@ import { useLocalSearchParams, router } from 'expo-router';
 import NetInfo from '@react-native-community/netinfo';
 import { supabase } from '../../lib/supabase';
 import { bestKnownCapability } from '../../lib/session';
-import { submitApproval } from '../../lib/operations';
+import { submitApproval, requestVerification } from '../../lib/operations';
+import { submitSavedCase } from '../../lib/mobile-api';
+import { logPhiRead } from '../../lib/security/audit-trail';
 
 import { useHaptics } from '../../lib/haptics';
 import Animated from 'react-native-reanimated';
@@ -20,6 +22,8 @@ import { Entering } from '../../lib/animations';
 import { NativeGlassPanel as GlassPanel, NativeStatusBadge as StatusBadge } from '@elogbook/shared/components/native';
 import { clinicalTokens } from '@elogbook/shared';
 import ScreenWrapper from '../../components/ScreenWrapper';
+import { CaseAttachments } from '../../components/CaseAttachments';
+import { CaseComments } from '../../components/CaseComments';
 import type { CaseStatus, UserRole } from '@elogbook/shared';
 
 interface CaseDetail {
@@ -36,8 +40,16 @@ interface CaseDetail {
   patient_hash: string | null;
   field_values: Record<string, unknown>;
   rejection_comment: string | null;
+  has_approval_request: boolean;
   created_at: string;
   updated_at: string;
+}
+
+function maskIdentifier(value: string | null): string {
+  if (!value) return '—';
+  const trimmed = value.trim();
+  if (trimmed.length <= 4) return '••••';
+  return `••••${trimmed.slice(-4)}`;
 }
 
 export default function CaseDetailScreen() {
@@ -46,7 +58,13 @@ export default function CaseDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [isOffline, setIsOffline] = useState(false);
   const [role, setRole] = useState<UserRole | null>(null);
+  const [viewerProfileId, setViewerProfileId] = useState<string | null>(null);
+  const [viewerUserId, setViewerUserId] = useState<string | null>(null);
+  const [phiRevealed, setPhiRevealed] = useState(false);
+  const [viewerTenantId, setViewerTenantId] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
+  const [submittingDraft, setSubmittingDraft] = useState(false);
+  const [requestingVerification, setRequestingVerification] = useState(false);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [rejectComment, setRejectComment] = useState('');
 
@@ -54,6 +72,7 @@ export default function CaseDetailScreen() {
 
   const loadCase = useCallback(async () => {
     if (!caseId) return;
+    setPhiRevealed(false);
 
     const {
       data: { user },
@@ -75,6 +94,9 @@ export default function CaseDetailScreen() {
     }
 
     setRole(profile.role as UserRole);
+    setViewerUserId(user.id);
+    setViewerProfileId(profile.id as string);
+    setViewerTenantId(profile.tenant_id as string);
 
     if (!isOffline) {
       const { data: entry } = await supabase
@@ -83,6 +105,7 @@ export default function CaseDetailScreen() {
           'id, case_date, status, is_deidentified, patient_mrn, patient_dob, patient_age_years, patient_hash, field_values, created_at, updated_at, template_id, resident_id, case_templates(name, specialty), profiles(full_name), approval_requests(comment, status)'
         )
         .eq('id', caseId)
+        .is('deleted_at', null)
         .single();
 
       if (entry) {
@@ -104,6 +127,7 @@ export default function CaseDetailScreen() {
           patient_hash: e.patient_hash as string,
           field_values: (e.field_values ?? {}) as Record<string, unknown>,
           rejection_comment: ((rejectionRequest?.comment as string | undefined) ?? null) as string | null,
+          has_approval_request: Array.isArray(e.approval_requests) && e.approval_requests.length > 0,
           created_at: e.created_at as string,
           updated_at: e.updated_at as string,
         });
@@ -193,6 +217,73 @@ export default function CaseDetailScreen() {
     handleApprovalAction('reject', trimmed);
   }, [rejectComment, handleApprovalAction]);
 
+  const handleRequestVerification = useCallback(async () => {
+    if (!caseId || !viewerTenantId || requestingVerification) return;
+    setRequestingVerification(true);
+    const capability = await bestKnownCapability(supabase as never);
+    const outcome = await requestVerification({
+      capability,
+      write: async () => {
+        const { data: supervisors, error: supervisorError } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('tenant_id', viewerTenantId)
+          .in('role', ['supervisor', 'director'])
+          .limit(50);
+        if (supervisorError) throw new Error(supervisorError.message);
+        if (!supervisors || supervisors.length === 0) {
+          throw new Error('No supervisors or directors are available for verification.');
+        }
+        const { error } = await supabase.from('approval_requests').insert(
+          supervisors.map((s: { id: string }) => ({
+            tenant_id: viewerTenantId,
+            entry_id: caseId,
+            supervisor_id: s.id,
+            status: 'pending',
+            comment: 'Verification requested by resident',
+          })),
+        );
+        if (error) throw new Error(error.message);
+      },
+    });
+    setRequestingVerification(false);
+    if (outcome.kind === 'confirmed') {
+      haptics.submitSuccess();
+      await loadCase();
+      Alert.alert('Requested', 'Your supervisors can now verify this case.');
+    } else if (outcome.kind === 'denied') {
+      Alert.alert('Not permitted', outcome.reason);
+    } else if (outcome.kind === 'transient') {
+      Alert.alert('Connection issue', 'Could not send the request. Try again.');
+    } else {
+      Alert.alert('Could not request verification', outcome.copy);
+    }
+  }, [caseId, viewerTenantId, requestingVerification, haptics, loadCase]);
+
+  const handleSubmitDraft = useCallback(async () => {
+    if (!caseId || submittingDraft) return;
+    if (isOffline) {
+      Alert.alert('Connection required', 'Submitting a draft needs a connection.');
+      return;
+    }
+    setSubmittingDraft(true);
+    const result = await submitSavedCase(caseId);
+    setSubmittingDraft(false);
+    if (!result.ok) {
+      haptics.submitError();
+      Alert.alert('Could not submit', result.error);
+      return;
+    }
+    haptics.submitSuccess();
+    await loadCase();
+    Alert.alert(
+      'Submitted',
+      result.autoApproved
+        ? 'Your case was approved automatically.'
+        : 'Your case is now waiting for supervisor approval.',
+    );
+  }, [caseId, submittingDraft, isOffline, haptics, loadCase]);
+
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center" style={{ backgroundColor: clinicalTokens.colors.backdrop.dark }}>
@@ -217,11 +308,11 @@ export default function CaseDetailScreen() {
     );
   }
 
-  const canApprove = role === 'supervisor' || role === 'director' || role === 'admin';
+  const canApprove = role === 'supervisor' || role === 'director' || role === 'institution_admin' || role === 'admin';
   const canEdit = caseDetail.status === 'draft' || caseDetail.status === 'rejected';
 
   return (
-    <ScreenWrapper title="Case Detail">
+    <ScreenWrapper title="Case Detail" featureKey="my_cases">
       {isOffline && (
         <View className="bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2 mb-4">
           <Text className="text-red-400 text-sm text-center" style={{ fontFamily: clinicalTokens.fonts.body }}>Offline — actions require a connection</Text>
@@ -253,10 +344,10 @@ export default function CaseDetailScreen() {
         ) : (
           <View>
             <Text className="text-gray-900 text-sm" style={{ fontFamily: 'Geist Mono' }}>
-              MRN: {caseDetail.patient_mrn ?? '—'}
+              MRN: {phiRevealed ? caseDetail.patient_mrn ?? '—' : maskIdentifier(caseDetail.patient_mrn)}
             </Text>
             <Text className="text-gray-400 text-xs mt-1" style={{ fontFamily: 'Geist Mono' }}>
-              DOB: {caseDetail.patient_dob ?? '—'}
+              DOB: {phiRevealed ? caseDetail.patient_dob ?? '—' : maskIdentifier(caseDetail.patient_dob)}
             </Text>
           </View>
         )}
@@ -299,12 +390,91 @@ export default function CaseDetailScreen() {
         </Animated.View>
       )}
 
+      {!caseDetail.is_deidentified &&
+        !phiRevealed &&
+        viewerUserId &&
+        (caseDetail.patient_mrn || caseDetail.patient_dob) && (
+          <TouchableOpacity
+            onPress={() => {
+              setPhiRevealed(true);
+              void logPhiRead({
+                userId: viewerUserId,
+                table: 'case_entries',
+                rowId: caseDetail.id,
+                phiFields: {
+                  patient_mrn: caseDetail.patient_mrn,
+                  patient_dob: caseDetail.patient_dob,
+                },
+              });
+            }}
+            accessibilityLabel="Reveal patient identifiers"
+            accessibilityRole="button"
+            style={{ alignSelf: 'flex-start', marginBottom: 12, paddingHorizontal: 12, paddingVertical: 8 }}
+          >
+            <Text style={{ fontFamily: clinicalTokens.fonts.heading, color: clinicalTokens.colors.primary.DEFAULT }}>
+              Reveal patient identifiers
+            </Text>
+          </TouchableOpacity>
+        )}
+
+      {caseDetail.status === 'approved' &&
+        role === 'resident' &&
+        !caseDetail.has_approval_request && (
+          <Animated.View entering={Entering.staggeredSlideUp(0)}>
+            <TouchableOpacity
+              className="rounded-xl py-4 items-center mb-3 border border-[#007AFF]/40 bg-[#007AFF]/10"
+              onPress={handleRequestVerification}
+              disabled={requestingVerification || isOffline}
+              accessibilityLabel="Request verification for this case"
+              accessibilityRole="button"
+            >
+              <Text style={{ fontFamily: clinicalTokens.fonts.heading }} className="text-primary">
+                {requestingVerification ? 'Sending…' : 'Request verification'}
+              </Text>
+            </TouchableOpacity>
+          </Animated.View>
+        )}
+
+      {viewerProfileId && viewerTenantId && (
+        <CaseComments
+          caseId={caseDetail.id}
+          tenantId={viewerTenantId}
+          profileId={viewerProfileId}
+          role={role}
+        />
+      )}
+
+      {viewerProfileId && viewerTenantId && (
+        <CaseAttachments
+          caseId={caseDetail.id}
+          tenantId={viewerTenantId}
+          profileId={viewerProfileId}
+          role={role}
+        />
+      )}
+
       {caseDetail.status === 'rejected' && caseDetail.rejection_comment && (
         <Animated.View entering={Entering.staggeredFadeIn(3)}>
           <GlassPanel style={{ marginBottom: 12 }}>
             <Text className="text-red-400 text-xs uppercase tracking-wider mb-1" style={{ fontFamily: clinicalTokens.fonts.body }}>Rejection Comment</Text>
             <Text className="text-gray-900 text-sm" style={{ fontFamily: clinicalTokens.fonts.body }}>{caseDetail.rejection_comment}</Text>
           </GlassPanel>
+        </Animated.View>
+      )}
+
+      {caseDetail.status === 'draft' && (
+        <Animated.View entering={Entering.staggeredSlideUp(0)}>
+          <TouchableOpacity
+            className="rounded-xl py-4 items-center mb-3 border border-emerald-500/40 bg-emerald-500/15"
+            onPress={handleSubmitDraft}
+            disabled={submittingDraft || isOffline}
+            accessibilityLabel="Submit this draft for approval"
+            accessibilityRole="button"
+          >
+            <Text style={{ fontFamily: clinicalTokens.fonts.heading }} className="text-[#186B2E]">
+              {submittingDraft ? 'Submitting…' : 'Submit Case'}
+            </Text>
+          </TouchableOpacity>
         </Animated.View>
       )}
 

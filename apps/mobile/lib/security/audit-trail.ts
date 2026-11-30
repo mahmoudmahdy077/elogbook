@@ -54,7 +54,6 @@ export interface AuditEntry {
 const STORAGE_KEY = 'audit_trail_buffer_v1';
 const MAX_ENTRIES = 500;
 const FLUSH_INTERVAL_MS = 30_000; // 30 seconds
-const SUPABASE_TABLE = 'audit_logs';
 
 /**
  * Roles permitted to view or edit PHI per institutional policy.
@@ -221,33 +220,29 @@ export async function flushAuditLog(): Promise<number> {
   const buffer = await loadBuffer();
   if (buffer.length === 0) return 0;
 
-  // Clone to avoid mutation during iteration
-  const entries = [...buffer];
+  // One RPC per entry: the client cannot insert audit_logs directly (the
+  // policy only admits trigger-generated rows), and log_phi_access derives
+  // tenant/user from the JWT.
   let flushed = 0;
+  const remaining: AuditEntry[] = [];
 
-  try {
-    const { error } = await supabase
-      .from(SUPABASE_TABLE)
-      .insert(entries.map((e) => ({
-        timestamp: e.timestamp,
-        user_id: e.user_id,
-        action: e.action,
-        table_name: e.table,
-        row_id: e.row_id,
-        data_hash: e.data_hash,
-      })));
-
-    if (!error) {
-      flushed = entries.length;
-      // Clear the buffer on successful flush
-      _buffer = [];
-      await persistBuffer();
+  for (const entry of buffer) {
+    try {
+      const { error } = await supabase.rpc('log_phi_access', {
+        p_table: entry.table,
+        p_row_id: entry.row_id,
+        p_action: entry.action,
+        p_data_hash: entry.data_hash,
+      });
+      if (error) remaining.push(entry);
+      else flushed += 1;
+    } catch {
+      remaining.push(entry);
     }
-    // On error, entries remain in buffer for next flush attempt
-  } catch {
-    // Network failure — entries stay in buffer for retry
   }
 
+  _buffer = remaining;
+  await persistBuffer();
   return flushed;
 }
 
@@ -271,7 +266,7 @@ export function startAuditFlush(): void {
 
       const count = await flushAuditLog();
       if (count > 0 && __DEV__) {
-        console.debug(`[AuditTrail] Flushed ${count} entries to ${SUPABASE_TABLE}`);
+        console.debug(`[AuditTrail] Flushed ${count} entries to audit_logs`);
       }
     } catch {
       // Silently skip — next interval will retry

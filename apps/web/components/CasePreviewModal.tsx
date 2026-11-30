@@ -60,6 +60,7 @@ export default function CasePreviewModal({ isOpen, entryId, tenantSlug, onClose 
         approval_requests(id, status, comment, requested_at)
       `)
       .eq('id', entryId)
+      .is('deleted_at', null)
       .single();
 
     if (fetchErr) {

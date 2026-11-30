@@ -151,17 +151,20 @@ export default function ApprovalsDashboard({ tenantId, tenantSlug }: Props) {
         )
         .eq('tenant_id', tenantId)
         .eq('status', 'pending')
+        .is('deleted_at', null)
         .order('created_at', { ascending: false })
         .limit(50),
       supabase
         .from('case_entries')
         .select('id', { count: 'exact', head: true })
-        .eq('tenant_id', tenantId),
+        .eq('tenant_id', tenantId)
+        .is('deleted_at', null),
       supabase
         .from('case_entries')
         .select('id', { count: 'exact', head: true })
         .eq('tenant_id', tenantId)
-        .eq('status', 'approved'),
+        .eq('status', 'approved')
+        .is('deleted_at', null),
     ]);
 
     if (!mountedRef.current) return;
