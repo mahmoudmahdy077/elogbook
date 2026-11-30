@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install PostgreSQL 17 client (pg_dump)
         run: |
           sudo install -d /usr/share/postgresql-common/pgdg
