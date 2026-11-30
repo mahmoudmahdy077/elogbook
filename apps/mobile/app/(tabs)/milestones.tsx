@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useFocusEffect } from 'expo-router';
+import React, { useState, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -322,9 +323,9 @@ export default function MilestonesScreen() {
     }
   }, [selectedResident, fetchMilestones]);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     loadData();
-  }, [loadData]);
+  }, [loadData]));
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);

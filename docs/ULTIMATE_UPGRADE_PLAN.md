@@ -1141,7 +1141,7 @@ jobs:
 
 ### Task 56 — Add `useFocusEffect` to tab screens
 
-`[ ]` Open — only dashboard and log-case use `useFocusEffect`; my-cases, approvals, evaluations, milestones, reflections, rotations, analytics, duty-hours and profile refresh only on mount.
+`[x]` Done — dashboard, log-case, my-cases, approvals, evaluations, milestones, reflections, rotations, analytics, ai-insights, profile and case-detail refresh via `useFocusEffect`; network listeners stay on mount.
 
 **Goal:** Screens refresh data when returning to a tab.
 

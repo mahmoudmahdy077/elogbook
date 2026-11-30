@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -422,9 +423,9 @@ export default function RotationsScreen() {
     }
   }, []);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     loadRotations();
-  }, [loadRotations]);
+  }, [loadRotations]));
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);

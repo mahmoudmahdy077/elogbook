@@ -8,7 +8,7 @@ import {
   TextInput,
   Modal,
 } from 'react-native';
-import { useLocalSearchParams, router } from 'expo-router';
+import { useLocalSearchParams, router, useFocusEffect } from 'expo-router';
 import NetInfo from '@react-native-community/netinfo';
 import { supabase } from '../../lib/supabase';
 import { bestKnownCapability } from '../../lib/session';
@@ -138,9 +138,11 @@ export default function CaseDetailScreen() {
     setLoading(false);
   }, [caseId, isOffline]);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     loadCase();
+  }, [loadCase]));
 
+  useEffect(() => {
     const netUnsub = NetInfo.addEventListener((state) => {
       setIsOffline(state.isConnected !== true);
     });

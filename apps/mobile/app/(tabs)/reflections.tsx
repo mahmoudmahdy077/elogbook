@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -79,9 +80,9 @@ export default function ReflectionsScreen() {
     setLoading(false);
   }, []);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     load();
-  }, [load]);
+  }, [load]));
 
   const handleSave = async () => {
     const draft = { title, reflection_type: reflectionType, body, shared };
