@@ -29,11 +29,10 @@ when the current implementation and a test/gate demonstrate it.
 | D6 seed drift | Accepted | Documented only; templates render from `fields` JSONB and no launch path depends on the seed shape. |
 | D7 storage usage view | Fixed | `20260826180000_tenant_storage_view_rls.sql` revokes authenticated and enables invoker RLS. |
 | D8 demo credentials | Accepted | Demo users deleted in prod by `00095`; the shared demo password is treated as public and never reused. |
-| D9 auth config | **Still real** | `supabase/config.toml` has no `[auth]` hardening. Local config is tracked; hosted settings must mirror it in the Supabase dashboard. |
+| D9 auth config | Fixed in repo | `supabase/config.toml` now sets JWT expiry 1h, refresh rotation, 12-char minimum; `scripts/verify-auth-config.mjs` Gate J enforces it. Hosted dashboard must mirror the values. |
 | D10 pgTAP coverage | Fixed | 25 SQL test files now run in the CI db-tests job. |
 
 ## Still real
 
-- **D9 (LOW):** add conservative auth settings to the tracked local config and
-  document that the hosted project must mirror them. This needs the dashboard
-  for production, so it is prepared here rather than applied.
+None in code. D9 is fixed in the tracked config; the hosted Supabase dashboard
+must mirror the same values (owner action).
