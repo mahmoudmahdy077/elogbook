@@ -81,7 +81,19 @@ async function createTenant(name, slug) {
   return tenant;
 }
 
-async function createProfile(tenantId, userId, name) {
+async function ensureProfile(tenantId, userId, name) {
+  // A signup trigger already creates the profiles row; move it into the test
+  // tenant instead of inserting a duplicate.
+  const patch = await call(`/rest/v1/profiles?user_id=eq.${userId}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=representation' },
+    body: { tenant_id: tenantId, role: 'resident', full_name: name, status: 'active' },
+  });
+  const patched = patch.ok && Array.isArray(patch.json) ? patch.json[0] : null;
+  if (patched?.id) {
+    created.profiles.push(patched.id);
+    return patched;
+  }
   const r = await call('/rest/v1/profiles', {
     method: 'POST',
     headers: { Prefer: 'return=representation' },
@@ -109,7 +121,7 @@ try {
 
   const tenantA = await createTenant('Loop8 Storage A', slugA);
   const tenantB = await createTenant('Loop8 Storage B', slugB);
-  await createProfile(tenantA.id, userA.id, 'Loop8 Storage A');
+  await ensureProfile(tenantA.id, userA.id, 'Loop8 Storage A');
 
   const ownPath = `${slugA}/own-case/own.pdf`;
   const foreignPath = `${slugB}/foreign-case/secret.pdf`;
