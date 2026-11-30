@@ -60,6 +60,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/with-network-security-config",
       "expo-secure-store",
       [
         "expo-camera",
