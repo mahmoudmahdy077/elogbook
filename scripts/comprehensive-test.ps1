@@ -1,9 +1,16 @@
 # E-Logbook Comprehensive Browser + API Test Script
 # Tests every route for all 5 roles
 
-$baseApiUrl = "https://nuyedxkzaimlzaetbpaw.supabase.co"
-$supabaseUrl = "https://nuyedxkzaimlzaetbpaw.supabase.co"
-$anonKey = "sb_publishable_yVAsnpYhEv5GSIeMfMnlyg_r4EXeBo3"
+# Credentials are read from the environment (never hardcoded in source):
+#   SUPABASE_URL       e.g. https://<project-ref>.supabase.co
+#   SUPABASE_ANON_KEY  the project's publishable/anon key
+if (-not $env:SUPABASE_URL -or -not $env:SUPABASE_ANON_KEY) {
+    Write-Error "SUPABASE_URL and SUPABASE_ANON_KEY must be set in the environment before running this script."
+    exit 1
+}
+$baseApiUrl = $env:SUPABASE_URL
+$supabaseUrl = $env:SUPABASE_URL
+$anonKey = $env:SUPABASE_ANON_KEY
 $localUrl = "http://localhost:3000"
 $tenantSlug = "qa-e2e"
 $tenantId = "11111111-1111-1111-1111-111111111111"
