@@ -59,10 +59,10 @@ async function call(path, { method = 'GET', key = serviceKey, token, body, raw, 
   return { ok: res.ok, status: res.status, json, text };
 }
 
-async function createUser(email) {
+async function createUser(email, appMetadata) {
   const r = await call('/auth/v1/admin/users', {
     method: 'POST',
-    body: { email, password: userPassword, email_confirm: true },
+    body: { email, password: userPassword, email_confirm: true, app_metadata: appMetadata },
   });
   if (!r.ok) fail(`could not create user ${email}`, r);
   created.users.push(r.json.id);
@@ -116,11 +116,13 @@ async function upload(path, contents) {
 }
 
 try {
-  const userA = await createUser(emailA);
-  await createUser(emailB);
-
   const tenantA = await createTenant('Loop8 Storage A', slugA);
   const tenantB = await createTenant('Loop8 Storage B', slugB);
+
+  // The storage policy derives the tenant from app_metadata, so the tenant
+  // must exist before the user JWT is minted.
+  const userA = await createUser(emailA, { tenant_id: tenantA.id, user_role: 'resident' });
+  await createUser(emailB, { tenant_id: tenantB.id, user_role: 'resident' });
   const profileA = await ensureProfile(tenantA.id, userA.id, 'Loop8 Storage A');
 
   // The storage SELECT policy scopes residents by the case id in folder 2,
