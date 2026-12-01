@@ -16,9 +16,20 @@ import { isTokenEpochCurrent } from './auth-epoch';
  * On a stale session the local cookies are cleared and the route answers 401.
  * Call it right after a route has resolved `user`.
  */
+export interface SessionGuardOptions {
+  /**
+   * Require AAL2 for privileged roles. The MFA recovery route passes false:
+   * a user who lost their authenticator is at AAL1 by definition, and the code
+   * itself is the second factor. Everything else (profile, status, epoch,
+   * CSRF, rate limit, single-use consume) still applies.
+   */
+  requireMfa?: boolean;
+}
+
 export async function enforceSessionEpoch(
   supabase: SupabaseClient,
   user: { id: string },
+  { requireMfa = true }: SessionGuardOptions = {},
 ): Promise<NextResponse | null> {
   const { data: profile } = await supabase
     .from('profiles')
@@ -59,14 +70,20 @@ export async function enforceSessionEpoch(
   // the answer distinguishes "enroll a factor" from "verify the factor" so
   // the client can route correctly.
   const role = (profile as { role?: string }).role;
-  let aal = 'aal2';
+  let aal = 'aal1';
   try {
     const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    aal = aalData?.currentLevel ?? 'aal2';
+    aal = aalData?.currentLevel ?? 'aal1';
   } catch {
-    aal = 'aal2';
+    // Fail closed: an auth-service error must not let a privileged AAL1 token
+    // through. Middleware and the platform guard default to aal1 as well.
+    aal = 'aal1';
   }
-  if (['director', 'institution_admin', 'admin'].includes(role ?? '') && aal !== 'aal2') {
+  if (
+    requireMfa &&
+    ['director', 'institution_admin', 'admin'].includes(role ?? '') &&
+    aal !== 'aal2'
+  ) {
     let hasFactor = false;
     try {
       const { data } = await supabase.auth.mfa.listFactors();

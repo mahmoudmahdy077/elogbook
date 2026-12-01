@@ -42,4 +42,8 @@ describe('enforceSessionEpoch MFA fail-closed', () => {
     expect(body.code).toBe('mfa_enrollment_required');
   });
 
+  it('allows an epoch-only guard to skip the MFA requirement', async () => {
+    const res = await enforceSessionEpoch(client({ aalThrows: true }), { id: 'u1' }, { requireMfa: false });
+    expect(res).toBeNull();
+  });
 });

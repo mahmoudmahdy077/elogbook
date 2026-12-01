@@ -23,7 +23,10 @@ export async function POST(request: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const epochError = await enforceSessionEpoch(supabase, user);
+  // A user who lost the authenticator is at AAL1 with no factor; this route is
+  // the recovery path, so it checks profile/status/epoch but not AAL2. The
+  // code is single-use and binds to auth.uid().
+  const epochError = await enforceSessionEpoch(supabase, user, { requireMfa: false });
   if (epochError) return epochError;
 
   const rl = await checkRateLimit(`mfa-recovery:${user.id}`, 5);
