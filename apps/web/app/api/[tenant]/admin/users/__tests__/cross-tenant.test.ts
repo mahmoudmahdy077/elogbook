@@ -65,7 +65,9 @@ vi.mock('@/lib/supabase/require-admin', () => ({
 
 vi.mock('@/lib/supabase/server', () => ({
   createServerSupabase: vi.fn(async () => ({
-    auth: { getUser: vi.fn(async () => ({ data: { user: { id: ADMIN_USER_ID } }, error: null })) },
+    auth: {
+    getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+    signOut: vi.fn(), getUser: vi.fn(async () => ({ data: { user: { id: ADMIN_USER_ID } }, error: null })) },
   })),
 }));
 
@@ -224,7 +226,7 @@ describe('cross-tenant isolation — service-role bypass must be tenant-scoped',
         })),
       }));
       vi.doMock('@/lib/supabase/admin', () => ({
-        createServiceRoleClient: vi.fn(() => ({ from: mockAdminFrom, auth: { admin: mockAuthAdmin } })),
+        createServiceRoleClient: vi.fn(() => ({ from: mockAdminFrom, rpc: vi.fn().mockResolvedValue({ data: 1, error: null }), auth: { admin: mockAuthAdmin } })),
       }));
       vi.doMock('@elogbook/env', () => ({
         parseWebServerEnv: () => ({ SUPABASE_SERVICE_ROLE_KEY: 'eyJtest' }),
@@ -294,7 +296,7 @@ describe('cross-tenant isolation — service-role bypass must be tenant-scoped',
         })),
       }));
       vi.doMock('@/lib/supabase/admin', () => ({
-        createServiceRoleClient: vi.fn(() => ({ from: mockAdminFrom, auth: { admin: mockAuthAdmin } })),
+        createServiceRoleClient: vi.fn(() => ({ from: mockAdminFrom, rpc: vi.fn().mockResolvedValue({ data: 1, error: null }), auth: { admin: mockAuthAdmin } })),
       }));
       vi.doMock('@elogbook/env', () => ({
         parseWebServerEnv: () => ({ SUPABASE_SERVICE_ROLE_KEY: 'eyJtest' }),
@@ -352,7 +354,7 @@ describe('cross-tenant isolation — service-role bypass must be tenant-scoped',
         })),
       }));
       vi.doMock('@/lib/supabase/admin', () => ({
-        createServiceRoleClient: vi.fn(() => ({ from: mockAdminFrom, auth: { admin: mockAuthAdmin } })),
+        createServiceRoleClient: vi.fn(() => ({ from: mockAdminFrom, rpc: vi.fn().mockResolvedValue({ data: 1, error: null }), auth: { admin: mockAuthAdmin } })),
       }));
       vi.doMock('@elogbook/env', () => ({
         parseWebServerEnv: () => ({ SUPABASE_SERVICE_ROLE_KEY: 'eyJtest' }),
@@ -419,7 +421,7 @@ describe('cross-tenant isolation — service-role bypass must be tenant-scoped',
         })),
       }));
       vi.doMock('@/lib/supabase/admin', () => ({
-        createServiceRoleClient: vi.fn(() => ({ from: mockAdminFrom, auth: { admin: mockAuthAdmin } })),
+        createServiceRoleClient: vi.fn(() => ({ from: mockAdminFrom, rpc: vi.fn().mockResolvedValue({ data: 1, error: null }), auth: { admin: mockAuthAdmin } })),
       }));
       vi.doMock('@elogbook/env', () => ({
         parseWebServerEnv: () => ({ SUPABASE_SERVICE_ROLE_KEY: 'eyJtest' }),

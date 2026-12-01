@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceRoleClient } from '@/lib/supabase/admin';
+import { isTokenEpochCurrent } from './auth-epoch';
 
 /**
  * Platform operator guard (T17).
@@ -24,12 +25,23 @@ export async function requirePlatformAdmin(supabase: SupabaseClient) {
 
   const { data: profile } = await supabase
     .from('profiles') // tenant-scope-exempt: user-scoped lookup by user_id (1:1), not tenant list — owner=human expiry=2026-12-31
-    .select('id, tenant_id, status')
+    .select('id, tenant_id, status, auth_epoch')
     .eq('user_id', user.id)
     .single();
 
   if (!profile || (profile as { status?: string | null }).status !== 'active') {
     return { ok: false as const, error: 'Account is not active', status: 403 as const };
+  }
+
+  // Platform authority is the registry, but the session still has to be the
+  // one that was current when the operator signed in (password change, role
+  // or status bump invalidates it).
+  const {
+    data: { session: platformSession },
+  } = await supabase.auth.getSession();
+  if (!isTokenEpochCurrent(platformSession?.access_token, profile as { auth_epoch?: number | null })) {
+    try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* best effort */ }
+    return { ok: false as const, error: 'Session is no longer valid', status: 401 as const };
   }
 
   const adminClient = createServiceRoleClient();
