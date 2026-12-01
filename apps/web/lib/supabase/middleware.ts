@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { normalizeSupabaseKey, normalizeSupabaseUrl } from '@elogbook/env/supabase-url';
+import { getAuthCookieOptions } from './cookie-options';
 
 /**
  * P1.5: Defense-in-depth CSRF check for state-changing requests
@@ -155,6 +156,7 @@ export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(url, key, {
+    cookieOptions: getAuthCookieOptions(),
     cookies: {
       getAll() {
         return request.cookies.getAll();
