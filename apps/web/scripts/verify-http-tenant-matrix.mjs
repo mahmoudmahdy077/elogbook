@@ -55,6 +55,7 @@ const ids = {
   profileDirA: randomUUID(),
   profileAdminA: randomUUID(),
   profilePlatform: randomUUID(),
+  profileDeleted: randomUUID(),
   profileB: randomUUID(),
 };
 
@@ -178,11 +179,12 @@ async function setupDatabase() {
     const dir = await createUser(`http-a-dir-${run}@example.com`, { tenant_id: ids.tenantA, user_role: 'director' });
     const adm = await createUser(`http-a-adm-${run}@example.com`, { tenant_id: ids.tenantA, user_role: 'institution_admin' });
     const plat = await createUser(`http-platform-${run}@example.com`, { tenant_id: ids.tenantA, user_role: 'resident' });
+    const gone = await createUser(`http-deleted-${run}@example.com`, { tenant_id: ids.tenantA, user_role: 'resident' });
     const b = await createUser(`http-b-res-${run}@example.com`, { tenant_id: ids.tenantB, user_role: 'resident' });
 
     // The signup trigger already created a profile per user; replace it with
     // the fixture profile id the rest of the matrix references.
-    const userIds = [a.id, sup.id, dir.id, adm.id, plat.id, b.id];
+    const userIds = [a.id, sup.id, dir.id, adm.id, plat.id, gone.id, b.id];
     await client.query('DELETE FROM public.profiles WHERE user_id = ANY($1::uuid[])', [userIds]);
 
     // director/institution_admin profiles require a verified MFA factor.
@@ -200,6 +202,7 @@ async function setupDatabase() {
       [ids.profileDirA, ids.tenantA, dir.id, 'director', 'HTTP A Director'],
       [ids.profileAdminA, ids.tenantA, adm.id, 'institution_admin', 'HTTP A Admin'],
       [ids.profilePlatform, ids.tenantA, plat.id, 'resident', 'HTTP Platform Operator'],
+      [ids.profileDeleted, ids.tenantA, gone.id, 'resident', 'HTTP Deleted Member'],
       [ids.profileB, ids.tenantB, b.id, 'resident', 'HTTP B Resident'],
     ];
     for (const [id, tenant, user, role, name] of profileRows) {
@@ -259,11 +262,14 @@ async function setupDatabase() {
     );
 
     credentials.set('residentA', { email: `http-a-res-${run}@example.com` });
+    credentials.set('platform', { email: `http-platform-${run}@example.com` });
+    credentials.set('deleted', { email: `http-deleted-${run}@example.com` });
     sessions.set('residentA', await signIn(`http-a-res-${run}@example.com`));
     sessions.set('supervisorA', await signIn(`http-a-sup-${run}@example.com`));
     sessions.set('directorA', await signIn(`http-a-dir-${run}@example.com`));
     sessions.set('adminA', await signIn(`http-a-adm-${run}@example.com`));
     sessions.set('platform', await signIn(`http-platform-${run}@example.com`));
+    sessions.set('deleted', await signIn(`http-deleted-${run}@example.com`));
   } finally {
     await client.end();
   }
@@ -651,6 +657,57 @@ async function main() {
   });
 
   await check('S4', `GET /${slugA}/dashboard after a fresh sign-in`, '200', async () => {
+    const fresh = await signIn(credentials.get('residentA').email);
+    const res = await http(`/${slugA}/dashboard`, { user: fresh });
+    await bodyText(res, 1000);
+    return { ok: res.status === 200, detail: statusDetail(res) };
+  });
+
+  // ---- E2 loop 4: the epoch must hold on API routes, platform and mobile ----
+  await check('S5', `GET /api/${slugA}/templates with the pre-change cookie`, '401', async () => {
+    const res = await http(`/api/${slugA}/templates`, { user: residentA });
+    const text = await bodyText(res);
+    return { ok: res.status === 401 && !text.includes('Template A'), detail: statusDetail(res) };
+  });
+
+  await check('S6', 'GET /api/platform/pages after a platform-operator epoch bump', '401/403', async () => {
+    await serviceQuery('SELECT public.bump_auth_epoch(user_id) FROM public.profiles WHERE id = $1', [ids.profilePlatform]);
+    const res = await http('/api/platform/pages', { user: platform });
+    await bodyText(res, 1000);
+    return { ok: [401, 403].includes(res.status), detail: statusDetail(res) };
+  });
+
+  await check('S7', 'GET /api/platform/pages after a fresh platform sign-in', '200', async () => {
+    const fresh = await signIn(credentials.get('platform').email);
+    const res = await http('/api/platform/pages', { user: fresh });
+    await bodyText(res, 1000);
+    return { ok: res.status === 200, detail: statusDetail(res) };
+  });
+
+  await check('S8', 'POST mobile submit with the bearer of a deleted member', '401', async () => {
+    await serviceQuery('DELETE FROM public.profiles WHERE id = $1', [ids.profileDeleted]);
+    const res = await http(`/api/mobile/v1/cases/${ids.caseA}/submit`, { method: 'POST', token: sessions.get('deleted').token });
+    await bodyText(res, 1000);
+    return { ok: res.status === 401, detail: statusDetail(res) };
+  });
+
+  await check('S9', 'POST rpc/bump_own_auth_epoch as the user (password-change path)', '200', async () => {
+    const fresh = await signIn(credentials.get('residentA').email);
+    const res = await rest('/rest/v1/rpc/bump_own_auth_epoch', { method: 'POST', user: fresh, body: {} });
+    await bodyText(res, 1000);
+    return { ok: res.status === 200, detail: statusDetail(res) };
+  });
+
+  await check('S10', `GET /${slugA}/dashboard after the self-service bump`, 'redirect to /login', async () => {
+    const fresh = await signIn(credentials.get('residentA').email);
+    const res = await rest('/rest/v1/rpc/bump_own_auth_epoch', { method: 'POST', user: fresh, body: {} });
+    await bodyText(res, 1000);
+    const page = await http(`/${slugA}/dashboard`, { user: fresh });
+    await bodyText(page, 1000);
+    return { ok: page.status >= 300 && page.status < 400, detail: statusDetail(page) };
+  });
+
+  await check('S11', `GET /${slugA}/dashboard after a fresh sign-in post password bump`, '200', async () => {
     const fresh = await signIn(credentials.get('residentA').email);
     const res = await http(`/${slugA}/dashboard`, { user: fresh });
     await bodyText(res, 1000);
