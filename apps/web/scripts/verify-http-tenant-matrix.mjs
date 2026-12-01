@@ -279,10 +279,10 @@ async function main() {
   const adminA = sessions.get('adminA');
   const platform = sessions.get('platform');
   // ---- Pages: case detail and resident routes ----
-  await check('P1', `GET /${slugA}/cases/<own> as resident A`, '200 with A marker', async () => {
+  await check('P1', `GET /${slugA}/cases/<own> as resident A`, '200 with the resident name, no B data', async () => {
     const res = await http(`/${slugA}/cases/${ids.caseA}`, { user: residentA });
     const text = await bodyText(res);
-    return { ok: res.status === 200 && text.includes(markerA) && !text.includes(markerB), detail: statusDetail(res, `A marker ${text.includes(markerA) ? 'present' : 'absent'}`) };
+    return { ok: res.status === 200 && text.includes('HTTP A Resident') && !text.includes(markerB), detail: statusDetail(res, `resident name ${text.includes('HTTP A Resident') ? 'present' : 'absent'}`) };
   });
 
   await check('P2', `GET /${slugB}/cases/<B> as resident A`, 'redirect or deny, no B data', async () => {

@@ -16,6 +16,20 @@ function csrfGuard(request: NextRequest): NextResponse | null {
     return null;
   }
 
+  // The mobile API authenticates with a bearer token, not cookies. CSRF
+  // protects ambient credentials, so it does not apply; a request without a
+  // valid token is rejected by the route itself. Native fetch() typically
+  // sends no Origin header, so requiring one here blocked every mobile POST.
+  let pathname: string;
+  try {
+    pathname = new URL(request.url).pathname;
+  } catch {
+    return null;
+  }
+  if (pathname.startsWith('/api/mobile/')) {
+    return null;
+  }
+
   // Signed webhook deliveries (server→server, including self-delivery) carry
   // an HMAC signature instead of a browser Origin — never CSRF-relevant.
   if (request.headers.get('x-e-logbook-signature')) {
@@ -182,7 +196,11 @@ export async function updateSession(request: NextRequest) {
   const isLegalRoute = pathname === '/privacy' || pathname === '/terms';
   const isPublicApiRoute =
     pathname === '/api/health' || pathname === '/api/ready' || pathname === '/api/contact' || pathname === '/api/sso/check' ||
-    pathname.startsWith('/api/auth');
+    pathname.startsWith('/api/auth') ||
+    // Bearer-authenticated native API: no session cookie exists, so the
+    // cookie redirect below bounced every mobile request to /login (307).
+    // The route validates the bearer token itself.
+    pathname.startsWith('/api/mobile/');
   const isPublicRoute =
     isHomePage || isLoginPage || isAuthRoute || isOnboardingRoute || isMfaRoute ||
     isPricingRoute || isSignupRoute || isContactRoute || isApiDocsRoute || isLegalRoute || isPublicApiRoute;
