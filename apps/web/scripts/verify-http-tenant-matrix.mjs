@@ -59,6 +59,7 @@ const ids = {
 };
 
 const sessions = new Map();
+const credentials = new Map();
 let passed = 0;
 let failed = 0;
 let skipped = 0;
@@ -257,6 +258,7 @@ async function setupDatabase() {
        ids.attB, ids.caseB, ids.tenantB, `${slugB}/${ids.caseB}/b.pdf`, ids.profileB],
     );
 
+    credentials.set('residentA', { email: `http-a-res-${run}@example.com` });
     sessions.set('residentA', await signIn(`http-a-res-${run}@example.com`));
     sessions.set('supervisorA', await signIn(`http-a-sup-${run}@example.com`));
     sessions.set('directorA', await signIn(`http-a-dir-${run}@example.com`));
@@ -631,6 +633,29 @@ async function main() {
 
   await expectStatus('B45', 'POST /api/mobile/v1/cases/<own>/submit with no bearer', '401', [401], () =>
     http(`/api/mobile/v1/cases/${ids.caseADraft}/submit`, { method: 'POST' }));
+
+  // ---- E2: auth_epoch revocation (role change invalidates the old cookie) ----
+  await expectStatus('S1', `POST /api/${slugA}/admin/assign-role resident A -> supervisor`, '200', [200], () =>
+    post(`/api/${slugA}/admin/assign-role`, adminA, { user_id: ids.profileA, role: 'supervisor' }));
+
+  await check('S2', 'profiles.auth_epoch bumps after the role change', '1', async () => {
+    const row = await serviceQuery('SELECT auth_epoch FROM public.profiles WHERE id = $1', [ids.profileA]);
+    return { ok: row.rows[0]?.auth_epoch === 1, detail: `auth_epoch ${row.rows[0]?.auth_epoch}` };
+  });
+
+  await check('S3', `GET /${slugA}/dashboard with the pre-change cookie`, 'redirect to /login', async () => {
+    const res = await http(`/${slugA}/dashboard`, { user: residentA });
+    await bodyText(res, 1000);
+    const location = res.headers.get('location') || '';
+    return { ok: res.status >= 300 && res.status < 400 && location.includes('/login'), detail: statusDetail(res, location) };
+  });
+
+  await check('S4', `GET /${slugA}/dashboard after a fresh sign-in`, '200', async () => {
+    const fresh = await signIn(credentials.get('residentA').email);
+    const res = await http(`/${slugA}/dashboard`, { user: fresh });
+    await bodyText(res, 1000);
+    return { ok: res.status === 200, detail: statusDetail(res) };
+  });
 
   console.log(`SUMMARY | passed ${passed}, failed ${failed}, skipped ${skipped}`);
   if (failed > 0) process.exit(1);
