@@ -79,6 +79,10 @@ async function main() {
       [userId, `${userId}@perf.example.com`],
     );
   }
+  // The auth signup trigger already created a profile per user; replace them
+  // with the fixture ids used by the claims below.
+  await client.query('DELETE FROM public.profiles WHERE user_id = ANY($1::uuid[])', [[residentUser, supervisorUser, adminUser]]);
+
   await client.query(
     `INSERT INTO auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
      VALUES (gen_random_uuid(), $1, 'perf', 'totp', 'verified', NOW(), NOW(), encode(gen_random_bytes(16),'hex'))`,
