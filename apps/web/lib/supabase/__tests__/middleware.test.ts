@@ -49,6 +49,7 @@ const mockServerClientAuth = {
   getUser: vi.fn(),
   getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
   signOut: vi.fn().mockResolvedValue({ error: null }),
+  mfa: { listFactors: vi.fn().mockResolvedValue({ data: { all: [] }, error: null }) },
 };
 const mockCreateServerClient = vi.fn(() => ({
   from: mockServerClientFrom,
@@ -295,6 +296,30 @@ describe('updateSession - auth & tenant slug matching', () => {
     const res = await updateSession(req);
     // Should pass through — not a redirect
     expect(res.status).not.toBe(307);
+  });
+
+  it('rejects a privileged API route at AAL1 without a factor with the enrollment code', async () => {
+    mockServerClientAuth.getUser.mockResolvedValue({ data: { user: { id: 'u-1' } }, error: null });
+    mockServerClientAuth.getSession.mockResolvedValue({ data: { session: { aal: 'aal1' } } });
+    mockServerClientAuth.mfa.listFactors.mockResolvedValue({ data: { all: [] }, error: null });
+
+    const req = makeNextRequest('https://app.elogbook.dev/api/demo/audit/export', { method: 'GET' });
+    const res = await updateSession(req);
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.code).toBe('mfa_enrollment_required');
+  });
+
+  it('treats a missing aal as aal1 and still rejects admin APIs without a factor', async () => {
+    mockServerClientAuth.getUser.mockResolvedValue({ data: { user: { id: 'u-1' } }, error: null });
+    mockServerClientAuth.getSession.mockResolvedValue({ data: { session: {} } });
+    mockServerClientAuth.mfa.listFactors.mockResolvedValue({ data: { all: [] }, error: null });
+
+    const req = makeNextRequest('https://app.elogbook.dev/api/demo/admin/users', { method: 'GET' });
+    const res = await updateSession(req);
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.code).toBe('mfa_enrollment_required');
   });
 
   it('passes through for public routes when user is not authenticated', async () => {
