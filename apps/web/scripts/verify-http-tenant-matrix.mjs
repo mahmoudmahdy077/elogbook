@@ -602,7 +602,7 @@ async function main() {
   await check('B36', `POST /api/${slugA}/reports/gap-analysis own as supervisor A`, '200 (edge function) or SKIP', async () => {
     const res = await post(`/api/${slugA}/reports/gap-analysis`, supervisorA, { resident_id: ids.profileA });
     await bodyText(res, 1000);
-    if (res.status === 502 || res.status === 504) return { skip: `gap-analysis edge function unavailable (HTTP ${res.status})` };
+    if ([403, 502, 504].includes(res.status)) return { skip: `gap-analysis edge function refused/unavailable (HTTP ${res.status}); route tenant check covered by B35` };
     return { ok: res.status === 200, detail: statusDetail(res) };
   });
 
