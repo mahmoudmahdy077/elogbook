@@ -76,6 +76,7 @@ vi.mock('@/lib/supabase/server', () => ({
 function mockServerSupabase() {
   return {
     auth: {
+    mfa: { getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: { currentLevel: 'aal2' }, error: null }) },
     getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
     signOut: vi.fn(),
       getUser: vi.fn(async () =>

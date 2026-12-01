@@ -49,7 +49,10 @@ const mockServerClientAuth = {
   getUser: vi.fn(),
   getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
   signOut: vi.fn().mockResolvedValue({ error: null }),
-  mfa: { listFactors: vi.fn().mockResolvedValue({ data: { all: [] }, error: null }) },
+  mfa: {
+    listFactors: vi.fn().mockResolvedValue({ data: { all: [] }, error: null }),
+    getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: { currentLevel: 'aal1' }, error: null }),
+  },
 };
 const mockCreateServerClient = vi.fn(() => ({
   from: mockServerClientFrom,
@@ -300,7 +303,7 @@ describe('updateSession - auth & tenant slug matching', () => {
 
   it('rejects a privileged API route at AAL1 without a factor with the enrollment code', async () => {
     mockServerClientAuth.getUser.mockResolvedValue({ data: { user: { id: 'u-1' } }, error: null });
-    mockServerClientAuth.getSession.mockResolvedValue({ data: { session: { aal: 'aal1' } } });
+    mockServerClientAuth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: 'aal1' }, error: null });
     mockServerClientAuth.mfa.listFactors.mockResolvedValue({ data: { all: [] }, error: null });
 
     const req = makeNextRequest('https://app.elogbook.dev/api/demo/audit/export', { method: 'GET' });
@@ -312,7 +315,7 @@ describe('updateSession - auth & tenant slug matching', () => {
 
   it('treats a missing aal as aal1 and still rejects admin APIs without a factor', async () => {
     mockServerClientAuth.getUser.mockResolvedValue({ data: { user: { id: 'u-1' } }, error: null });
-    mockServerClientAuth.getSession.mockResolvedValue({ data: { session: {} } });
+    mockServerClientAuth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: 'aal1' }, error: null });
     mockServerClientAuth.mfa.listFactors.mockResolvedValue({ data: { all: [] }, error: null });
 
     const req = makeNextRequest('https://app.elogbook.dev/api/demo/admin/users', { method: 'GET' });

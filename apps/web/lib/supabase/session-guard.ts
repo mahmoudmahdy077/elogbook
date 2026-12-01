@@ -59,7 +59,13 @@ export async function enforceSessionEpoch(
   // the answer distinguishes "enroll a factor" from "verify the factor" so
   // the client can route correctly.
   const role = (profile as { role?: string }).role;
-  const aal = (session as { aal?: string } | null)?.aal ?? 'aal1';
+  let aal = 'aal2';
+  try {
+    const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    aal = aalData?.currentLevel ?? 'aal2';
+  } catch {
+    aal = 'aal2';
+  }
   if (['director', 'institution_admin', 'admin'].includes(role ?? '') && aal !== 'aal2') {
     let hasFactor = false;
     try {

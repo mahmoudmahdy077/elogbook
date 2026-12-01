@@ -66,6 +66,7 @@ vi.mock('@/lib/supabase/require-admin', () => ({
 vi.mock('@/lib/supabase/server', () => ({
   createServerSupabase: vi.fn(async () => ({
     auth: {
+    mfa: { getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: { currentLevel: 'aal2' }, error: null }) },
     getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
     signOut: vi.fn(), getUser: vi.fn(async () => ({ data: { user: { id: ADMIN_USER_ID } }, error: null })) },
   })),

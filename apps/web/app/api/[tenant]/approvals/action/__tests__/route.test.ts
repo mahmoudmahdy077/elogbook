@@ -63,6 +63,7 @@ const mockSupabase = {
   from: mockFrom,
   rpc: mockRpc,
   auth: {
+    mfa: { getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: { currentLevel: 'aal2' }, error: null }) },
     getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
     signOut: vi.fn(), getUser: vi.fn() },
 };

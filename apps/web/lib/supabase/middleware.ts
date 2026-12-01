@@ -316,11 +316,16 @@ export async function updateSession(request: NextRequest) {
       pathname.endsWith('/approvals/action'));
 
   if (isAdminRoute || isSensitivePhiRoute) {
-    const { data: { session } } = await supabase.auth.getSession();
-    // A missing `aal` is treated as aal1: the old check skipped the whole
-    // block when the field was absent, which let a factor-less privileged
-    // session through to admin/PHI APIs.
-    const aal = (session as { aal?: string } | null)?.aal ?? 'aal1';
+    // getAuthenticatorAssuranceLevel decodes the JWT aal claim; a stored
+    // session object does not reliably carry `aal`, and the old check skipped
+    // the whole block when it was absent (the factor-less fall-through).
+    let aal = 'aal1';
+    try {
+      const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      aal = aalData?.currentLevel ?? 'aal1';
+    } catch {
+      aal = 'aal1';
+    }
     if (aal !== 'aal2') {
       let hasVerifiedMfa = false;
       try {
