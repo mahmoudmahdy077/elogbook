@@ -48,10 +48,15 @@ function claims(userId, role) {
   });
 }
 
-async function plan(label, role, userId, sql, { seqOff = false } = {}) {
+async function plan(label, role, userId, sql, { seqOff = false, planOnlyQuota = false } = {}) {
   await client.query('BEGIN');
   try {
     await client.query('SET LOCAL statement_timeout = \'120s\'');
+    if (planOnlyQuota) {
+      // The quota trigger counts existing rows and would reject the probe;
+      // this transaction is rolled back, restoring the trigger.
+      await client.query('ALTER TABLE public.case_entries DISABLE TRIGGER trg_enforce_case_quota');
+    }
     await client.query('SET LOCAL ROLE authenticated');
     await client.query("SELECT set_config('request.jwt.claims', $1, true)", [claims(userId, role)]);
     if (seqOff) await client.query('SET LOCAL enable_seqscan = off');
@@ -194,6 +199,7 @@ async function main() {
     'resident', residentUser,
     `INSERT INTO public.case_entries (tenant_id, resident_id, template_id, case_date, status, is_deidentified)
      VALUES ('${tenantId}', '${residentId}', '${templateId}', CURRENT_DATE, 'draft', true)`,
+    { planOnlyQuota: true },
   );
 
   // Index-availability checks for tables the planner may seq-scan at this size.
