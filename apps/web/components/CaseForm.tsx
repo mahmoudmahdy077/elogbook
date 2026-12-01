@@ -351,7 +351,11 @@ export default function CaseForm({ tenantId, tenantSlug, initialStatus, duplicat
     
     const insertData: Record<string, unknown> = {
       tenant_id: tenantId, resident_id: profile.id, template_id: selectedTemplateId, case_date: caseDate, field_values: fieldValues,
-      status: initialStatus, accreditation_mappings: accreditationMappings, is_deidentified: isDeidentified,
+      // Loop 7: institution residents insert a draft; pending is produced by
+      // submit_case below (subscription check, approval rows, webhook, push).
+      // Individual tenants are auto-approved by submit_case as well.
+      status: initialStatus === 'pending' ? 'draft' : initialStatus,
+      accreditation_mappings: accreditationMappings, is_deidentified: isDeidentified,
     };
     if (isDeidentified) {
       const mrnForHash = patientMrn || `temp-${Date.now()}`;
@@ -377,6 +381,20 @@ export default function CaseForm({ tenantId, tenantSlug, initialStatus, duplicat
       return;
     }
     setSubmittedCaseId((inserted as { id: string })?.id || null);
+    // Loop 7: a resident's case is a draft until submit_case runs. Call the
+    // shared submit route so the approval rows, webhook and push fire; if it
+    // fails the case stays saved as a draft and the message says so.
+    if (initialStatus === 'pending' && (inserted as { id?: string })?.id) {
+      try {
+        const res = await fetch(`/${tenantSlug}/cases/${(inserted as { id: string }).id}/submit`, { method: 'POST' });
+        if (!res.ok) {
+          const body = (await res.json().catch(() => ({}))) as { error?: string };
+          setErrors([`Case saved as a draft, but submission failed (${body.error ?? res.status}). Open My Cases to submit it.`]);
+        }
+      } catch {
+        setErrors(['Case saved as a draft, but the submission request failed. Open My Cases to submit it.']);
+      }
+    }
     setSubmitted(true);
     setLoading(false);
     setConfirmSubmit(false);
