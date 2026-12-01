@@ -148,7 +148,7 @@ async function main() {
   await client.query('ANALYZE public.case_entries');
   await client.query('ANALYZE public.approval_requests');
   await client.query('ANALYZE public.payments');
-  await client.query('ANALYZE public.storage.objects');
+  await client.query('ANALYZE storage.objects');
   await client.query('ANALYZE public.subscriptions');
   await client.query('ANALYZE public.tenants');
 
