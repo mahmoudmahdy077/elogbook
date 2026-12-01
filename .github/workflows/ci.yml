@@ -206,6 +206,13 @@ jobs:
           done
           curl -fsS http://127.0.0.1:3000/api/health >/dev/null
           APP_URL=http://127.0.0.1:3000 node apps/web/scripts/verify-http-tenant-matrix.mjs
+      - name: Performance plans (10k cases / 10k approvals / 5k objects)
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase status -o env > /tmp/sb.env
+          set -a; . /tmp/sb.env; set +a
+          node apps/web/scripts/verify-perf-plans.mjs
   e2e:
     runs-on: ubuntu-latest
     # Full-stack harness (T02). Runs only when the owner enables it and

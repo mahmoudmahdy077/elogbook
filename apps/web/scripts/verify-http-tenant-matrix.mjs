@@ -494,6 +494,137 @@ async function main() {
     return { ok: res.status === 403 && count.rows[0]?.n === 0, detail: statusDetail(res, `rows ${count.rows[0]?.n}`) };
   });
 
+
+  // ---- Loop 10: admin mutations, remaining exports, case actions ----
+  const expectStatus = (id, attack, expected, allowed, fn) =>
+    check(id, attack, expected, async () => {
+      const res = await fn();
+      await bodyText(res, 2000);
+      return { ok: allowed.includes(res.status), detail: statusDetail(res) };
+    });
+
+  const post = (path, user, body, headers = {}) => http(path, { method: 'POST', user, body, headers });
+
+  // Admin mutations: own positive, role escalation, foreign slug.
+  await expectStatus('B1', `POST /api/${slugA}/admin/assign-role own tenant as admin A`, '200', [200], () =>
+    post(`/api/${slugA}/admin/assign-role`, adminA, { user_id: ids.profileA, role: 'resident' }));
+  await expectStatus('B2', `POST /api/${slugA}/admin/assign-role as resident A`, '403', [403], () =>
+    post(`/api/${slugA}/admin/assign-role`, residentA, { user_id: ids.profileA, role: 'supervisor' }));
+  await expectStatus('B3', `POST /api/${slugB}/admin/assign-role as admin A`, '403', [403], () =>
+    post(`/api/${slugB}/admin/assign-role`, adminA, { user_id: ids.profileB, role: 'resident' }));
+
+  await expectStatus('B4', `POST /api/${slugA}/admin/invite own tenant as admin A`, '200/201', [200, 201], () =>
+    post(`/api/${slugA}/admin/invite`, adminA, { email: `invite-${run}@example.com`, full_name: 'Invited Resident', role: 'resident' }));
+  await expectStatus('B5', `POST /api/${slugA}/admin/invite as resident A`, '403', [403], () =>
+    post(`/api/${slugA}/admin/invite`, residentA, { email: `invite2-${run}@example.com`, full_name: 'X', role: 'resident' }));
+
+  await expectStatus('B6', `GET /api/${slugA}/admin/mobile as admin A`, '200', [200], () =>
+    http(`/api/${slugA}/admin/mobile`, { user: adminA }));
+  await expectStatus('B7', `GET /api/${slugA}/admin/mobile as resident A`, '403', [403], () =>
+    http(`/api/${slugA}/admin/mobile`, { user: residentA }));
+
+  await expectStatus('B8', `GET /api/${slugA}/admin/plans as admin A`, '200', [200], () =>
+    http(`/api/${slugA}/admin/plans`, { user: adminA }));
+  await expectStatus('B9', `GET /api/${slugA}/admin/branding as admin A`, '200', [200], () =>
+    http(`/api/${slugA}/admin/branding`, { user: adminA }));
+
+  await expectStatus('B10', `POST /api/${slugA}/admin/payment-gateway as resident A`, '403', [403], () =>
+    post(`/api/${slugA}/admin/payment-gateway`, residentA, {}));
+  await expectStatus('B11', `POST /api/${slugB}/admin/payment-gateway as admin A`, '403', [403], () =>
+    post(`/api/${slugB}/admin/payment-gateway`, adminA, {}));
+
+  await expectStatus('B12', `GET /api/${slugA}/admin/scim as admin A (plan gate)`, '503 not 200', [503], () =>
+    http(`/api/${slugA}/admin/scim`, { user: adminA }));
+  await expectStatus('B13', `GET /api/${slugA}/admin/scim as resident A`, '403', [403], () =>
+    http(`/api/${slugA}/admin/scim`, { user: residentA }));
+
+  await expectStatus('B14', `GET /api/${slugA}/admin/sso as admin A (plan gate)`, '503 not 200', [503], () =>
+    http(`/api/${slugA}/admin/sso`, { user: adminA }));
+  await expectStatus('B15', `GET /api/${slugA}/admin/sso as resident A`, '403', [403], () =>
+    http(`/api/${slugA}/admin/sso`, { user: residentA }));
+
+  await expectStatus('B16', `GET /api/${slugA}/admin/webhooks as admin A`, '200', [200], () =>
+    http(`/api/${slugA}/admin/webhooks`, { user: adminA }));
+  await expectStatus('B17', `GET /api/${slugA}/admin/webhooks as resident A`, '403', [403], () =>
+    http(`/api/${slugA}/admin/webhooks`, { user: residentA }));
+  await expectStatus('B18', `GET /api/${slugB}/admin/webhooks as admin A`, '403', [403], () =>
+    http(`/api/${slugB}/admin/webhooks`, { user: adminA }));
+
+  await expectStatus('B19', `POST /api/${slugA}/admin/users/<B id>/action as admin A`, '403', [403], () =>
+    post(`/api/${slugA}/admin/users/${ids.profileB}/action`, adminA, { action: 'deactivate' }));
+  await expectStatus('B20', `POST /api/${slugA}/admin/pages/<random>/publish as resident A`, '403', [403], () =>
+    post(`/api/${slugA}/admin/pages/${randomUUID()}/publish`, residentA, {}));
+
+  await expectStatus('B21', `POST /api/${slugA}/admin/subscription/cancel as admin A (no subscription)`, '404', [404], () =>
+    post(`/api/${slugA}/admin/subscription/cancel`, adminA, { reason: 'http matrix' }));
+  await expectStatus('B22', `POST /api/${slugA}/admin/subscription/cancel as resident A`, '403', [403], () =>
+    post(`/api/${slugA}/admin/subscription/cancel`, residentA, { reason: 'http matrix' }));
+
+  await expectStatus('B23', `GET /api/${slugA}/billing/invoices as admin A`, '200', [200], () =>
+    http(`/api/${slugA}/billing/invoices`, { user: adminA }));
+  await expectStatus('B24', `GET /api/${slugA}/billing/invoices as resident A`, '403', [403], () =>
+    http(`/api/${slugA}/billing/invoices`, { user: residentA }));
+  await expectStatus('B25', `GET /api/${slugB}/billing/invoices as admin A`, '403', [403], () =>
+    http(`/api/${slugB}/billing/invoices`, { user: adminA }));
+
+  // Remaining report exports.
+  await expectStatus('B26', `GET /api/${slugA}/reports/duty-hours.csv as supervisor A`, '200', [200], () =>
+    http(`/api/${slugA}/reports/duty-hours.csv`, { user: supervisorA }));
+  await expectStatus('B27', `GET /api/${slugA}/reports/duty-hours.csv as resident A`, '403', [403], () =>
+    http(`/api/${slugA}/reports/duty-hours.csv`, { user: residentA }));
+  await expectStatus('B28', `GET /api/${slugB}/reports/duty-hours.csv as supervisor A`, '403', [403], () =>
+    http(`/api/${slugB}/reports/duty-hours.csv`, { user: supervisorA }));
+
+  await expectStatus('B29', `GET /api/${slugA}/reports/evaluations.csv as supervisor A`, '200', [200], () =>
+    http(`/api/${slugA}/reports/evaluations.csv`, { user: supervisorA }));
+  await expectStatus('B30', `GET /api/${slugA}/reports/evaluations.csv as resident A`, '403', [403], () =>
+    http(`/api/${slugA}/reports/evaluations.csv`, { user: residentA }));
+
+  await expectStatus('B31', `GET /api/${slugA}/reports/specialty.csv as supervisor A`, '200', [200], () =>
+    http(`/api/${slugA}/reports/specialty.csv`, { user: supervisorA }));
+  await expectStatus('B32', `GET /api/${slugB}/reports/specialty.csv as supervisor A`, '403', [403], () =>
+    http(`/api/${slugB}/reports/specialty.csv`, { user: supervisorA }));
+
+  await expectStatus('B33', `GET /api/${slugA}/reports/webads as director A`, '200', [200], () =>
+    http(`/api/${slugA}/reports/webads`, { user: directorA }));
+  await expectStatus('B34', `GET /api/${slugA}/reports/webads as supervisor A`, '403', [403], () =>
+    http(`/api/${slugA}/reports/webads`, { user: supervisorA }));
+
+  await expectStatus('B35', `POST /api/${slugB}/reports/gap-analysis as resident A`, '403', [403], () =>
+    post(`/api/${slugB}/reports/gap-analysis`, residentA, { resident_id: ids.profileA }));
+  await check('B36', `POST /api/${slugA}/reports/gap-analysis own as supervisor A`, '200 (edge function) or SKIP', async () => {
+    const res = await post(`/api/${slugA}/reports/gap-analysis`, supervisorA, { resident_id: ids.profileA });
+    await bodyText(res, 1000);
+    if (res.status === 502 || res.status === 504) return { skip: `gap-analysis edge function unavailable (HTTP ${res.status})` };
+    return { ok: res.status === 200, detail: statusDetail(res) };
+  });
+
+  // Case actions.
+  await expectStatus('B37', `POST /api/${slugA}/cases/<own approved>/request-verification as resident A`, '200', [200], () =>
+    post(`/${slugA}/cases/${ids.caseAApproved}/request-verification`, residentA, {}));
+  await expectStatus('B38', `POST /api/${slugA}/cases/<B id>/request-verification as resident A`, '404', [403, 404], () =>
+    post(`/${slugA}/cases/${ids.caseB}/request-verification`, residentA, {}));
+  await expectStatus('B39', `POST /api/${slugA}/cases/<B id>/phi-reveal as resident A`, '404', [403, 404], () =>
+    post(`/api/${slugA}/cases/${ids.caseB}/phi-reveal`, residentA, {}));
+  await expectStatus('B40', `POST /api/${slugB}/cases/<B id>/phi-reveal as resident A`, '403', [403], () =>
+    post(`/api/${slugB}/cases/${ids.caseB}/phi-reveal`, residentA, {}));
+
+  await check('B41', `POST /api/${slugA}/approvals/action approve own case as supervisor A`, '200, case approved', async () => {
+    const res = await post(`/api/${slugA}/approvals/action`, supervisorA, { action: 'approve', entry_id: ids.caseA, comment: 'http matrix' });
+    await bodyText(res, 1000);
+    const row = await serviceQuery('SELECT status FROM public.case_entries WHERE id = $1', [ids.caseA]);
+    return { ok: res.status === 200 && row.rows[0]?.status === 'approved', detail: statusDetail(res, `status ${row.rows[0]?.status}`) };
+  });
+  await expectStatus('B42', `POST /api/${slugA}/approvals/action as resident A`, '403', [403], () =>
+    post(`/api/${slugA}/approvals/action`, residentA, { action: 'approve', entry_id: ids.caseAApproved }));
+  await expectStatus('B43', `POST /api/${slugA}/approvals/action on B case as supervisor A`, '404', [403, 404], () =>
+    post(`/api/${slugA}/approvals/action`, supervisorA, { action: 'approve', entry_id: ids.caseB }));
+  await expectStatus('B44', `POST /api/${slugB}/approvals/action as supervisor A`, '403', [403], () =>
+    post(`/api/${slugB}/approvals/action`, supervisorA, { action: 'approve', entry_id: ids.caseB }));
+
+  await expectStatus('B45', 'POST /api/mobile/v1/cases/<own>/submit with no bearer', '401', [401], () =>
+    http(`/api/mobile/v1/cases/${ids.caseADraft}/submit`, { method: 'POST' }));
+
   console.log(`SUMMARY | passed ${passed}, failed ${failed}, skipped ${skipped}`);
   if (failed > 0) process.exit(1);
 }
