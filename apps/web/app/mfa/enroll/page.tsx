@@ -33,6 +33,7 @@ function MfaEnrollInner() {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   const supabase = createClient();
   const next = params.get('next') ?? '/dashboard';
 
@@ -80,8 +81,43 @@ function MfaEnrollInner() {
       setLoading(false);
       return;
     }
-    router.push(safeRelativePath(next));
+
+    // Codes are shown exactly once. Do not navigate until they are issued, so
+    // the user cannot finish enrollment without a recovery path.
+    const { data: codes, error: codesError } = await supabase.rpc('issue_mfa_recovery_codes');
+    if (codesError || !Array.isArray(codes) || codes.length === 0) {
+      setError('MFA is enabled, but recovery codes could not be created. Click Verify again to retry.');
+      setLoading(false);
+      return;
+    }
+    setRecoveryCodes(codes as string[]);
+    setLoading(false);
   };
+
+  if (recoveryCodes) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-backdrop p-4">
+        <div className="w-full max-w-md panel p-8 space-y-4">
+          <h1 className="text-2xl font-heading font-bold text-center">Save your recovery codes</h1>
+          <p className="text-sm text-text-muted text-center">
+            Each code works once if you lose your authenticator. They are shown only now.
+          </p>
+          <div className="grid grid-cols-2 gap-2 font-mono text-sm bg-default-100 rounded-lg p-4">
+            {recoveryCodes.map((recoveryCode) => (
+              <span key={recoveryCode}>{recoveryCode}</span>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="w-full rounded-lg bg-primary text-white py-2.5 text-sm font-medium"
+            onClick={() => router.push(safeRelativePath(next))}
+          >
+            I have saved these codes
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-backdrop p-4">
