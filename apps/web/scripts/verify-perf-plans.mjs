@@ -36,6 +36,7 @@ const residentUser = randomUUID();
 const supervisorUser = randomUUID();
 const adminUser = randomUUID();
 const caseId = randomUUID();
+const templateId = randomUUID();
 
 const client = new pg.Client({ connectionString: DB_URL });
 
@@ -97,12 +98,17 @@ async function main() {
   );
 
   await client.query(
-    `INSERT INTO public.case_entries (id, tenant_id, resident_id, case_date, status, is_deidentified, created_at, field_values)
-     SELECT gen_random_uuid(), $1, $2, CURRENT_DATE,
+    `INSERT INTO public.case_templates (id, tenant_id, specialty, name, fields)
+     VALUES ($1, $2, 'surgery', 'Perf Template', '[]'::jsonb)`,
+    [templateId, tenantId],
+  );
+  await client.query(
+    `INSERT INTO public.case_entries (id, tenant_id, resident_id, template_id, case_date, status, is_deidentified, created_at, field_values)
+     SELECT gen_random_uuid(), $1, $2, $3, CURRENT_DATE,
             (ARRAY['draft','pending','approved'])[1 + (g % 3)], true,
             NOW() - (g || ' minutes')::interval, '{}'::jsonb
        FROM generate_series(1, 10000) g`,
-    [tenantId, residentId],
+    [tenantId, residentId, templateId],
   );
   // One deterministic case id for the storage path.
   await client.query(
@@ -180,8 +186,8 @@ async function main() {
   await plan(
     'lapsed INSERT policy (resident draft insert)',
     'resident', residentUser,
-    `INSERT INTO public.case_entries (tenant_id, resident_id, case_date, status, is_deidentified)
-     VALUES ('${tenantId}', '${residentId}', CURRENT_DATE, 'draft', true)`,
+    `INSERT INTO public.case_entries (tenant_id, resident_id, template_id, case_date, status, is_deidentified)
+     VALUES ('${tenantId}', '${residentId}', '${templateId}', CURRENT_DATE, 'draft', true)`,
   );
 
   // Index-availability checks for tables the planner may seq-scan at this size.
