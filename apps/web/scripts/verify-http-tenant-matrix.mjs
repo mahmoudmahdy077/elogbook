@@ -249,6 +249,7 @@ async function setupDatabase() {
   const noMfaSecret = base32Encode(randomBytes(20));
   const platformSecret = base32Encode(randomBytes(20));
   const recoverySecret = base32Encode(randomBytes(20));
+  mfaSecrets.set('recovery', recoverySecret);
   mfaSecrets.set('platform', platformSecret);
   const client = new pg.Client({ connectionString: DB_URL });
   await client.connect();
@@ -881,7 +882,14 @@ async function main() {
   let recoveryAal1Code = '';
 
   await check('M7', 'POST /api/auth/mfa/recovery as a privileged AAL1 user with no factor', '200, factor removed, epoch bumped', async () => {
-    const issued = await rest('/rest/v1/rpc/issue_mfa_recovery_codes', { method: 'POST', user: dirRecovery, body: {} });
+    // Codes are minted while the user still has the factor (AAL2); the code is
+    // then used from a fresh AAL1 session, the lost-authenticator state.
+    const elevatedRecovery = await elevateToAal2(
+      await signIn(`http-recovery-${run}@example.com`),
+      ids.factorRecovery,
+      mfaSecrets.get('recovery'),
+    );
+    const issued = await rest('/rest/v1/rpc/issue_mfa_recovery_codes', { method: 'POST', user: elevatedRecovery, body: {} });
     const issuedText = await bodyText(issued);
     let codes = [];
     try { codes = JSON.parse(issuedText); } catch { /* text */ }
