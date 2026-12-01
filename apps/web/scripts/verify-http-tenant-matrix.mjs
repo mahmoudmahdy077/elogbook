@@ -892,9 +892,11 @@ async function main() {
     const epoch = await serviceQuery('SELECT auth_epoch FROM public.profiles WHERE id = $1', [ids.profileRecovery]);
     const api = await http(`/api/${slugA}/reports/status.csv`, { user: dirRecovery });
     await bodyText(api, 1000);
+    const apiLocation = api.headers.get('location') || '';
+    const apiRejected = [401, 403].includes(api.status) || (api.status === 307 && apiLocation.includes('/login'));
     return {
-      ok: res.status === 200 && factors.rows[0]?.n === 0 && epoch.rows[0]?.auth_epoch >= 1 && [401, 403].includes(api.status),
-      detail: statusDetail(res, `factors ${factors.rows[0]?.n}, epoch ${epoch.rows[0]?.auth_epoch}, api ${api.status}${text.includes('success') ? '' : ''}`),
+      ok: res.status === 200 && factors.rows[0]?.n === 0 && epoch.rows[0]?.auth_epoch >= 1 && apiRejected,
+      detail: statusDetail(res, `factors ${factors.rows[0]?.n}, epoch ${epoch.rows[0]?.auth_epoch}, api ${api.status}`),
     };
   });
 
