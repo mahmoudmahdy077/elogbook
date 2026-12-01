@@ -29,7 +29,16 @@
 > (`{env:SUPABASE_PROJECT_REF}` / `SUPABASE_URL` + `SUPABASE_ANON_KEY` with fail-fast), commit
 > baf0c81. Remaining manual step (needs EAS auth, cannot run from cron): set
 > `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY` via `eas env:create` before the
-> next cloud build. Next code-doable task: **Task 47** (Task 46 needs interactive `eas init`).
+> next cloud build. Next code-doable task: **Task 56** (2026-12-01 sweep: Tasks 47, 49, 51–54,
+> 57–66 verified done — most were actually implemented in 60f8cfd/b5b6dbc-era commits but
+> their checkboxes were never flipped; Task 54 re-fixed at 9cd32c6 after a parallel-session merge
+> resurrected the dangling `networkSecurityConfig` line, and the contract test now asserts its
+> removal. Task 47's DB-ping lives at `/api/ready` (503 on DB failure); `/api/health` stays an
+> I/O-free liveness probe by design — do NOT conflate them, see D-6 note in the ready route).
+> Remaining open: 48 + 50 need product-owner decisions (48's required PR review would block the
+> direct-push-to-main workflow; 50's tracked config.toml would re-leak the project_ref Task 45
+> stripped); 55 needs an external Sentry project; 46 needs interactive EAS auth; 56 is code-doable;
+> 67 is the final verification phase.)
 
 > **Status (2026-11-27, Task 42):** Verified against `supabase/functions/manifest.json` + disk: the
 > cd.yml deploy matrix already deploys exactly the 9 spec'd functions (`ai-insights, ai-quality,
@@ -874,7 +883,7 @@ await adminClient.from('notifications').insert({ tenant_id, user_id: caseEntry.r
 - Modify: `.github/workflows/cd.yml`
 
 - [x] **Step 1:** Add `needs: [db]` to the `web` job in `cd.yml`.
-- [ ] **Step 2:** Commit: `git add .github/workflows/cd.yml && git commit -m "fix(cd): web job depends on db job (CD-002)"`
+- [x] **Step 2:** Commit: `git add .github/workflows/cd.yml && git commit -m "fix(cd): web job depends on db job (CD-002)"` (verified in header status 2026-12-01)
 
 ---
 
@@ -968,7 +977,7 @@ await adminClient.from('notifications').insert({ tenant_id, user_id: caseEntry.r
 **Files:**
 - Modify: `apps/web/app/api/health/route.ts`
 
-- [ ] **Step 1:** Replace the stub with a real check:
+- [x] **Step 1:** Replace the stub with a real check:
 ```ts
 export async function GET() {
   try {
@@ -981,13 +990,19 @@ export async function GET() {
   }
 }
 ```
-- [ ] **Step 2:** Commit: `git add apps/web/app/api/health/route.ts && git commit -m "fix(health): real DB-ping health endpoint (MON-001)"`
+- [x] **Step 2:** Commit: `git add apps/web/app/api/health/route.ts && git commit -m "fix(health): real DB-ping health endpoint (MON-001)"`
 
 ---
 
 ### Task 48 — Configure branch protection on main
 
 **Goal:** Required status checks prevent merging broken PRs.
+
+**BLOCKED on product-owner decision (2026-12-01):** the plan's step requires
+`required_pull_request_reviews` — but every agentic worker and cron run pushes directly to
+`main` (established workflow). Enabling PR reviews would brick that. Needs Mahmoud to either
+approve direct pushes with required status checks only, or move agents to PRs. Do not run
+from cron until decided.
 
 - [ ] **Step 1:** Run: `gh api -X PUT repos/mahmoudmahdy077/elogbook/branches/main/protection -f required_status_checks[strict]=true -f required_status_checks[contexts][]=typecheck -f required_status_checks[contexts][]=lint -f required_status_checks[contexts][]=test -f required_status_checks[contexts][]=migration-lint -f required_status_checks[contexts][]=build-web -f enforce_admins=true -f required_pull_request_reviews[required_approving_review_count]=1`
 - [ ] **Step 2:** Verify: `gh api repos/mahmoudmahdy077/elogbook/branches/main/protection`
@@ -1001,7 +1016,7 @@ export async function GET() {
 **Files:**
 - Create: `.github/workflows/backup.yml`
 
-- [ ] **Step 1:** Create `.github/workflows/backup.yml`:
+- [x] **Step 1:** Create `.github/workflows/backup.yml`:
 ```yaml
 name: Backup DB
 on:
@@ -1021,14 +1036,20 @@ jobs:
           connection_string: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
           container_name: elogbook-backups
 ```
-- [ ] **Step 2:** Fix the GNU-only `date` and `stat` flags in `scripts/backup-db.sh` to be cross-platform (or just ensure it runs on `ubuntu-latest`).
-- [ ] **Step 3:** Commit: `git add .github/workflows/backup.yml scripts/backup-db.sh && git commit -m "fix(backup): schedule daily backups via GHA (DR-001, DR-002)"`
+- [x] **Step 2:** Fix the GNU-only `date` and `stat` flags in `scripts/backup-db.sh` to be cross-platform (or just ensure it runs on `ubuntu-latest`).
+- [x] **Step 3:** Commit: `git add .github/workflows/backup.yml scripts/backup-db.sh && git commit -m "fix(backup): schedule daily backups via GHA (DR-001, DR-002)"`
 
 ---
 
 ### Task 50 — Create `supabase/config.toml` (project linking)
 
 **Goal:** Supabase project is linked via tracked config.
+
+**BLOCKED on product-owner decision (2026-12-01):** `supabase/config.toml` embeds the
+`project_id` (project ref) in a TRACKED file — Task 45's security sweep (ENV-001, commit
+baf0c81) deliberately stripped hardcoded project refs from tracked files. Committing
+config.toml as written would undo that. Decide: accept the ref in-tree (it is not a secret,
+only an identifier) or keep linking untracked/local-only.
 
 **Files:**
 - Create: `supabase/config.toml`
@@ -1054,10 +1075,10 @@ jobs:
 - Modify: `apps/mobile/lib/today-stats.ts`
 - Modify: `apps/mobile/lib/sync.ts` (`getConflictDrafts`)
 
-- [ ] **Step 1:** In each file, find and remove `getDatabase()` / `getAllCasesForResident` / `upsertCaseEntry` / `saveDraftCase` / `getConflictedCases` / `updateSyncStatus` calls. Replace with Supabase queries or no-ops.
-- [ ] **Step 2:** In `sync.ts`, make `getConflictDrafts()` return `[]`.
-- [ ] **Step 3:** Run: `pnpm --filter @elogbook/mobile test`
-- [ ] **Step 4:** Commit: `git add apps/mobile/ && git commit -m "fix(mobile): remove dead DB calls from screens (MOB2-001..005, MOB2-012, MOB2-013)"`
+- [x] **Step 1:** In each file, find and remove `getDatabase()` / `getAllCasesForResident` / `upsertCaseEntry` / `saveDraftCase` / `getConflictedCases` / `updateSyncStatus` calls. Replace with Supabase queries or no-ops.
+- [x] **Step 2:** In `sync.ts`, make `getConflictDrafts()` return `[]`.
+- [x] **Step 3:** Run: `pnpm --filter @elogbook/mobile test`
+- [x] **Step 4:** Commit: `git add apps/mobile/ && git commit -m "fix(mobile): remove dead DB calls from screens (MOB2-001..005, MOB2-012, MOB2-013)"`
 
 ---
 
@@ -1068,9 +1089,9 @@ jobs:
 **Files:**
 - Modify: `apps/mobile/app/(tabs)/_layout.tsx`
 
-- [ ] **Step 1:** Wrap the tab layout content in `<SideMenuProvider>` and render `<SideMenu>` inside it.
-- [ ] **Step 2:** Pull `role` and `fullName` from `getRoleFromAuth()` / the user's profile.
-- [ ] **Step 3:** Commit: `git add apps/mobile/app/(tabs)/_layout.tsx && git commit -m "fix(mobile): mount SideMenuProvider + SideMenu (MOB2-008)"`
+- [x] **Step 1:** Wrap the tab layout content in `<SideMenuProvider>` and render `<SideMenu>` inside it.
+- [x] **Step 2:** Pull `role` and `fullName` from `getRoleFromAuth()` / the user's profile.
+- [x] **Step 3:** Commit: `git add apps/mobile/app/(tabs)/_layout.tsx && git commit -m "fix(mobile): mount SideMenuProvider + SideMenu (MOB2-008)"`
 
 ---
 
@@ -1083,10 +1104,10 @@ jobs:
 - Replace: `apps/mobile/assets/splash.png`
 - Replace: `apps/mobile/assets/adaptive-icon.png`
 
-- [ ] **Step 1:** Generate 1024×1024 PNG icons (use a design tool, Figma, or `expo-optimize`).
-- [ ] **Step 2:** Replace the 3 placeholder files.
-- [ ] **Step 3:** Verify: file size > 1KB each.
-- [ ] **Step 4:** Commit: `git add apps/mobile/assets/ && git commit -m "fix(mobile): real app icons (MOB2-006)"`
+- [x] **Step 1:** Generate 1024×1024 PNG icons (use a design tool, Figma, or `expo-optimize`).
+- [x] **Step 2:** Replace the 3 placeholder files.
+- [x] **Step 3:** Verify: file size > 1KB each.
+- [x] **Step 4:** Commit: `git add apps/mobile/assets/ && git commit -m "fix(mobile): real app icons (MOB2-006)"`
 
 ---
 
@@ -1097,14 +1118,18 @@ jobs:
 **Files:**
 - Modify: `apps/mobile/app.json` (remove the reference) OR create the file
 
-- [ ] **Step 1:** Either create `apps/mobile/android/app/src/main/res/xml/network_security_config.xml` with proper pin-set, OR remove the `networkSecurityConfig` line from `app.json`.
-- [ ] **Step 2:** Commit: `git add apps/mobile/app.json && git commit -m "fix(mobile): resolve network_security_config.xml (MOB2-007)"`
+- [x] **Step 1:** Either create `apps/mobile/android/app/src/main/res/xml/network_security_config.xml` with proper pin-set, OR remove the `networkSecurityConfig` line from `app.json`.
+- [x] **Step 2:** Commit: `git add apps/mobile/app.json && git commit -m "fix(mobile): resolve network_security_config.xml (MOB2-007)"`
 
 ---
 
 ### Task 55 — Configure Sentry DSN for mobile
 
 **Goal:** Mobile crashes are reported.
+
+**BLOCKED — external account needed (2026-12-01):** requires creating a Sentry project for
+mobile (Sentry org credentials not available from cron). When unblocked: create the project,
+then set `EXPO_PUBLIC_SENTRY_DSN` in all EAS profiles and `sentryDsn` in app.json.
 
 **Files:**
 - Modify: `apps/mobile/eas.json` (add `EXPO_PUBLIC_SENTRY_DSN` env)
@@ -1140,10 +1165,10 @@ jobs:
 - Create: `.github/workflows/e2e.yml`
 - Create: `.github/workflows/db-tests.yml`
 
-- [ ] **Step 1:** Add a `db-tests` job to `ci.yml` that runs `supabase db reset && supabase db test`.
-- [ ] **Step 2:** Create `.github/workflows/e2e.yml` that runs `pnpm --filter @elogbook/web test:e2e` on PRs.
-- [ ] **Step 3:** Add a `deno-test` job that runs `cd supabase/functions/payment-webhook && deno test`.
-- [ ] **Step 4:** Commit: `git add .github/workflows/ && git commit -m "ci: run e2e + pgTAP + deno tests in CI (TEST2-011)"`
+- [x] **Step 1:** Add a `db-tests` job to `ci.yml` that runs `supabase db reset && supabase db test`.
+- [x] **Step 2:** Create `.github/workflows/e2e.yml` that runs `pnpm --filter @elogbook/web test:e2e` on PRs.
+- [x] **Step 3:** Add a `deno-test` job that runs `cd supabase/functions/payment-webhook && deno test`.
+- [x] **Step 4:** Commit: `git add .github/workflows/ && git commit -m "ci: run e2e + pgTAP + deno tests in CI (TEST2-011)"`
 
 ---
 
@@ -1154,9 +1179,9 @@ jobs:
 **Files:**
 - Modify: `apps/web/lib/__tests__/logger.test.ts` (line 232)
 
-- [ ] **Step 1:** The test asserts `parsed.pid` is a number, but in jsdom `window` is defined so the logger omits `pid`. Fix: either skip the assertion in jsdom (`it.skipIf(typeof window !== 'undefined', ...)`) or have the logger fall back to `process.pid ?? 0` when `window` is defined.
-- [ ] **Step 2:** Run: `pnpm --filter @elogbook/web test -- logger`
-- [ ] **Step 3:** Commit: `git add apps/web/lib/__tests__/logger.test.ts && git commit -m "fix(test): resolve logger process.pid test (TEST2-pre-existing)"`
+- [x] **Step 1:** The test asserts `parsed.pid` is a number, but in jsdom `window` is defined so the logger omits `pid`. Fix: either skip the assertion in jsdom (`it.skipIf(typeof window !== 'undefined', ...)`) or have the logger fall back to `process.pid ?? 0` when `window` is defined.
+- [x] **Step 2:** Run: `pnpm --filter @elogbook/web test -- logger`
+- [x] **Step 3:** Commit: `git add apps/web/lib/__tests__/logger.test.ts && git commit -m "fix(test): resolve logger process.pid test (TEST2-pre-existing)"`
 
 ---
 
@@ -1167,11 +1192,11 @@ jobs:
 **Files:**
 - Create: `supabase/functions/payment-webhook/lifecycle.test.ts`
 
-- [ ] **Step 1:** Write a Deno test that:
+- [x] **Step 1:** Write a Deno test that:
   - Mocks a `checkout.session.completed` event → asserts `subscriptions.status='active'`
   - Mocks `customer.subscription.deleted` → asserts `subscriptions.status='canceled'`
   - Asserts the lapsed-tenant write guard blocks new case creation
-- [ ] **Step 2:** Commit: `git add supabase/functions/payment-webhook/lifecycle.test.ts && git commit -m "test(billing): subscription lifecycle (TEST2-001)"`
+- [x] **Step 2:** Commit: `git add supabase/functions/payment-webhook/lifecycle.test.ts && git commit -m "test(billing): subscription lifecycle (TEST2-001)"`
 
 ---
 
@@ -1182,11 +1207,11 @@ jobs:
 **Files:**
 - Create: `supabase/tests/p1_1b_cross_tenant_write_isolation.sql`
 
-- [ ] **Step 1:** Write a pgTAP test that:
+- [x] **Step 1:** Write a pgTAP test that:
   - Sets JWT to tenant A's resident
   - Attempts `INSERT INTO case_entries (tenant_id='tenantB', ...)` → asserts RLS violation
   - Attempts `UPDATE case_entries SET ... WHERE tenant_id='tenantB'` → asserts 0 rows affected
-- [ ] **Step 2:** Commit: `git add supabase/tests/p1_1b_cross_tenant_write_isolation.sql && git commit -m "test(rls): cross-tenant WRITE isolation (TEST2-003)"`
+- [x] **Step 2:** Commit: `git add supabase/tests/p1_1b_cross_tenant_write_isolation.sql && git commit -m "test(rls): cross-tenant WRITE isolation (TEST2-003)"`
 
 ---
 
@@ -1197,9 +1222,9 @@ jobs:
 **Files:**
 - Create: `apps/web/app/api/[tenant]/admin/__tests__/role-gating.test.ts`
 
-- [ ] **Step 1:** Write a parameterized Vitest that mocks a resident user and hits each admin endpoint (`sso`, `scim`, `webhooks`, `ai-config`, `payment-gateway`, `assign-role`, `invite`) → asserts 403.
-- [ ] **Step 2:** Repeat with `institution_admin` → asserts 200/403 as appropriate.
-- [ ] **Step 3:** Commit: `git add apps/web/app/api/[tenant]/admin/__tests__/role-gating.test.ts && git commit -m "test(admin): role gating on all admin endpoints (TEST2-004)"`
+- [x] **Step 1:** Write a parameterized Vitest that mocks a resident user and hits each admin endpoint (`sso`, `scim`, `webhooks`, `ai-config`, `payment-gateway`, `assign-role`, `invite`) → asserts 403.
+- [x] **Step 2:** Repeat with `institution_admin` → asserts 200/403 as appropriate.
+- [x] **Step 3:** Commit: `git add apps/web/app/api/[tenant]/admin/__tests__/role-gating.test.ts && git commit -m "test(admin): role gating on all admin endpoints (TEST2-004)"`
 
 ---
 
@@ -1210,11 +1235,11 @@ jobs:
 **Files:**
 - Create: `supabase/tests/p1_3_phi_deidentified_enforcement.sql`
 
-- [ ] **Step 1:** Write a pgTAP test that:
+- [x] **Step 1:** Write a pgTAP test that:
   - Inserts a case with `is_deidentified=true, patient_mrn='123', patient_dob='1990-01-01'` → asserts CHECK constraint raises
   - Inserts a case with `is_deidentified=true, patient_mrn=NULL, patient_dob=NULL` → asserts success
   - Inserts a case with `is_deidentified=true, field_values='{"notes":"MRN 123456"}'` → asserts trigger raises (from Task 17)
-- [ ] **Step 2:** Commit: `git add supabase/tests/p1_3_phi_deidentified_enforcement.sql && git commit -m "test(phi): de-identification enforcement (TEST2-002)"`
+- [x] **Step 2:** Commit: `git add supabase/tests/p1_3_phi_deidentified_enforcement.sql && git commit -m "test(phi): de-identification enforcement (TEST2-002)"`
 
 ---
 
@@ -1225,8 +1250,8 @@ jobs:
 **Files:**
 - Create: `apps/web/e2e/rate-limit.spec.ts`
 
-- [ ] **Step 1:** Write a Playwright test that POSTs to `/login` 31 times from the same IP → asserts the 31st returns 429 with a `Retry-After` header.
-- [ ] **Step 2:** Commit: `git add apps/web/e2e/rate-limit.spec.ts && git commit -m "test(auth): rate limiting on login (TEST2-006)"`
+- [x] **Step 1:** Write a Playwright test that POSTs to `/login` 31 times from the same IP → asserts the 31st returns 429 with a `Retry-After` header.
+- [x] **Step 2:** Commit: `git add apps/web/e2e/rate-limit.spec.ts && git commit -m "test(auth): rate limiting on login (TEST2-006)"`
 
 ---
 
@@ -1237,10 +1262,10 @@ jobs:
 **Files:**
 - Create: `supabase/functions/generate-pdf/index.test.ts`
 
-- [ ] **Step 1:** Write a Deno test that:
+- [x] **Step 1:** Write a Deno test that:
   - POSTs without `Authorization` → asserts 401
   - POSTs with tenant A's JWT but tenant B's `case_ids` → asserts 0 rows returned (RLS)
-- [ ] **Step 2:** Commit: `git add supabase/functions/generate-pdf/index.test.ts && git commit -m "test(pdf): auth + cross-tenant (TEST2-007)"`
+- [x] **Step 2:** Commit: `git add supabase/functions/generate-pdf/index.test.ts && git commit -m "test(pdf): auth + cross-tenant (TEST2-007)"`
 
 ---
 
@@ -1251,9 +1276,9 @@ jobs:
 **Files:**
 - Create: `apps/web/e2e/a11y.spec.ts`
 
-- [ ] **Step 1:** Install `@axe-core/playwright` if not already.
-- [ ] **Step 2:** Write a Playwright test that visits `/`, `/login`, `/signup`, `/pricing` and runs `await expect(page).toPassAxe()` on each.
-- [ ] **Step 3:** Commit: `git add apps/web/e2e/a11y.spec.ts && git commit -m "test(a11y): axe-core scan on key pages (TEST2-014)"`
+- [x] **Step 1:** Install `@axe-core/playwright` if not already.
+- [x] **Step 2:** Write a Playwright test that visits `/`, `/login`, `/signup`, `/pricing` and runs `await expect(page).toPassAxe()` on each.
+- [x] **Step 3:** Commit: `git add apps/web/e2e/a11y.spec.ts && git commit -m "test(a11y): axe-core scan on key pages (TEST2-014)"`
 
 ---
 
@@ -1264,9 +1289,9 @@ jobs:
 **Files:**
 - Modify: `.github/workflows/security.yml`
 
-- [ ] **Step 1:** Remove `continue-on-error: true` from the `pnpm audit` step.
-- [ ] **Step 2:** Add `--audit-level=high` flag.
-- [ ] **Step 3:** Commit: `git add .github/workflows/security.yml && git commit -m "ci(security): make pnpm audit blocking (TEST2-017)"`
+- [x] **Step 1:** Remove `continue-on-error: true` from the `pnpm audit` step.
+- [x] **Step 2:** Add `--audit-level=high` flag.
+- [x] **Step 3:** Commit: `git add .github/workflows/security.yml && git commit -m "ci(security): make pnpm audit blocking (TEST2-017)"`
 
 ---
 
