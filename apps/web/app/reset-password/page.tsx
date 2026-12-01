@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import AuthShell from '@/components/auth/AuthShell';
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -46,7 +47,7 @@ export default function ResetPasswordPage() {
     setLoading(false);
 
     if (updateError) {
-      setError('Could not update your password. The reset link may have expired — request a new one.');
+      setError('Could not update your password. The reset link may have expired, request a new one.');
       return;
     }
 
@@ -54,18 +55,13 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <main id="main-content" className="min-h-screen flex items-center justify-center bg-surface px-4">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm bg-surface-solid rounded-2xl border border-border p-6 space-y-4"
-      >
-        <h1 className="text-xl font-semibold text-text-primary">Choose a new password</h1>
-        <p className="text-sm text-text-muted">
-          You followed a password reset link. Set a new password for your account.
-        </p>
-
-        <div className="space-y-1">
-          <label htmlFor="new-password" className="text-sm font-medium text-text-primary">
+    <AuthShell
+      title="Choose a new password"
+      line="You followed a password reset link. Set a new password for your account."
+    >
+      <form onSubmit={handleSubmit} className="auth-form">
+        <div className="auth-field">
+          <label htmlFor="new-password" className="auth-label">
             New password
           </label>
           <input
@@ -76,12 +72,11 @@ export default function ResetPasswordPage() {
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+            className="auth-input"
           />
         </div>
-
-        <div className="space-y-1">
-          <label htmlFor="confirm-password" className="text-sm font-medium text-text-primary">
+        <div className="auth-field">
+          <label htmlFor="confirm-password" className="auth-label">
             Confirm password
           </label>
           <input
@@ -92,12 +87,12 @@ export default function ResetPasswordPage() {
             required
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
-            className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+            className="auth-input"
           />
         </div>
 
         {error && (
-          <p role="alert" className="text-sm text-fg-danger">
+          <p role="alert" className="auth-alert">
             {error}
           </p>
         )}
@@ -105,11 +100,12 @@ export default function ResetPasswordPage() {
         <button
           type="submit"
           disabled={loading || !password || !confirm}
-          className="w-full rounded-full bg-fg-primary px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+          className="auth-submit rounded-full"
         >
+          {loading ? <span className="auth-spinner" aria-hidden="true" /> : null}
           {loading ? 'Saving…' : 'Update password'}
         </button>
       </form>
-    </main>
+    </AuthShell>
   );
 }

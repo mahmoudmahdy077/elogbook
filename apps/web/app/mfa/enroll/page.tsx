@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
 import ErrorDisplay from '@/components/ErrorDisplay';
+import AuthShell from '@/components/auth/AuthShell';
 
 export default function MfaEnrollPage() {
   return (
@@ -17,12 +18,12 @@ export default function MfaEnrollPage() {
 
 function MfaEnrollFallback() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-backdrop p-4">
-      <div className="w-full max-w-md panel p-8">
-        <h1 className="text-2xl font-heading font-bold text-center">Set up MFA</h1>
-        <p className="text-sm text-text-muted text-center mt-4">Loading…</p>
-      </div>
-    </div>
+    <AuthShell
+      title="Set up MFA"
+      line="Scan the QR code with your authenticator app, then enter the 6-digit code."
+    >
+      <p className="auth-status" role="status">Loading…</p>
+    </AuthShell>
   );
 }
 
@@ -96,49 +97,46 @@ function MfaEnrollInner() {
 
   if (recoveryCodes) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-backdrop p-4">
-        <div className="w-full max-w-md panel p-8 space-y-4">
-          <h1 className="text-2xl font-heading font-bold text-center">Save your recovery codes</h1>
-          <p className="text-sm text-text-muted text-center">
-            Each code works once if you lose your authenticator. They are shown only now.
-          </p>
-          <div className="grid grid-cols-2 gap-2 font-mono text-sm bg-default-100 rounded-lg p-4">
+      <AuthShell
+        title="Save your recovery codes"
+        line="Each code works once if you lose your authenticator. They are shown only now."
+      >
+        <div className="auth-form">
+          <div className="auth-codes">
             {recoveryCodes.map((recoveryCode) => (
               <span key={recoveryCode}>{recoveryCode}</span>
             ))}
           </div>
           <button
             type="button"
-            className="w-full rounded-lg bg-primary text-white py-2.5 text-sm font-medium"
+            className="auth-submit rounded-full"
             onClick={() => router.push(safeRelativePath(next))}
           >
             I have saved these codes
           </button>
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-backdrop p-4">
-      <div className="w-full max-w-md panel p-8 space-y-4">
-        <h1 className="text-2xl font-heading font-bold text-center">Set up MFA</h1>
-        <p className="text-sm text-text-muted text-center">
-          Scan this URI in your authenticator app, then enter the 6-digit code.
-        </p>
-        {qr ? (
-          <div className="space-y-3">
-            <div className="flex flex-col items-center gap-4">
-              <div className="bg-surface-solid p-4 rounded-lg">
-                <QRCodeSVG value={qr.uri} size={200} role="img" aria-label="Authenticator app setup QR code" />
-              </div>
-              <p className="text-xs text-text-muted">Scan with your authenticator app</p>
-              <details className="text-xs text-text-muted w-full">
-                <summary>Can&apos;t scan? Enter manually</summary>
-                <code className="block mt-2 p-2 bg-neutral-dark rounded text-xs break-all">{qr.secret}</code>
-              </details>
-            </div>
+    <AuthShell
+      title="Set up MFA"
+      line="Scan the QR code with your authenticator app, then enter the 6-digit code."
+    >
+      {qr ? (
+        <div className="auth-form">
+          <div className="auth-qr">
+            <QRCodeSVG value={qr.uri} size={184} role="img" aria-label="Authenticator app setup QR code" />
+          </div>
+          <details className="auth-details">
+            <summary>Can&apos;t scan? Enter manually</summary>
+            <code className="auth-secret">{qr.secret}</code>
+          </details>
+          <div className="auth-field">
+            <label htmlFor="mfa-code" className="auth-label">Authentication code</label>
             <input
+              id="mfa-code"
               type="text"
               inputMode="numeric"
               pattern="[0-9]{6}"
@@ -147,28 +145,28 @@ function MfaEnrollInner() {
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="123456"
-              className="w-full px-3 py-2 rounded-lg bg-neutral-dark border border-border text-text-secondary text-sm"
+              className="auth-input auth-code"
             />
-            {error && <ErrorDisplay message={error} />}
-            <button
-              onClick={handleVerify}
-              disabled={code.length < 6 || loading}
-              className="w-full py-2.5 rounded-lg bg-primary text-text-on-primary text-sm font-medium hover:bg-primary-hover disabled:opacity-40"
-            >
-              {loading ? 'Verifying…' : 'Verify'}
-            </button>
           </div>
-        ) : error ? (
-          <div className="space-y-3">
-            <ErrorDisplay message={error} />
-            <a href="/settings" className="block text-center text-sm text-fg-primary underline">
-              Back to settings
-            </a>
-          </div>
-        ) : (
-          <p className="text-sm text-text-muted" role="status">Generating QR…</p>
-        )}
-      </div>
-    </div>
+          {error && <ErrorDisplay message={error} />}
+          <button
+            type="button"
+            onClick={handleVerify}
+            disabled={code.length < 6 || loading}
+            className="auth-submit rounded-full"
+          >
+            {loading ? <span className="auth-spinner" aria-hidden="true" /> : null}
+            {loading ? 'Verifying…' : 'Verify'}
+          </button>
+        </div>
+      ) : error ? (
+        <div className="auth-form">
+          <ErrorDisplay message={error} />
+          <a href="/settings" className="auth-link">Back to settings</a>
+        </div>
+      ) : (
+        <p className="auth-status" role="status">Generating QR…</p>
+      )}
+    </AuthShell>
   );
 }
