@@ -28,7 +28,21 @@ export default function ResetPasswordPage() {
 
     setLoading(true);
     const supabase = createClient();
+
+    // Revoke every token minted before this new password. The RPC takes no
+    // target and bumps auth.uid() only; the current session becomes stale
+    // immediately, so sign out and force a fresh sign-in afterwards.
+    const { error: bumpError } = await supabase.rpc('bump_own_auth_epoch');
+    if (bumpError) {
+      setLoading(false);
+      setError('Could not secure the account session. Request a new reset link and try again.');
+      return;
+    }
+
     const { error: updateError } = await supabase.auth.updateUser({ password });
+    if (!updateError) {
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+    }
     setLoading(false);
 
     if (updateError) {

@@ -74,7 +74,7 @@ export async function authenticateMobileRequest(
     .eq('user_id', user.id)
     .maybeSingle();
 
-  if (profile && !isTokenEpochCurrent(token, profile)) {
+  if (!profile || !isTokenEpochCurrent(token, profile)) {
     return { ok: false, status: 401, error: 'Session is no longer valid' };
   }
 
