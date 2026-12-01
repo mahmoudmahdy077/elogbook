@@ -16,14 +16,18 @@ INSERT INTO tenants (id, name, slug, tenant_type, mrn_hash_salt)
 VALUES ('00000000-0000-0000-0000-00000000e2b1', 'E2 AAL2', 'e2-aal2', 'institution', encode(gen_random_bytes(32), 'hex'))
 ON CONFLICT (id) DO NOTHING;
 
+-- Both profiles are privileged; the trigger needs a factor at insert time.
+-- B's factor is removed afterwards so it can test AAL2 without a factor.
 INSERT INTO auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret) VALUES
-  ('00000000-0000-0000-0000-00000000e2d1', '00000000-0000-0000-0000-00000000e2a1', 'pgtap', 'totp', 'verified', NOW(), NOW(), encode(gen_random_bytes(20), 'base64'))
+  ('00000000-0000-0000-0000-00000000e2d1', '00000000-0000-0000-0000-00000000e2a1', 'pgtap', 'totp', 'verified', NOW(), NOW(), encode(gen_random_bytes(20), 'base64')),
+  ('00000000-0000-0000-0000-00000000e2d2', '00000000-0000-0000-0000-00000000e2a2', 'pgtap', 'totp', 'verified', NOW(), NOW(), encode(gen_random_bytes(20), 'base64'))
 ON CONFLICT (id) DO NOTHING;
 
 DELETE FROM profiles WHERE user_id IN ('00000000-0000-0000-0000-00000000e2a1', '00000000-0000-0000-0000-00000000e2a2');
 INSERT INTO profiles (id, tenant_id, user_id, role, full_name, status) VALUES
   ('00000000-0000-0000-0000-00000000e2c1', '00000000-0000-0000-0000-00000000e2b1', '00000000-0000-0000-0000-00000000e2a1', 'director', 'AAL2 A', 'active'),
   ('00000000-0000-0000-0000-00000000e2c2', '00000000-0000-0000-0000-00000000e2b1', '00000000-0000-0000-0000-00000000e2a2', 'director', 'AAL2 B', 'active');
+DELETE FROM auth.mfa_factors WHERE id = '00000000-0000-0000-0000-00000000e2d2';
 
 -- AAL1 with a verified factor: issuance is refused.
 SET LOCAL ROLE authenticated;

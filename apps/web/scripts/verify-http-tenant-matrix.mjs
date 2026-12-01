@@ -894,11 +894,14 @@ async function main() {
     let codes = [];
     try { codes = JSON.parse(issuedText); } catch { /* text */ }
     recoveryAal1Code = Array.isArray(codes) ? String(codes[0]) : '';
-    const res = await http('/api/auth/mfa/recovery', { method: 'POST', user: dirRecovery, body: { code: recoveryAal1Code } });
+    // MFA verification can invalidate the older session; use a fresh AAL1
+    // sign-in, which is the real "lost the authenticator later" state.
+    const freshAal1 = await signIn(`http-recovery-${run}@example.com`);
+    const res = await http('/api/auth/mfa/recovery', { method: 'POST', user: freshAal1, body: { code: recoveryAal1Code } });
     const text = await bodyText(res, 1000);
     const factors = await serviceQuery("SELECT count(*)::int AS n FROM auth.mfa_factors WHERE user_id = (SELECT user_id FROM public.profiles WHERE id = $1)", [ids.profileRecovery]);
     const epoch = await serviceQuery('SELECT auth_epoch FROM public.profiles WHERE id = $1', [ids.profileRecovery]);
-    const api = await http(`/api/${slugA}/reports/status.csv`, { user: dirRecovery });
+    const api = await http(`/api/${slugA}/reports/status.csv`, { user: freshAal1 });
     await bodyText(api, 1000);
     const apiLocation = api.headers.get('location') || '';
     const apiRejected = [401, 403].includes(api.status) || (api.status === 307 && apiLocation.includes('/login'));

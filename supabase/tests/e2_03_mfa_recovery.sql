@@ -30,13 +30,13 @@ INSERT INTO profiles (id, tenant_id, user_id, role, full_name, status) VALUES
 
 -- As user A: issue ten codes.
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-00000000e2a1","role":"authenticated","app_metadata":{"tenant_id":"00000000-0000-0000-0000-00000000e2b1","user_role":"director","aal":"aal2"}}';
+SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-00000000e2a1","role":"authenticated","aal":"aal2","app_metadata":{"tenant_id":"00000000-0000-0000-0000-00000000e2b1","user_role":"director"}}';
 
 SELECT is(jsonb_array_length(public.issue_mfa_recovery_codes()), 10, 'issuing returns ten codes');
 
 -- Capture the first code for the consume tests.
 SELECT set_config('test.e2_code', (public.issue_mfa_recovery_codes()->>0), false);
-SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-00000000e2a1","role":"authenticated","app_metadata":{"tenant_id":"00000000-0000-0000-0000-00000000e2b1","user_role":"director","aal":"aal2"}}';
+SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-00000000e2a1","role":"authenticated","aal":"aal2","app_metadata":{"tenant_id":"00000000-0000-0000-0000-00000000e2b1","user_role":"director"}}';
 SELECT is(public.consume_mfa_recovery_code(current_setting('test.e2_code')), true, 'the owner can consume a code once');
 SELECT is(public.consume_mfa_recovery_code(current_setting('test.e2_code')), false, 'the same code cannot be used twice');
 SELECT is((SELECT auth_epoch FROM public.profiles WHERE id = '00000000-0000-0000-0000-00000000e2c1'), 1, 'consuming a code bumps the owner auth_epoch');
@@ -44,7 +44,7 @@ SELECT is((SELECT auth_epoch FROM public.profiles WHERE id = '00000000-0000-0000
 -- User B cannot consume A's remaining code.
 RESET ROLE;
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-00000000e2a2","role":"authenticated","app_metadata":{"tenant_id":"00000000-0000-0000-0000-00000000e2b1","user_role":"director","aal":"aal2"}}';
+SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-00000000e2a2","role":"authenticated","aal":"aal2","app_metadata":{"tenant_id":"00000000-0000-0000-0000-00000000e2b1","user_role":"director"}}';
 SELECT set_config('test.e2_code_b', (public.issue_mfa_recovery_codes()->>0), false);
 SELECT is(public.consume_mfa_recovery_code(current_setting('test.e2_code')), false, 'another user cannot consume A''s code');
 SELECT is(public.consume_mfa_recovery_code(current_setting('test.e2_code_b')), true, 'B can consume B''s own code');
@@ -52,7 +52,7 @@ SELECT is(public.consume_mfa_recovery_code(current_setting('test.e2_code_b')), t
 -- The table is not directly readable.
 RESET ROLE;
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-00000000e2a1","role":"authenticated","app_metadata":{"tenant_id":"00000000-0000-0000-0000-00000000e2b1","user_role":"director","aal":"aal2"}}';
+SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-00000000e2a1","role":"authenticated","aal":"aal2","app_metadata":{"tenant_id":"00000000-0000-0000-0000-00000000e2b1","user_role":"director"}}';
 SELECT throws_ok('SELECT count(*) FROM public.mfa_recovery_codes', '42501', NULL, 'authenticated cannot select recovery codes');
 
 ROLLBACK;
