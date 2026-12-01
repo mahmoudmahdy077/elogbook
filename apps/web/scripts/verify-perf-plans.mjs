@@ -102,6 +102,9 @@ async function main() {
      VALUES ($1, $2, 'surgery', 'Perf Template', '[]'::jsonb)`,
     [templateId, tenantId],
   );
+  // SEC-002 denies approved inserts from a profile-less caller; seed the mixed
+  // statuses under the supervisor identity of this fixture tenant.
+  await client.query("SELECT set_config('request.jwt.claims', $1, false)", [claims(supervisorUser, 'supervisor')]);
   await client.query(
     `INSERT INTO public.case_entries (id, tenant_id, resident_id, template_id, case_date, status, is_deidentified, created_at, field_values)
      SELECT gen_random_uuid(), $1, $2, $3, CURRENT_DATE,
@@ -110,6 +113,8 @@ async function main() {
        FROM generate_series(1, 10000) g`,
     [tenantId, residentId, templateId],
   );
+  await client.query("SELECT set_config('request.jwt.claims', '', false)");
+
   // One deterministic case id for the storage path.
   await client.query(
     `UPDATE public.case_entries SET id = $1 WHERE id = (
