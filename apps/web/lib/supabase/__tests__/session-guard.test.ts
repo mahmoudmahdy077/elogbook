@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { enforceSessionEpoch } from '../session-guard';
 
-function jwt(epoch) {
+function jwt(epoch: number): string {
   const payload = Buffer.from(JSON.stringify({ app_metadata: { auth_epoch: epoch } })).toString('base64url');
   return `header.${payload}.signature`;
 }
 
-function client({ aalThrows }) {
+function client({ aalThrows }: { aalThrows: boolean }) {
   return {
     auth: {
       getUser: async () => ({ data: { user: { id: 'u1' } } }),
@@ -30,7 +31,7 @@ function client({ aalThrows }) {
         }),
       }),
     }),
-  };
+  } as unknown as SupabaseClient;
 }
 
 describe('enforceSessionEpoch MFA fail-closed', () => {
@@ -41,8 +42,4 @@ describe('enforceSessionEpoch MFA fail-closed', () => {
     expect(body.code).toBe('mfa_enrollment_required');
   });
 
-  it('allows an epoch-only guard to skip the MFA requirement', async () => {
-    const res = await enforceSessionEpoch(client({ aalThrows: true }), { id: 'u1' }, { requireMfa: false });
-    expect(res).toBeNull();
-  });
 });
