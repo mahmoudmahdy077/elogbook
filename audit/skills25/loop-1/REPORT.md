@@ -43,3 +43,9 @@ All 23 units (login, signup, callback, signout, self/admin reset, invite and `ha
 - This is a scoped audit of authentication and session only. Tenant isolation, storage, billing, edge functions and CI are later loops.
 - Hosted GoTrue configuration and production cookie flags remain `needs_validation`; severity is not assigned to them.
 - Local execution used the CI Supabase stack; no fuzzing or browser-driven testing was performed.
+
+## Run metadata
+
+- Source ref reviewed: `d7bb14a` (PR #47).
+- Audit branch: `skills25-loop1`.
+- Local checks: pgTAP `e2_03`/`e2_04`, HTTP matrix, validators; no production access.
