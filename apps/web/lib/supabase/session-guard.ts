@@ -24,14 +24,21 @@ export async function enforceSessionEpoch(
     .from('profiles')
     .select('id, tenant_id, role, status, auth_epoch')
     .eq('user_id', user.id)
-    .maybeSingle();
+    .single();
 
   if (!profile) {
-    await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
-    return NextResponse.json({ error: 'Session is no longer valid' }, { status: 401 });
+    try {
+      await supabase.auth.signOut({ scope: 'local' });
+    } catch {
+      /* cookie clear is best effort */
+    }
+    return NextResponse.json({ error: 'Profile not found' }, { status: 403 });
   }
 
-  if ((profile as { status?: string | null }).status !== 'active') {
+  // The column defaults to 'active' but is nullable; absence is treated as
+  // active here (the admin guard fails closed for its higher-privilege paths).
+  const status = (profile as { status?: string | null }).status;
+  if (status != null && status !== 'active') {
     return NextResponse.json({ error: 'Account is not active' }, { status: 403 });
   }
 
@@ -40,7 +47,11 @@ export async function enforceSessionEpoch(
   } = await supabase.auth.getSession();
 
   if (!isTokenEpochCurrent(session?.access_token, profile)) {
-    await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+    try {
+      await supabase.auth.signOut({ scope: 'local' });
+    } catch {
+      /* cookie clear is best effort */
+    }
     return NextResponse.json({ error: 'Session is no longer valid' }, { status: 401 });
   }
 

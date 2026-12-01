@@ -40,7 +40,7 @@ export async function requirePlatformAdmin(supabase: SupabaseClient) {
     data: { session: platformSession },
   } = await supabase.auth.getSession();
   if (!isTokenEpochCurrent(platformSession?.access_token, profile as { auth_epoch?: number | null })) {
-    await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+    try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* best effort */ }
     return { ok: false as const, error: 'Session is no longer valid', status: 401 as const };
   }
 

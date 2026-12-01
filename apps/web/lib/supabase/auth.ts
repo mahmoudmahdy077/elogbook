@@ -59,7 +59,7 @@ export const getAuthContext = cache(async (): Promise<AuthResult> => {
   // rejected here even though its signature is still valid.
   const { data: { session: epochSession } } = await supabase.auth.getSession();
   if (!isTokenEpochCurrent(epochSession?.access_token, profile)) {
-    await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+    try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* best effort */ }
     throw new Error('Session is no longer valid');
   }
 

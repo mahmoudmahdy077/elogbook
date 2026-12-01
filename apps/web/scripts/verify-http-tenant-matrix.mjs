@@ -667,7 +667,7 @@ async function main() {
   await check('S5', `GET /api/${slugA}/templates with the pre-change cookie`, '401', async () => {
     const res = await http(`/api/${slugA}/templates`, { user: residentA });
     const text = await bodyText(res);
-    return { ok: res.status === 401 && !text.includes('Template A'), detail: statusDetail(res) };
+    return { ok: res.status === 401 && !text.includes('Template A'), detail: statusDetail(res, res.headers.get('location') || '') };
   });
 
   await check('S6', 'GET /api/platform/pages after a platform-operator epoch bump', '401/403', async () => {

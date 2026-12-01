@@ -237,7 +237,7 @@ export async function updateSession(request: NextRequest) {
           // dashboard; clear it and let the login page render.
           const { data: { session: staleSession } } = await supabase.auth.getSession();
           if (info && info.authEpoch !== jwtAuthEpoch(staleSession?.access_token)) {
-            await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+            try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* best effort */ }
             return supabaseResponse;
           }
           const slug = info?.slug ?? 'default';
@@ -286,7 +286,7 @@ export async function updateSession(request: NextRequest) {
         // Role/tenant/status changed after this token was minted. Reject it
         // here (no extra profile read: reuse the tenant lookup) and clear the
         // auth cookies on the redirect.
-        await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+        try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* best effort */ }
         return clearAuthCookies(
           NextResponse.redirect(new URL('/login', request.url)),
           request,
