@@ -57,9 +57,11 @@ const ids = {
   profilePlatform: randomUUID(),
   profileDeleted: randomUUID(),
   profileNoMfa: randomUUID(),
+  profileRecovery: randomUUID(),
   factorDir: randomUUID(),
   factorAdm: randomUUID(),
   factorPlatform: randomUUID(),
+  factorRecovery: randomUUID(),
   profileB: randomUUID(),
 };
 
@@ -246,6 +248,7 @@ async function setupDatabase() {
   const admSecret = base32Encode(randomBytes(20));
   const noMfaSecret = base32Encode(randomBytes(20));
   const platformSecret = base32Encode(randomBytes(20));
+  const recoverySecret = base32Encode(randomBytes(20));
   mfaSecrets.set('platform', platformSecret);
   const client = new pg.Client({ connectionString: DB_URL });
   await client.connect();
@@ -264,11 +267,12 @@ async function setupDatabase() {
     const plat = await createUser(`http-platform-${run}@example.com`, { tenant_id: ids.tenantA, user_role: 'resident' });
     const gone = await createUser(`http-deleted-${run}@example.com`, { tenant_id: ids.tenantA, user_role: 'resident' });
     const noMfa = await createUser(`http-nomfa-${run}@example.com`, { tenant_id: ids.tenantA, user_role: 'director' });
+    const recoveryUser = await createUser(`http-recovery-${run}@example.com`, { tenant_id: ids.tenantA, user_role: 'director' });
     const b = await createUser(`http-b-res-${run}@example.com`, { tenant_id: ids.tenantB, user_role: 'resident' });
 
     // The signup trigger already created a profile per user; replace it with
     // the fixture profile id the rest of the matrix references.
-    const userIds = [a.id, sup.id, dir.id, adm.id, plat.id, gone.id, noMfa.id, b.id];
+    const userIds = [a.id, sup.id, dir.id, adm.id, plat.id, gone.id, noMfa.id, recoveryUser.id, b.id];
     await client.query('DELETE FROM public.profiles WHERE user_id = ANY($1::uuid[])', [userIds]);
 
     // director/institution_admin profiles require a verified MFA factor.
@@ -278,9 +282,10 @@ async function setupDatabase() {
          ($1, $2, 'http-matrix', 'totp', 'verified', NOW(), NOW(), $3),
          ($4, $5, 'http-matrix', 'totp', 'verified', NOW(), NOW(), $6),
          ($7, $8, 'http-matrix', 'totp', 'verified', NOW(), NOW(), $9),
-         ($10, $11, 'http-matrix', 'totp', 'verified', NOW(), NOW(), $12)`,
+         ($10, $11, 'http-matrix', 'totp', 'verified', NOW(), NOW(), $12),
+         ($13, $14, 'http-matrix', 'totp', 'verified', NOW(), NOW(), $15)`,
       [ids.factorDir, dir.id, dirSecret, ids.factorAdm, adm.id, admSecret, randomUUID(), noMfa.id, noMfaSecret,
-       ids.factorPlatform, plat.id, platformSecret],
+       ids.factorPlatform, plat.id, platformSecret, ids.factorRecovery, recoveryUser.id, recoverySecret],
     );
 
     const profileRows = [
@@ -291,6 +296,7 @@ async function setupDatabase() {
       [ids.profilePlatform, ids.tenantA, plat.id, 'resident', 'HTTP Platform Operator'],
       [ids.profileDeleted, ids.tenantA, gone.id, 'resident', 'HTTP Deleted Member'],
       [ids.profileNoMfa, ids.tenantA, noMfa.id, 'resident', 'HTTP No-MFA Director'],
+      [ids.profileRecovery, ids.tenantA, recoveryUser.id, 'resident', 'HTTP Recovery Director'],
       [ids.profileB, ids.tenantB, b.id, 'resident', 'HTTP B Resident'],
     ];
     for (const [id, tenant, user, role, name] of profileRows) {
@@ -303,7 +309,7 @@ async function setupDatabase() {
 
     // Promote to director (the factor exists at this point), then delete the
     // factor so this account is privileged at AAL1 with no factor.
-    await client.query("UPDATE public.profiles SET role = 'director' WHERE id = $1", [ids.profileNoMfa]);
+    await client.query("UPDATE public.profiles SET role = 'director' WHERE id = ANY($1::uuid[])", [[ids.profileNoMfa, ids.profileRecovery]]);
     await client.query("DELETE FROM auth.mfa_factors WHERE user_id = $1", [noMfa.id]);
 
     await client.query(
@@ -363,6 +369,7 @@ async function setupDatabase() {
     sessions.set('directorA', await elevateToAal2(await signIn(`http-a-dir-${run}@example.com`), ids.factorDir, dirSecret));
     sessions.set('adminA', await elevateToAal2(await signIn(`http-a-adm-${run}@example.com`), ids.factorAdm, admSecret));
     sessions.set('noMfa', await signIn(`http-nomfa-${run}@example.com`));
+    sessions.set('dirRecovery', await signIn(`http-recovery-${run}@example.com`));
     sessions.set('platform', await elevateToAal2(await signIn(`http-platform-${run}@example.com`), ids.factorPlatform, platformSecret));
     sessions.set('deleted', await signIn(`http-deleted-${run}@example.com`));
   } finally {
@@ -867,6 +874,36 @@ async function main() {
     const location = page.headers.get('location') || '';
     const redirected = (page.status === 307 && location.includes('/mfa/enroll')) || pageText.includes('/mfa/enroll');
     return { ok: stale && redirected, detail: `${statusDetail(res)} then ${statusDetail(page, location || 'body')}` };
+  });
+
+  // ---- E2 loop 5 addendum: recovery from AAL1 with no factor ----
+  const dirRecovery = sessions.get('dirRecovery');
+  let recoveryAal1Code = '';
+
+  await check('M7', 'POST /api/auth/mfa/recovery as a privileged AAL1 user with no factor', '200, factor removed, epoch bumped', async () => {
+    const issued = await rest('/rest/v1/rpc/issue_mfa_recovery_codes', { method: 'POST', user: dirRecovery, body: {} });
+    const issuedText = await bodyText(issued);
+    let codes = [];
+    try { codes = JSON.parse(issuedText); } catch { /* text */ }
+    recoveryAal1Code = Array.isArray(codes) ? String(codes[0]) : '';
+    const res = await http('/api/auth/mfa/recovery', { method: 'POST', user: dirRecovery, body: { code: recoveryAal1Code } });
+    const text = await bodyText(res, 1000);
+    const factors = await serviceQuery("SELECT count(*)::int AS n FROM auth.mfa_factors WHERE user_id = (SELECT user_id FROM public.profiles WHERE id = $1)", [ids.profileRecovery]);
+    const epoch = await serviceQuery('SELECT auth_epoch FROM public.profiles WHERE id = $1', [ids.profileRecovery]);
+    const api = await http(`/api/${slugA}/reports/status.csv`, { user: dirRecovery });
+    await bodyText(api, 1000);
+    return {
+      ok: res.status === 200 && factors.rows[0]?.n === 0 && epoch.rows[0]?.auth_epoch >= 1 && [401, 403].includes(api.status),
+      detail: statusDetail(res, `factors ${factors.rows[0]?.n}, epoch ${epoch.rows[0]?.auth_epoch}, api ${api.status}${text.includes('success') ? '' : ''}`),
+    };
+  });
+
+  await check('M8', 'POST /api/auth/mfa/recovery with a reused code from AAL1', '400, no factor change', async () => {
+    const fresh = await signIn(`http-recovery-${run}@example.com`);
+    const res = await http('/api/auth/mfa/recovery', { method: 'POST', user: fresh, body: { code: recoveryAal1Code } });
+    await bodyText(res, 1000);
+    const factors = await serviceQuery("SELECT count(*)::int AS n FROM auth.mfa_factors WHERE user_id = (SELECT user_id FROM public.profiles WHERE id = $1)", [ids.profileRecovery]);
+    return { ok: res.status === 400 && factors.rows[0]?.n === 0, detail: statusDetail(res, `factors ${factors.rows[0]?.n}`) };
   });
 
   await check('P1', 'Platform-admin factor reset for a privileged user', '200, factor removed, audited', async () => {
