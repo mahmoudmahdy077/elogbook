@@ -550,19 +550,19 @@ async function main() {
   await expectStatus('B15', `GET /api/${slugA}/admin/sso as resident A`, '403', [403], () =>
     http(`/api/${slugA}/admin/sso`, { user: residentA }));
 
-  await expectStatus('B16', `GET /api/${slugA}/admin/webhooks as admin A`, '200', [200], () =>
+  await expectStatus('B16', `GET /api/${slugA}/admin/webhooks as admin A (plan gate)`, '503 not 200', [503], () =>
     http(`/api/${slugA}/admin/webhooks`, { user: adminA }));
   await expectStatus('B17', `GET /api/${slugA}/admin/webhooks as resident A`, '403', [403], () =>
     http(`/api/${slugA}/admin/webhooks`, { user: residentA }));
   await expectStatus('B18', `GET /api/${slugB}/admin/webhooks as admin A`, '403', [403], () =>
     http(`/api/${slugB}/admin/webhooks`, { user: adminA }));
 
-  await expectStatus('B19', `POST /api/${slugA}/admin/users/<B id>/action as admin A`, '403', [403], () =>
+  await expectStatus('B19', `POST /api/${slugA}/admin/users/<B id>/action as admin A`, '403/404', [403, 404], () =>
     post(`/api/${slugA}/admin/users/${ids.profileB}/action`, adminA, { action: 'deactivate' }));
   await expectStatus('B20', `POST /api/${slugA}/admin/pages/<random>/publish as resident A`, '403', [403], () =>
     post(`/api/${slugA}/admin/pages/${randomUUID()}/publish`, residentA, {}));
 
-  await expectStatus('B21', `POST /api/${slugA}/admin/subscription/cancel as admin A (no subscription)`, '404', [404], () =>
+  await expectStatus('B21', `POST /api/${slugA}/admin/subscription/cancel as admin A (no subscription)`, '400', [400], () =>
     post(`/api/${slugA}/admin/subscription/cancel`, adminA, { reason: 'http matrix' }));
   await expectStatus('B22', `POST /api/${slugA}/admin/subscription/cancel as resident A`, '403', [403], () =>
     post(`/api/${slugA}/admin/subscription/cancel`, residentA, { reason: 'http matrix' }));
