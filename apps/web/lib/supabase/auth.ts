@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import { isSessionEpochCurrent } from './auth-epoch';
+import { isTokenEpochCurrent } from './auth-epoch';
 import { createServerSupabase } from './server';
 
 export type UserRole = 'resident' | 'supervisor' | 'director' | 'institution_admin' | 'admin';
@@ -57,7 +57,8 @@ export const getAuthContext = cache(async (): Promise<AuthResult> => {
   // A role, tenant or status change bumps profiles.auth_epoch. A token minted
   // before that change carries the old app_metadata.auth_epoch and is
   // rejected here even though its signature is still valid.
-  if (!isSessionEpochCurrent(user, profile)) {
+  const { data: { session: epochSession } } = await supabase.auth.getSession();
+  if (!isTokenEpochCurrent(epochSession?.access_token, profile)) {
     await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
     throw new Error('Session is no longer valid');
   }

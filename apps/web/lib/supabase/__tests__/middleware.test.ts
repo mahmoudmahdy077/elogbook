@@ -47,6 +47,8 @@ vi.mock('next/server', () => {
 const mockServerClientFrom = vi.fn();
 const mockServerClientAuth = {
   getUser: vi.fn(),
+  getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+  signOut: vi.fn().mockResolvedValue({ error: null }),
 };
 const mockCreateServerClient = vi.fn(() => ({
   from: mockServerClientFrom,

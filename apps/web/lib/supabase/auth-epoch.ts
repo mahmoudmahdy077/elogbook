@@ -29,3 +29,35 @@ export function profileAuthEpoch(profile: WithEpoch): number {
 export function isSessionEpochCurrent(user: WithAppMetadata, profile: WithEpoch): boolean {
   return tokenAuthEpoch(user) === profileAuthEpoch(profile);
 }
+
+/**
+ * Read the epoch from the access-token payload, not from getUser().
+ *
+ * supabase.auth.getUser() returns the *current* user record from GoTrue, so
+ * its app_metadata already contains the latest epoch after a bump. The token
+ * itself carries the value it was minted with; that is the value to compare.
+ * The token was already validated by getUser(), so decoding without verifying
+ * the signature here is only reading a claim from an authenticated token.
+ */
+export function jwtAuthEpoch(accessToken: string | undefined | null): number {
+  if (!accessToken) return 0;
+  const part = accessToken.split('.')[1];
+  if (!part) return 0;
+  try {
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(atob(padded)) as {
+      app_metadata?: { auth_epoch?: number | string };
+    };
+    return tokenAuthEpoch({ app_metadata: payload.app_metadata ?? {} });
+  } catch {
+    return 0;
+  }
+}
+
+export function isTokenEpochCurrent(
+  accessToken: string | undefined | null,
+  profile: WithEpoch,
+): boolean {
+  return jwtAuthEpoch(accessToken) === profileAuthEpoch(profile);
+}

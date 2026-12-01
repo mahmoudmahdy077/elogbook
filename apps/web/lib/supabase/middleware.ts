@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { normalizeSupabaseKey, normalizeSupabaseUrl } from '@elogbook/env/supabase-url';
 import { getAuthCookieOptions } from './cookie-options';
-import { tokenAuthEpoch, profileAuthEpoch } from './auth-epoch';
+import { jwtAuthEpoch, profileAuthEpoch } from './auth-epoch';
 
 /**
  * P1.5: Defense-in-depth CSRF check for state-changing requests
@@ -235,7 +235,8 @@ export async function updateSession(request: NextRequest) {
           const info = await getUserTenantSlug(supabase, user.id);
           // A stale-epoch session must not bounce between /login and the
           // dashboard; clear it and let the login page render.
-          if (info && info.authEpoch !== tokenAuthEpoch(user)) {
+          const { data: { session: staleSession } } = await supabase.auth.getSession();
+          if (info && info.authEpoch !== jwtAuthEpoch(staleSession?.access_token)) {
             await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
             return supabaseResponse;
           }
@@ -280,7 +281,8 @@ export async function updateSession(request: NextRequest) {
       if (!info) {
         return NextResponse.redirect(new URL('/login', request.url));
       }
-      if (info.authEpoch !== tokenAuthEpoch(user)) {
+      const { data: { session: epochSession } } = await supabase.auth.getSession();
+      if (info.authEpoch !== jwtAuthEpoch(epochSession?.access_token)) {
         // Role/tenant/status changed after this token was minted. Reject it
         // here (no extra profile read: reuse the tenant lookup) and clear the
         // auth cookies on the redirect.
