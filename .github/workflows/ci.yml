@@ -151,6 +151,61 @@ jobs:
           supabase status -o env > /tmp/supabase.env
           set -a; . /tmp/supabase.env; set +a
           node scripts/verify-storage-signed-url.mjs
+  http-matrix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - uses: supabase/setup-cli@v2
+        with: { version: 2.109.1 }
+        env:
+          SUPABASE_CLI_GITHUB_TOKEN: ${{ github.token }}
+      - run: pnpm install --frozen-lockfile
+      - name: Start local Supabase (with retries)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io
+          for i in 1 2 3; do
+            if supabase start; then exit 0; fi
+            echo "::warning::supabase start attempt $i failed; retrying in 30s"
+            sleep 30
+          done
+          echo "::error::supabase start failed after 3 attempts"
+          exit 1
+      - name: Build web against the local Supabase stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase status -o env > /tmp/sb.env
+          set -a; . /tmp/sb.env; set +a
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL"
+          export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
+          export NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000
+          export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          export RATE_LIMIT_MODE=single-instance TRUSTED_PROXY_HOPS=1 NODE_ENV=production
+          pnpm --filter @elogbook/web build
+      - name: Run HTTP/API tenant matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase status -o env > /tmp/sb.env
+          set -a; . /tmp/sb.env; set +a
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL"
+          export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
+          export NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000
+          export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          export RATE_LIMIT_MODE=single-instance TRUSTED_PROXY_HOPS=1 NODE_ENV=production DISABLE_MFA=true
+          trap 'rc=$?; if [ $rc -ne 0 ]; then echo "--- web.log ---"; tail -n 120 /tmp/web.log || true; fi' EXIT
+          ( cd apps/web && pnpm start > /tmp/web.log 2>&1 & echo $! > /tmp/web.pid )
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:3000/api/health >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:3000/api/health >/dev/null
+          APP_URL=http://127.0.0.1:3000 node apps/web/scripts/verify-http-tenant-matrix.mjs
   e2e:
     runs-on: ubuntu-latest
     # Full-stack harness (T02). Runs only when the owner enables it and
