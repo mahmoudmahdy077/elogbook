@@ -59,6 +59,7 @@ const ids = {
   profileNoMfa: randomUUID(),
   factorDir: randomUUID(),
   factorAdm: randomUUID(),
+  factorPlatform: randomUUID(),
   profileB: randomUUID(),
 };
 
@@ -243,6 +244,7 @@ async function setupDatabase() {
   const dirSecret = base32Encode(randomBytes(20));
   const admSecret = base32Encode(randomBytes(20));
   const noMfaSecret = base32Encode(randomBytes(20));
+  const platformSecret = base32Encode(randomBytes(20));
   const client = new pg.Client({ connectionString: DB_URL });
   await client.connect();
   try {
@@ -273,8 +275,10 @@ async function setupDatabase() {
       `INSERT INTO auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret) VALUES
          ($1, $2, 'http-matrix', 'totp', 'verified', NOW(), NOW(), $3),
          ($4, $5, 'http-matrix', 'totp', 'verified', NOW(), NOW(), $6),
-         ($7, $8, 'http-matrix', 'totp', 'verified', NOW(), NOW(), $9)`,
-      [ids.factorDir, dir.id, dirSecret, ids.factorAdm, adm.id, admSecret, randomUUID(), noMfa.id, noMfaSecret],
+         ($7, $8, 'http-matrix', 'totp', 'verified', NOW(), NOW(), $9),
+         ($10, $11, 'http-matrix', 'totp', 'verified', NOW(), NOW(), $12)`,
+      [ids.factorDir, dir.id, dirSecret, ids.factorAdm, adm.id, admSecret, randomUUID(), noMfa.id, noMfaSecret,
+       ids.factorPlatform, plat.id, platformSecret],
     );
 
     const profileRows = [
@@ -357,7 +361,7 @@ async function setupDatabase() {
     sessions.set('directorA', await elevateToAal2(await signIn(`http-a-dir-${run}@example.com`), ids.factorDir, dirSecret));
     sessions.set('adminA', await elevateToAal2(await signIn(`http-a-adm-${run}@example.com`), ids.factorAdm, admSecret));
     sessions.set('noMfa', await signIn(`http-nomfa-${run}@example.com`));
-    sessions.set('platform', await signIn(`http-platform-${run}@example.com`));
+    sessions.set('platform', await elevateToAal2(await signIn(`http-platform-${run}@example.com`), ids.factorPlatform, platformSecret));
     sessions.set('deleted', await signIn(`http-deleted-${run}@example.com`));
   } finally {
     await client.end();

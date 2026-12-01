@@ -197,7 +197,7 @@ jobs:
           export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
           export NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000
           export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
-          export RATE_LIMIT_MODE=single-instance TRUSTED_PROXY_HOPS=1 NODE_ENV=production DISABLE_MFA=true
+          export RATE_LIMIT_MODE=single-instance TRUSTED_PROXY_HOPS=1 NODE_ENV=production
           trap 'rc=$?; if [ $rc -ne 0 ]; then echo "--- web.log ---"; tail -n 120 /tmp/web.log || true; fi' EXIT
           ( cd apps/web && pnpm start > /tmp/web.log 2>&1 & echo $! > /tmp/web.pid )
           for i in $(seq 1 90); do

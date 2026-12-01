@@ -317,27 +317,35 @@ export async function updateSession(request: NextRequest) {
 
   if (isAdminRoute || isSensitivePhiRoute) {
     const { data: { session } } = await supabase.auth.getSession();
-    if ((session as { aal?: string } | null)?.aal && (session as { aal?: string } | null)?.aal !== 'aal2') {
+    // A missing `aal` is treated as aal1: the old check skipped the whole
+    // block when the field was absent, which let a factor-less privileged
+    // session through to admin/PHI APIs.
+    const aal = (session as { aal?: string } | null)?.aal ?? 'aal1';
+    if (aal !== 'aal2') {
+      let hasVerifiedMfa = false;
       try {
         const { data: mfaData } = await supabase.auth.mfa.listFactors();
-        const hasVerifiedMfa =
-          mfaData?.all?.some((f) => f.status === 'verified') ?? false;
-        if (hasVerifiedMfa) {
-          if (pathname.startsWith('/api/')) {
-            // A redirect would hand the client an HTML page; API callers need
-            // a machine-readable refusal.
-            return NextResponse.json(
-              { error: 'MFA verification required', code: 'mfa_required' },
-              { status: 403 },
-            );
-          }
-          const verifyUrl = new URL('/mfa/verify', request.url);
-          verifyUrl.searchParams.set('next', pathname + request.nextUrl.search);
-          return NextResponse.redirect(verifyUrl);
-        }
+        hasVerifiedMfa = mfaData?.all?.some((f) => f.status === 'verified') ?? false;
       } catch {
-        // MFA API not available
+        hasVerifiedMfa = false;
       }
+
+      const code = hasVerifiedMfa ? 'mfa_required' : 'mfa_enrollment_required';
+      if (pathname.startsWith('/api/')) {
+        // A redirect would hand the client an HTML page; API callers need a
+        // machine-readable refusal.
+        return NextResponse.json(
+          {
+            error: hasVerifiedMfa ? 'MFA verification required' : 'MFA enrollment required',
+            code,
+          },
+          { status: 403 },
+        );
+      }
+      const target = hasVerifiedMfa ? '/mfa/verify' : '/mfa/enroll';
+      const mfaUrl = new URL(target, request.url);
+      mfaUrl.searchParams.set('next', pathname + request.nextUrl.search);
+      return NextResponse.redirect(mfaUrl);
     }
   }
 

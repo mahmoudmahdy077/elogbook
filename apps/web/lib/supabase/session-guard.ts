@@ -55,5 +55,27 @@ export async function enforceSessionEpoch(
     return NextResponse.json({ error: 'Session is no longer valid' }, { status: 401 });
   }
 
+  // Privileged roles must be at AAL2 before using any guarded API. At AAL1
+  // the answer distinguishes "enroll a factor" from "verify the factor" so
+  // the client can route correctly.
+  const role = (profile as { role?: string }).role;
+  const aal = (session as { aal?: string } | null)?.aal ?? 'aal1';
+  if (['director', 'institution_admin', 'admin'].includes(role ?? '') && aal !== 'aal2') {
+    let hasFactor = false;
+    try {
+      const { data } = await supabase.auth.mfa.listFactors();
+      hasFactor = (data?.all ?? []).some((f) => f.status === 'verified');
+    } catch {
+      /* treat as no factor: enrollment is the safe route */
+    }
+    return NextResponse.json(
+      {
+        error: hasFactor ? 'MFA verification required' : 'MFA enrollment required',
+        code: hasFactor ? 'mfa_required' : 'mfa_enrollment_required',
+      },
+      { status: 403 },
+    );
+  }
+
   return null;
 }

@@ -34,7 +34,11 @@ export interface AuthResult {
   } | null;
   aal: 'aal1' | 'aal2';
   mfaRequired: boolean;
+  /** A verified TOTP factor exists for this user. */
+  mfaEnrolled: boolean;
 }
+
+let warnedDisableMfa = false;
 
 export const getAuthContext = cache(async (): Promise<AuthResult> => {
   const supabase = await createServerSupabase();
@@ -85,6 +89,27 @@ export const getAuthContext = cache(async (): Promise<AuthResult> => {
   const subscription = subscriptionResult.data;
   const role = profile.role as UserRole;
   const aal = (aalResult.data?.currentLevel === 'aal2' ? 'aal2' : 'aal1') as 'aal1' | 'aal2';
+  if (process.env.DISABLE_MFA === 'true' && process.env.NODE_ENV !== 'production' && !warnedDisableMfa) {
+    warnedDisableMfa = true;
+    console.warn('[auth] DISABLE_MFA=true: privileged MFA is bypassed in this non-production environment.');
+  }
+
+  const mfaRequired =
+    process.env.DISABLE_MFA !== 'true' &&
+    isMfaRequiredForRole(role) &&
+    aal !== 'aal2';
+
+  // Only privileged users at AAL1 pay for this extra GoTrue call; pages need
+  // to send them to enroll (no factor) or verify (factor exists).
+  let mfaEnrolled = true;
+  if (mfaRequired) {
+    try {
+      const { data: mfaData } = await supabase.auth.mfa.listFactors();
+      mfaEnrolled = (mfaData?.all ?? []).some((f) => f.status === 'verified');
+    } catch {
+      mfaEnrolled = false;
+    }
+  }
 
   return {
     user: { id: user.id, email: user.email },
@@ -109,11 +134,10 @@ export const getAuthContext = cache(async (): Promise<AuthResult> => {
     aal,
     // P6.1 MFA enforcement can be disabled per-deployment (DISABLE_MFA=true)
     // for auth servers where GoTrue MFA endpoints are unavailable — otherwise
-    // director+ roles are permanently locked out at /mfa/enroll.
-    mfaRequired:
-      process.env.DISABLE_MFA !== 'true' &&
-      isMfaRequiredForRole(role) &&
-      aal !== 'aal2',
+    // director+ roles are permanently locked out at /mfa/enroll. Production
+    // boot rejects this flag (packages/env).
+    mfaRequired,
+    mfaEnrolled,
   };
 });
 
