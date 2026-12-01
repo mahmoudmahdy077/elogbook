@@ -1,0 +1,20 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "brand",
+  "axes": "light/grotesk-sans/cool",
+  "hero": "n/a, app scope",
+  "nav": "none, a reversed wordmark on the ink cover",
+  "footer": "terms line under the sheet",
+  "imagery": "none",
+  "photos": [],
+  "sections": "ink cover panel + paper form sheet",
+  "signature": "the ink cover panel carrying the page one sentence",
+  "waived": [],
+  "prompt": "sign in to a medical resident logbook, sign up, reset a password, enroll and verify MFA",
+  "date": "2026-12-01"
+ }
+]
