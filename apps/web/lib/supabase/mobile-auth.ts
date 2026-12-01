@@ -12,6 +12,7 @@
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { parseWebPublicEnv } from '@elogbook/env';
+import { isTokenEpochCurrent } from './auth-epoch';
 
 export interface MobileAuthSuccess {
   ok: true;
@@ -62,6 +63,19 @@ export async function authenticateMobileRequest(
 
   if (error || !user) {
     return { ok: false, status: 401, error: 'Invalid or expired session' };
+  }
+
+  // The bearer token carries the epoch it was minted with. Reject it after a
+  // role/tenant/status change instead of waiting for the access token to
+  // expire. A missing profile is left to the route for its normal 403/404.
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('auth_epoch')
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (profile && !isTokenEpochCurrent(token, profile)) {
+    return { ok: false, status: 401, error: 'Session is no longer valid' };
   }
 
   return { ok: true, supabase, user: { id: user.id, email: user.email }, token };
