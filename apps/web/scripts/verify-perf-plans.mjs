@@ -110,22 +110,19 @@ async function main() {
   await client.query('ALTER TABLE public.case_entries DISABLE TRIGGER trg_enforce_case_quota');
   await client.query(
     `INSERT INTO public.case_entries (id, tenant_id, resident_id, template_id, case_date, status, is_deidentified, created_at, field_values)
+     VALUES ($1, $2, $3, $4, CURRENT_DATE, 'pending', true, NOW(), '{}'::jsonb)`,
+    [caseId, tenantId, residentId, templateId],
+  );
+  await client.query(
+    `INSERT INTO public.case_entries (id, tenant_id, resident_id, template_id, case_date, status, is_deidentified, created_at, field_values)
      SELECT gen_random_uuid(), $1, $2, $3, CURRENT_DATE,
             (ARRAY['draft','pending','approved'])[1 + (g % 3)], true,
             NOW() - (g || ' minutes')::interval, '{}'::jsonb
-       FROM generate_series(1, 10000) g`,
+       FROM generate_series(1, 9999) g`,
     [tenantId, residentId, templateId],
   );
   await client.query('ALTER TABLE public.case_entries ENABLE TRIGGER trg_enforce_case_quota');
   await client.query("SELECT set_config('request.jwt.claims', '', false)");
-
-  // One deterministic case id for the storage path.
-  await client.query(
-    `UPDATE public.case_entries SET id = $1 WHERE id = (
-       SELECT id FROM public.case_entries WHERE tenant_id = $2 ORDER BY created_at DESC LIMIT 1
-     )`,
-    [caseId, tenantId],
-  );
 
   await client.query(
     `INSERT INTO public.approval_requests (entry_id, tenant_id, status, requested_at)
