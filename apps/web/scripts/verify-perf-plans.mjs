@@ -103,8 +103,11 @@ async function main() {
     [templateId, tenantId],
   );
   // SEC-002 denies approved inserts from a profile-less caller; seed the mixed
-  // statuses under the supervisor identity of this fixture tenant.
+  // statuses under the supervisor identity of this fixture tenant. The quota
+  // trigger counts rows on every insert and defaults to 20, so it is disabled
+  // for the synthetic load only and re-enabled immediately after.
   await client.query("SELECT set_config('request.jwt.claims', $1, false)", [claims(supervisorUser, 'supervisor')]);
+  await client.query('ALTER TABLE public.case_entries DISABLE TRIGGER trg_enforce_case_quota');
   await client.query(
     `INSERT INTO public.case_entries (id, tenant_id, resident_id, template_id, case_date, status, is_deidentified, created_at, field_values)
      SELECT gen_random_uuid(), $1, $2, $3, CURRENT_DATE,
@@ -113,6 +116,7 @@ async function main() {
        FROM generate_series(1, 10000) g`,
     [tenantId, residentId, templateId],
   );
+  await client.query('ALTER TABLE public.case_entries ENABLE TRIGGER trg_enforce_case_quota');
   await client.query("SELECT set_config('request.jwt.claims', '', false)");
 
   // One deterministic case id for the storage path.
