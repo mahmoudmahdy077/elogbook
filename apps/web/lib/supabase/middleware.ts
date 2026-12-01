@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { normalizeSupabaseKey, normalizeSupabaseUrl } from '@elogbook/env/supabase-url';
 import { getAuthCookieOptions } from './cookie-options';
+import { tokenAuthEpoch, profileAuthEpoch } from './auth-epoch';
 
 /**
  * P1.5: Defense-in-depth CSRF check for state-changing requests
@@ -106,17 +107,29 @@ function getEnvVars(): SupabaseEnv {
 async function getUserTenantSlug(
   supabase: ReturnType<typeof createServerClient>,
   userId: string,
-): Promise<{ slug: string; role: string } | null> {
+): Promise<{ slug: string; role: string; authEpoch: number } | null> {
   const { data } = await supabase
     .from('profiles')
-    .select('role, tenant_id, tenants!inner(slug)')
+    .select('role, tenant_id, auth_epoch, tenants!inner(slug)')
     .eq('user_id', userId)
     .single();
 
   if (!data) return null;
 
   const tenants = data.tenants as unknown as { slug: string } | null;
-  return { slug: tenants?.slug ?? '', role: data.role };
+  return { slug: tenants?.slug ?? '', role: data.role, authEpoch: profileAuthEpoch(data) };
+}
+
+function clearAuthCookies(
+  response: NextResponse,
+  request: NextRequest,
+): NextResponse {
+  for (const cookie of request.cookies.getAll()) {
+    if (cookie.name.startsWith('sb-') && cookie.name.includes('-auth-token')) {
+      response.cookies.delete(cookie.name);
+    }
+  }
+  return response;
 }
 
 export async function updateSession(request: NextRequest) {
@@ -220,6 +233,12 @@ export async function updateSession(request: NextRequest) {
         } = await supabase.auth.getUser();
         if (user) {
           const info = await getUserTenantSlug(supabase, user.id);
+          // A stale-epoch session must not bounce between /login and the
+          // dashboard; clear it and let the login page render.
+          if (info && info.authEpoch !== tokenAuthEpoch(user)) {
+            await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+            return supabaseResponse;
+          }
           const slug = info?.slug ?? 'default';
           return NextResponse.redirect(new URL(`/${slug}/dashboard`, request.url));
         }
@@ -260,6 +279,16 @@ export async function updateSession(request: NextRequest) {
       // mapping means no tenant access.
       if (!info) {
         return NextResponse.redirect(new URL('/login', request.url));
+      }
+      if (info.authEpoch !== tokenAuthEpoch(user)) {
+        // Role/tenant/status changed after this token was minted. Reject it
+        // here (no extra profile read: reuse the tenant lookup) and clear the
+        // auth cookies on the redirect.
+        await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+        return clearAuthCookies(
+          NextResponse.redirect(new URL('/login', request.url)),
+          request,
+        );
       }
       if (info.slug !== urlTenantSlug) {
         return NextResponse.redirect(

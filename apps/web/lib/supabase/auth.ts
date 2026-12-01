@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { isSessionEpochCurrent } from './auth-epoch';
 import { createServerSupabase } from './server';
 
 export type UserRole = 'resident' | 'supervisor' | 'director' | 'institution_admin' | 'admin';
@@ -45,12 +46,20 @@ export const getAuthContext = cache(async (): Promise<AuthResult> => {
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('id, tenant_id, role, full_name, specialty, onboarding_completed')
+    .select('id, tenant_id, role, full_name, specialty, onboarding_completed, auth_epoch')
     .eq('user_id', user.id)
     .single();
 
   if (profileError || !profile) {
     throw new Error(`Profile not found: ${profileError?.message ?? 'unknown error'}`);
+  }
+
+  // A role, tenant or status change bumps profiles.auth_epoch. A token minted
+  // before that change carries the old app_metadata.auth_epoch and is
+  // rejected here even though its signature is still valid.
+  if (!isSessionEpochCurrent(user, profile)) {
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+    throw new Error('Session is no longer valid');
   }
 
   const [tenantResult, subscriptionResult, aalResult] = await Promise.all([
