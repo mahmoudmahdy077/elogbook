@@ -773,7 +773,11 @@ async function main() {
   });
 
   await check('S7', 'GET /api/platform/pages after a fresh platform sign-in', '200', async () => {
-    const fresh = await signIn(credentials.get('platform').email);
+    const fresh = await elevateToAal2(
+      await signIn(credentials.get('platform').email),
+      ids.factorPlatform,
+      mfaSecrets.get('platform'),
+    );
     const res = await http('/api/platform/pages', { user: fresh });
     await bodyText(res, 1000);
     return { ok: res.status === 200, detail: statusDetail(res) };

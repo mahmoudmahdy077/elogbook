@@ -326,7 +326,25 @@ export async function updateSession(request: NextRequest) {
     } catch {
       aal = 'aal1';
     }
+
+    // Only privileged roles need MFA here. Residents legitimately call
+    // sensitive routes (PDF export, approvals action); the per-route guard
+    // still enforces role. One profile read only while the caller is at AAL1.
+    let role = 'resident';
     if (aal !== 'aal2') {
+      try {
+        const { data: roleRow } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('user_id', user!.id)
+          .maybeSingle();
+        role = (roleRow as { role?: string } | null)?.role ?? 'resident';
+      } catch {
+        role = 'resident';
+      }
+    }
+
+    if (aal !== 'aal2' && ['director', 'institution_admin', 'admin'].includes(role)) {
       let hasVerifiedMfa = false;
       try {
         const { data: mfaData } = await supabase.auth.mfa.listFactors();

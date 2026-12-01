@@ -304,6 +304,13 @@ describe('updateSession - auth & tenant slug matching', () => {
   it('rejects a privileged API route at AAL1 without a factor with the enrollment code', async () => {
     mockServerClientAuth.getUser.mockResolvedValue({ data: { user: { id: 'u-1' } }, error: null });
     mockServerClientAuth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: 'aal1' }, error: null });
+    mockServerClientFrom.mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          maybeSingle: vi.fn().mockResolvedValue({ data: { role: 'director' }, error: null }),
+        }),
+      }),
+    });
     mockServerClientAuth.mfa.listFactors.mockResolvedValue({ data: { all: [] }, error: null });
 
     const req = makeNextRequest('https://app.elogbook.dev/api/demo/audit/export', { method: 'GET' });
@@ -316,6 +323,13 @@ describe('updateSession - auth & tenant slug matching', () => {
   it('treats a missing aal as aal1 and still rejects admin APIs without a factor', async () => {
     mockServerClientAuth.getUser.mockResolvedValue({ data: { user: { id: 'u-1' } }, error: null });
     mockServerClientAuth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: 'aal1' }, error: null });
+    mockServerClientFrom.mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          maybeSingle: vi.fn().mockResolvedValue({ data: { role: 'director' }, error: null }),
+        }),
+      }),
+    });
     mockServerClientAuth.mfa.listFactors.mockResolvedValue({ data: { all: [] }, error: null });
 
     const req = makeNextRequest('https://app.elogbook.dev/api/demo/admin/users', { method: 'GET' });
