@@ -221,7 +221,6 @@ async function setupDatabase() {
       [ids.caseA, ids.tenantA, ids.profileA, ids.templateA, 'pending', JSON.stringify({ note: markerA })],
       [ids.caseB, ids.tenantB, ids.profileB, ids.templateB, 'pending', JSON.stringify({ note: markerB })],
       [ids.caseADraft, ids.tenantA, ids.profileA, ids.templateA, 'draft', JSON.stringify({ note: `draft ${markerA}` })],
-      [ids.caseAApproved, ids.tenantA, ids.profileA, ids.templateA, 'approved', JSON.stringify({ note: `approved ${markerA}` })],
     ];
     for (const [id, tenant, resident, template, status, fields] of caseRows) {
       await client.query(
@@ -230,6 +229,18 @@ async function setupDatabase() {
         [id, tenant, resident, template, fields, status],
       );
     }
+
+    // SEC-002 denies approved inserts from a profile-less caller, so the
+    // pre-approved fixture is written under the supervisor identity.
+    await client.query("SELECT set_config('request.jwt.claims', $1, false)", [
+      JSON.stringify({ sub: sup.id, role: 'authenticated', app_metadata: { tenant_id: ids.tenantA, user_role: 'supervisor' } }),
+    ]);
+    await client.query(
+      `INSERT INTO public.case_entries (id, tenant_id, resident_id, template_id, case_date, field_values, status, is_deidentified)
+       VALUES ($1,$2,$3,$4,'2026-12-01',$5::jsonb,'approved',true)`,
+      [ids.caseAApproved, ids.tenantA, ids.profileA, ids.templateA, JSON.stringify({ note: `approved ${markerA}` })],
+    );
+    await client.query("SELECT set_config('request.jwt.claims', '', false)");
 
     await client.query(
       `INSERT INTO public.case_attachments (id, entry_id, tenant_id, file_path, file_type, file_name, file_size, uploaded_by) VALUES
