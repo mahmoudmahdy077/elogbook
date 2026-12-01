@@ -86,6 +86,9 @@ async function check(id, attack, expected, fn) {
     failed += 1;
     line(id, attack, expected, `threw: ${error instanceof Error ? error.message : String(error)}`, 'FAIL');
   }
+  // The app's generic API limiter is 30 requests/minute per IP; pacing keeps
+  // the matrix below it instead of failing on 429s.
+  await new Promise((resolve) => setTimeout(resolve, 2100));
 }
 
 async function createUser(email, appMetadata) {
@@ -241,6 +244,10 @@ async function setupDatabase() {
       [ids.caseAApproved, ids.tenantA, ids.profileA, ids.templateA, JSON.stringify({ note: `approved ${markerA}` })],
     );
     await client.query("SELECT set_config('request.jwt.claims', '', false)");
+
+    // The supervisor pre-approval trigger wrote an approval row for the
+    // approved fixture; request-verification needs a fresh case.
+    await client.query('DELETE FROM public.approval_requests WHERE entry_id = $1', [ids.caseAApproved]);
 
     await client.query(
       `INSERT INTO public.case_attachments (id, entry_id, tenant_id, file_path, file_type, file_name, file_size, uploaded_by) VALUES
