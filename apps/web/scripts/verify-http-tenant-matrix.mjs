@@ -649,6 +649,12 @@ async function main() {
     return { ok: row.rows[0]?.auth_epoch === 1, detail: `auth_epoch ${row.rows[0]?.auth_epoch}` };
   });
 
+  await check('S5', `GET /api/${slugA}/templates with the pre-change cookie`, '401', async () => {
+    const res = await http(`/api/${slugA}/templates`, { user: residentA });
+    const text = await bodyText(res);
+    return { ok: res.status === 401 && !text.includes('Template A'), detail: statusDetail(res, res.headers.get('location') || '') };
+  });
+
   await check('S3', `GET /${slugA}/dashboard with the pre-change cookie`, 'redirect to /login', async () => {
     const res = await http(`/${slugA}/dashboard`, { user: residentA });
     await bodyText(res, 1000);
@@ -664,12 +670,6 @@ async function main() {
   });
 
   // ---- E2 loop 4: the epoch must hold on API routes, platform and mobile ----
-  await check('S5', `GET /api/${slugA}/templates with the pre-change cookie`, '401', async () => {
-    const res = await http(`/api/${slugA}/templates`, { user: residentA });
-    const text = await bodyText(res);
-    return { ok: res.status === 401 && !text.includes('Template A'), detail: statusDetail(res, res.headers.get('location') || '') };
-  });
-
   await check('S6', 'GET /api/platform/pages after a platform-operator epoch bump', '401/403', async () => {
     await serviceQuery('SELECT public.bump_auth_epoch(user_id) FROM public.profiles WHERE id = $1', [ids.profilePlatform]);
     const res = await http('/api/platform/pages', { user: platform });
