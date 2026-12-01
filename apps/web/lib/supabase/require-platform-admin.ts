@@ -56,10 +56,13 @@ export async function requirePlatformAdmin(supabase: SupabaseClient) {
   }
 
   if (process.env.DISABLE_MFA !== 'true') {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    const aal = (session as { aal?: string } | null)?.aal ?? null;
+    let aal = 'aal1';
+    try {
+      const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      aal = aalData?.currentLevel ?? 'aal1';
+    } catch {
+      aal = 'aal1';
+    }
     let verifiedFactors = false;
     try {
       const { data: mfaData } = await supabase.auth.mfa.listFactors();

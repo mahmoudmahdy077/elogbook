@@ -65,6 +65,7 @@ const ids = {
 
 const sessions = new Map();
 const credentials = new Map();
+const mfaSecrets = new Map();
 let passed = 0;
 let failed = 0;
 let skipped = 0;
@@ -245,6 +246,7 @@ async function setupDatabase() {
   const admSecret = base32Encode(randomBytes(20));
   const noMfaSecret = base32Encode(randomBytes(20));
   const platformSecret = base32Encode(randomBytes(20));
+  mfaSecrets.set('platform', platformSecret);
   const client = new pg.Client({ connectionString: DB_URL });
   await client.connect();
   try {
@@ -820,9 +822,11 @@ async function main() {
 
   await check('M2', `GET /${slugA}/dashboard as a privileged AAL1 user with no factor`, 'redirect to /mfa/enroll', async () => {
     const res = await http(`/${slugA}/dashboard`, { user: noMfa });
-    await bodyText(res, 1000);
+    const text = await bodyText(res, 20_000);
     const location = res.headers.get('location') || '';
-    return { ok: res.status === 307 && location.includes('/mfa/enroll'), detail: statusDetail(res, location) };
+    // Next may stream an RSC redirect as 200 + embedded target instead of 307.
+    const redirected = (res.status === 307 && location.includes('/mfa/enroll')) || text.includes('/mfa/enroll');
+    return { ok: redirected, detail: statusDetail(res, location || (text.includes('/mfa/enroll') ? 'body:/mfa/enroll' : 'no redirect')) };
   });
 
   let recoveryCode = '';
@@ -855,13 +859,19 @@ async function main() {
     const stale = res.status >= 300 && res.status < 400;
     const fresh = await signIn(credentials.get('directorA')?.email ?? `http-a-dir-${run}@example.com`);
     const page = await http(`/${slugA}/dashboard`, { user: fresh });
-    await bodyText(page, 1000);
+    const pageText = await bodyText(page, 20_000);
     const location = page.headers.get('location') || '';
-    return { ok: stale && page.status === 307 && location.includes('/mfa/enroll'), detail: `${statusDetail(res)} then ${statusDetail(page, location)}` };
+    const redirected = (page.status === 307 && location.includes('/mfa/enroll')) || pageText.includes('/mfa/enroll');
+    return { ok: stale && redirected, detail: `${statusDetail(res)} then ${statusDetail(page, location || 'body')}` };
   });
 
   await check('P1', 'Platform-admin factor reset for a privileged user', '200, factor removed, audited', async () => {
-    const res = await http(`/api/platform/users/${ids.profileAdminA}/mfa-reset`, { method: 'POST', user: platform, body: { reason: 'http matrix lost factor' } });
+    const freshPlatform = await elevateToAal2(
+      await signIn(credentials.get('platform').email),
+      ids.factorPlatform,
+      mfaSecrets.get('platform'),
+    );
+    const res = await http(`/api/platform/users/${ids.profileAdminA}/mfa-reset`, { method: 'POST', user: freshPlatform, body: { reason: 'http matrix lost factor' } });
     await bodyText(res, 1000);
     const factors = await serviceQuery("SELECT count(*)::int AS n FROM auth.mfa_factors WHERE user_id = (SELECT user_id FROM public.profiles WHERE id = $1)", [ids.profileAdminA]);
     const audit = await serviceQuery("SELECT count(*)::int AS n FROM public.audit_logs WHERE action = 'mfa_factor_reset' AND resource_id = $1", [ids.profileAdminA]);

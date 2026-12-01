@@ -39,9 +39,8 @@ export async function POST(
   const { id } = await params;
   const admin = createServiceRoleClient();
 
-  // tenant-scope-exempt: platform operator resets a user by global profile id; registry authority; expiry=2026-12-31
   const { data: target } = await admin
-    .from('profiles')
+    .from('profiles') // tenant-scope-exempt: platform operator reset by global profile id; expiry=2026-12-31
     .select('id, user_id, tenant_id, role')
     .eq('id', id)
     .maybeSingle();
