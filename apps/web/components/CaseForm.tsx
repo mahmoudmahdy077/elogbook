@@ -471,18 +471,6 @@ export default function CaseForm({ tenantId, tenantSlug, initialStatus, duplicat
             <div key={step}>
               {step === 0 && (
                 <>
-                  {!duplicateCaseId && !lastEntry && (
-                    <div className="mb-3 flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => router.push(`/${tenantSlug}/cases/new?repeatLast=true`)}
-                        className="cf-btn"
-                        aria-label="Log same as last entry"
-                      >
-                        Log same as last
-                      </button>
-                    </div>
-                  )}
                   <TemplateStep
                     loading={templatesLoading}
                     templates={templates}

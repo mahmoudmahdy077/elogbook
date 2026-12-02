@@ -5,7 +5,7 @@
  * axes: light/grotesk-sans/cool · posture: restrained · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V4 · weakest: S, a case form is a wizard by nature; the ruled sheet and the step line carry it, and the shell stays the product's */
 /* Hallmark · hero-review: skipped, app scope · finish-review: see EVIDENCE/SKILLS25-L8-case-create.md */
-/* Hallmark · dropped "/demo/cases/new?repeatLast=true" · the header's Repeat last entry link carries the same action, so only one remains · */
+/* Hallmark · dropped "onClick={() => router.push(`/${tenantSlug}/cases/new?repeatLast=true`)}" · the in-form Log same as last button is gone, the header Repeat last entry link is the one control · */
 /* Hallmark · waive 75 · the only sub-12px text measured on the rendered form is the shell sidebar's 0.65rem group labels (Sidebar.tsx 116) · the shell is not this surface and belongs to the later design-system loop */
 
 :root {
