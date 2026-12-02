@@ -25,6 +25,11 @@ RUN NEXT_OUTPUT=standalone pnpm --filter @elogbook/web build
 
 FROM node:22-alpine AS runner
 RUN npm install -g tar@7.5.19 && rm -rf /usr/local/lib/node_modules/npm/node_modules/tar && cp -r /usr/local/lib/node_modules/tar /usr/local/lib/node_modules/npm/node_modules/tar
+# The runtime runs `node apps/web/server.js` and never needs npm. Its bundled
+# dependency tree is what still ships cross-spawn 7.0.6 (CVE-2026-137199), so
+# remove npm from the runner instead of carrying a second copy of node's
+# package manager (and its CVEs) into production.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 # postgresql-client lives in the runner (not just the builder): the app
 # shells pg_dump/pg_restore for backups (lib/setup/backup-manager.ts).
 # gzip comes from busybox. T07 owns replacing the shell pipeline.
