@@ -54,21 +54,19 @@
     "unresolved": []
   },
   {
-    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fassign-role%2Froute.ts%23POST::apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fassign-role%2Froute.ts%23updateUserById::apps%2Fweb::ATTACK-CLASSES.md%23Access%20control",
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fassign-role%2Froute.ts%23POST::apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fassign-role%2Froute.ts%23admin.updateUserById::apps%2Fweb::ATTACK-CLASSES.md%23Access%20control",
     "canonical_refs": {
       "surface": "apps/web/app/api/[tenant]/admin/assign-role/route.ts#POST",
-      "boundary": "apps/web/app/api/[tenant]/admin/assign-role/route.ts#updateUserById",
+      "boundary": "apps/web/app/api/[tenant]/admin/assign-role/route.ts#admin.updateUserById",
       "subsystem": "apps/web",
       "attack_class": "ATTACK-CLASSES.md#Access control"
     },
     "surface": "apps/web/app/api/[tenant]/admin/assign-role/route.ts#POST",
-    "boundary": "apps/web/app/api/[tenant]/admin/assign-role/route.ts#updateUserById",
+    "boundary": "apps/web/app/api/[tenant]/admin/assign-role/route.ts#admin.updateUserById",
     "subsystem": "apps/web",
     "attack_class": "ATTACK-CLASSES.md#Access control",
     "starting_paths": [
-      "apps/web/app/api/[tenant]/admin/assign-role/route.ts",
-      "apps/web/lib/app-metadata.ts",
-      "apps/web/lib/__tests__/app-metadata.test.ts"
+      "apps/web/app/api/[tenant]/admin/assign-role/route.ts"
     ],
     "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
     "selected_companion_blocks": [
@@ -92,21 +90,17 @@
     "status": "covered",
     "agent_id": "worker",
     "reviewed_paths": [
-      "apps/web/app/api/[tenant]/admin/assign-role/route.ts",
-      "apps/web/lib/app-metadata.ts",
-      "apps/web/lib/__tests__/app-metadata.test.ts"
+      "apps/web/app/api/[tenant]/admin/assign-role/route.ts"
     ],
     "local_checks": [
       {
         "agent_id": "worker",
         "reviewed_paths": [
-          "apps/web/app/api/[tenant]/admin/assign-role/route.ts",
-          "apps/web/lib/app-metadata.ts",
-          "apps/web/lib/__tests__/app-metadata.test.ts"
+          "apps/web/app/api/[tenant]/admin/assign-role/route.ts"
         ],
-        "invariant": "A role change keeps the target's tenant_id and auth_epoch claims in app_metadata.",
+        "invariant": "A role change writes only user_role and keeps tenant_id, auth_epoch and provider in app_metadata.",
         "method": "source",
-        "result": "FAIL at eca2c24: the route wrote {user_role} alone, replacing tenant_id, auth_epoch and provider. Fixed in this PR with a merge helper and a unit test.",
+        "result": "PASS after checking GoTrue's source: UpdateAppMetaData (supabase/auth v2.50.0 internal/models/user.go:189; master user.go:246) merges top-level keys and adminUserUpdate (master internal/api/admin.go:364) calls it, so the partial write preserves the other claims. The earlier F1 (claimed lockout) is rejected and no code change stands.",
         "artifact": null
       }
     ],

@@ -1,20 +1,21 @@
 # Security audit report — admin and platform routes (SKILLS25 loop 9)
 
 - Target: mahmoudmahdy077/elogbook at `eca2c24`, branch `skills25-loop9-admin-platform`.
-- Coverage: 18 ledger units, all covered; 4 findings — 1 confirmed (medium), 3 rejected; 0 needs-validation.
-- The confirmed finding is fixed in this PR with a failing unit test first; the three rejections carry their reason.
+- Coverage: 18 ledger units, all covered; 4 findings — 0 confirmed, 4 rejected; 0 needs-validation.
+- No code change stands: the one candidate that looked confirmed was rejected after checking GoTrue's source.
 
-## Confirmed
+## Correction (2026-12-02)
 
-### Promoting a member wiped their tenant and revocation claims (medium)
-
-`assign-role` updated `profiles.role` (the epoch trigger mirrors `auth_epoch`), then called
-`auth.admin.updateUserById` with `app_metadata: { user_role }`. GoTrue replaces `app_metadata`, so
-the target lost `tenant_id`, `auth_epoch` and the provider fields. On their next token,
-`get_tenant_id()` returns NULL (RLS empties), edge functions refuse the tenant, and the epoch
-comparison (0 against ≥1) rejects the session: a role change locked the member out.
-Fix: read the target's current `app_metadata` and merge the one changed key
-(`apps/web/lib/app-metadata.ts`), with a unit test that fails against the patch-only behaviour.
+The first version of this report recorded a confirmed medium finding: that `assign-role` writing
+`{ user_role }` through `auth.admin.updateUserById` replaced `app_metadata` and locked the target
+out. That premise is false. In `supabase/auth`, `internal/models/user.go`
+`func (u *User) UpdateAppMetaData` loops the update map into the existing `AppMetaData` (deleting a
+key only when its value is null), and `internal/api/admin.go` `adminUserUpdate` calls it with
+`AdminUserUpdateParams.AppMetaData`. Checked at tag **v2.50.0** (`user.go:189`) and on **master**
+(`user.go:246`, `admin.go:364`, read 2026-12-02): both merge top-level keys. So `tenant_id`,
+`auth_epoch` and the provider fields survive a role change, and no fix is needed. The speculative
+helper and its test were removed and the route restored; `admin/users/[id]/route.ts` was never
+changed and uses the same safe write.
 
 ## Rejected
 
@@ -24,6 +25,9 @@ Fix: read the target's current `app_metadata` and merge the one changed key
   with DNS resolution and delivery disables redirects; the DNS-rebinding residual is documented.
 - **Tenant admin editing the plan catalogue.** The route lists institution_admin, but every write
   goes through RLS with `get_user_role() = 'admin'`, so the database refuses it.
+- **A role change wipes the target's tenant and epoch claims.** GoTrue merges top-level
+  `app_metadata` keys on the admin update (v2.50.0 `user.go:189`, master `user.go:246`,
+  `admin.go:364`), so the partial write keeps `tenant_id`, `auth_epoch` and the provider fields.
 
 ## Coverage statement
 

@@ -30,7 +30,9 @@ key from `app.encryption_key`. The admin UI calls the same routes from client co
   `admin` profile label does not pass it.
 - **Role assignment**: the target is filtered by the caller's `tenant_id`, `admin` may only be
   assigned by a platform admin, a last-institution-admin guard protects the tenant, and the change
-  is audited. The JWT `app_metadata` write is the one place that mutated the whole claim object.
+  is audited. The `app_metadata: { user_role }` write is safe: GoTrue's admin update merges
+  top-level keys into the existing metadata (`internal/models/user.go UpdateAppMetaData`; checked at
+  v2.50.0 and master), so `tenant_id`, `auth_epoch` and the provider fields survive.
 - **Invites**: resident/supervisor only (director+ is promoted after MFA enrolment), tenant from the
   profile, the row is rolled back if the mail fails, and the invite is audited with the new user id.
 - **Secrets**: SSO client secret, webhook secret, gateway secret and AI key are encrypted at rest;
@@ -52,8 +54,8 @@ key from `app.encryption_key`. The admin UI calls the same routes from client co
 2. **Tenant admin → secret RPC → encrypted column → role-gated view.** The tenant comes from
    `get_tenant_id()`, never the body.
 3. **Platform operator → platform route → RPC/registry.** Authority is the registry row plus AAL2.
-4. **Member role change → profiles trigger → app_metadata mirror → next token.** The one path where a
-   partial write could erase claims.
+4. **Member role change → profiles trigger → app_metadata mirror → next token.** The partial admin
+   write merges into the mirror rather than replacing it (GoTrue source checked), so the claims hold.
 
 ## Prior coverage
 
