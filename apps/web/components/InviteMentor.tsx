@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useToast } from '@/components/Toast';
 
 interface InviteMentorProps {
@@ -17,6 +18,7 @@ export default function InviteMentor({ tenantSlug }: InviteMentorProps) {
   const [errors, setErrors] = useState<string[]>([]);
   const [successCount, setSuccessCount] = useState(0);
   const { show: showToast } = useToast();
+  const router = useRouter();
 
   const handleSingleInvite = async () => {
     setErrors([]);
@@ -42,6 +44,7 @@ export default function InviteMentor({ tenantSlug }: InviteMentorProps) {
       }
       setInviteLink('');
       showToast(payload.message ?? 'Invitation sent', 'success');
+      router.refresh();
     } catch (err) {
       setErrors([err instanceof Error ? err.message : 'Failed to create invite']);
     } finally {
@@ -86,6 +89,7 @@ export default function InviteMentor({ tenantSlug }: InviteMentorProps) {
 
     if (success > 0) {
       showToast(`Successfully invited ${success} users`, 'success');
+      router.refresh();
     }
     if (failed > 0) {
       setErrors([`${failed} emails failed to send`]);
@@ -142,9 +146,7 @@ export default function InviteMentor({ tenantSlug }: InviteMentorProps) {
 
       {inviteLink && (
         <div className="ap-notice ap-notice--success">
-          <p className="ap-notice__title">
-            {mode === 'single' ? 'Invite created' : 'Registration link generated'}
-          </p>
+          <p className="ap-notice__title">Signup link</p>
           <div className="ap-copy-row">
             <input
               aria-label="Invite link"
@@ -162,7 +164,7 @@ export default function InviteMentor({ tenantSlug }: InviteMentorProps) {
             onClick={() => { setInviteLink(''); setEmail(''); setBulkEmails(''); }}
             className="ap-link-btn"
           >
-            Create another
+            Done
           </button>
         </div>
       )}

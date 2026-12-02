@@ -227,7 +227,7 @@ export default function UserTable({ tenantSlug }: UserTableProps) {
         </div>
       ) : (
         <div className="ap-table-wrap">
-          <table className="ap-table">
+          <table className="ap-table ap-table--directory">
             <thead>
               <tr>
                 <th scope="col" className="ap-col-check">

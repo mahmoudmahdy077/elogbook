@@ -62,7 +62,7 @@ export default async function PlatformHomePage() {
           <p>Newest first. Status decides whether the tenant can operate in the product.</p>
         </div>
         <div className="ap-table-wrap">
-          <table className="ap-table">
+          <table className="ap-table ap-table--tenants">
             <caption className="ap-visually-hidden">Tenants on this installation</caption>
             <thead>
               <tr>

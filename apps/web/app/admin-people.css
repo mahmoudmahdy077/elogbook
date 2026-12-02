@@ -1,12 +1,13 @@
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · redesign: full
- * screen: people directory with an inline filter row and a role roster; invites; platform tenants
+ * screen: one people directory with an inline filter row and an edit sheet; invites; platform tenants
  * scope: app · paper: surface tokens (#ffffff light / #1c1c1e dark) · accent: primary #0066d6
  * faces: Inter, heading and body · signature: each person read as words, role and status set in type, one edit sheet
  * states: default, hover, focus-visible, active, disabled, loading, empty, error, success
  * axes: tokenised/light-dark/restrained · posture: quiet · contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4 · weakest: S, any admin directory could take this frame; the role/status wording, the pending-invite line and the two-path roster carry the people-specific read */
+/* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4 · weakest: S, any admin directory could take this frame; the role/status wording, the pending-invite line and the one edit sheet carry the people-specific read */
 /* Hallmark · waive 75 · the only text under 12px measured on these screens is the tenant sidebar's 0.65rem group heads (Sidebar.tsx 116) · the sidebar is the shell this loop does not restyle, and it belongs to the design-system loop */
 /* Hallmark · finish-review: see EVIDENCE/SKILLS25-L10-admin-users-roles.md */
+/* Hallmark · dropped the second roster (the inline role select, the institution column and its direct-browser profiles write) · one list now; the directory edit sheet changes the role and its action endpoint deactivates, so no job is lost */
 /* Hallmark · dropped "navigator.clipboard.writeText(regLink)" · the clipboard write moved into RegistrationLink.tsx, same link and same copy, so the invites page can stay a server component */
 /* Hallmark · reworded "onClose={() => setEditingUser(null)}" to "onClose={closeEditor}" · a memoised callback keeps the dialog's key listener stable while it is open */
 
@@ -51,7 +52,7 @@
   gap: var(--ap-space-xl);
   width: 100%;
   max-width: 1080px;
-  margin-inline: auto;
+  margin-inline: 0;
   color: var(--ap-ink);
 }
 
@@ -81,6 +82,11 @@
   overflow-wrap: break-word;
   min-width: 0;
   text-wrap: balance;
+}
+
+.ap-head h2 {
+  font-size: 1.25rem;
+  letter-spacing: -0.018em;
 }
 
 .ap-head p {
@@ -146,11 +152,11 @@
   color: var(--ap-ink);
 }
 
-.ap-btn--danger:hover {
+.ap-btn--danger {
   color: var(--ap-danger);
 }
 
-.ap-btn--warn:hover {
+.ap-btn--warn {
   color: var(--color-fg-warning);
 }
 
@@ -797,53 +803,6 @@
   background: var(--ap-rule-strong);
 }
 
-/* Role roster */
-.ap-roster {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ap-space-sm);
-}
-
-.ap-roster-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--ap-space-lg);
-  padding-top: var(--ap-space-lg);
-  border-top: 1px solid var(--ap-rule);
-  flex-wrap: wrap;
-}
-
-.ap-roster-head h3 {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: 1.0625rem;
-  line-height: 1.25;
-  letter-spacing: -0.014em;
-  font-weight: 600;
-  color: var(--ap-ink);
-}
-
-.ap-roster-head p {
-  margin: var(--ap-space-xs) 0 0;
-  max-width: 62ch;
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  color: var(--ap-muted);
-}
-
-.ap-roster-count {
-  font-size: 0.8125rem;
-  color: var(--ap-quiet);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.ap-table--roster td {
-  padding-top: var(--ap-space-xs);
-  padding-bottom: var(--ap-space-xs);
-}
-
 /* Utilities */
 .ap-visually-hidden {
   position: absolute;
@@ -880,58 +839,126 @@
   }
 
   .ap-table,
-  .ap-table tbody,
-  .ap-table tr,
-  .ap-table td {
+  .ap-table tbody {
     display: block;
     width: 100%;
   }
 
   .ap-table tr {
-    padding: var(--ap-space-md);
-    margin-bottom: var(--ap-space-sm);
-    border: 1px solid var(--ap-rule);
-    border-radius: var(--ap-radius-md);
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--ap-space-md);
+    row-gap: var(--ap-space-2xs);
+    width: 100%;
+    padding: var(--ap-space-md) 0;
+    border-bottom: 1px solid var(--ap-rule);
   }
 
   .ap-table tbody tr:last-child {
-    margin-bottom: 0;
+    border-bottom: 0;
   }
 
   .ap-table td,
   .ap-table tbody tr:hover td {
-    display: grid;
-    grid-template-columns: 76px minmax(0, 1fr);
-    align-items: baseline;
-    gap: var(--ap-space-sm);
-    padding: var(--ap-space-2xs) 0;
-    border-bottom: 0;
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
     background: none;
     text-align: left;
     white-space: normal;
   }
 
   .ap-table td::before {
+    content: none;
+  }
+
+  .ap-table td.ap-col-check {
+    position: absolute;
+    top: var(--ap-space-md);
+    right: 0;
+    width: auto;
+  }
+
+  .ap-table td[colspan] {
+    grid-column: 1 / -1;
+  }
+
+  .ap-table td[data-label='Name'] {
+    grid-column: 1 / -1;
+    padding-right: var(--ap-space-xl);
+  }
+
+  .ap-table--directory td[data-label='Role'] {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .ap-table--directory td[data-label='Status'] {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .ap-table--directory td[data-label='Specialty'] {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .ap-table--directory td[data-label='Joined'] {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  .ap-table--tenants td[data-label='Slug'] {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .ap-table--tenants td[data-label='Type'] {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .ap-table--tenants td[data-label='Status'] {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .ap-table--tenants td[data-label='Created'] {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  .ap-table td[data-label='Specialty']::before,
+  .ap-table td[data-label='Joined']::before,
+  .ap-table td[data-label='Institution']::before,
+  .ap-table td[data-label='Type']::before,
+  .ap-table td[data-label='Created']::before,
+  .ap-table td[data-label='Slug']::before {
     content: attr(data-label);
-    flex: none;
+    display: block;
     font-size: 0.75rem;
     color: var(--ap-quiet);
   }
 
-  .ap-table td:not([data-label])::before {
-    content: none;
+  .ap-table td[data-label='Role'],
+  .ap-table td[data-label='Status'] {
+    padding-top: var(--ap-space-2xs);
   }
 
   .ap-table .ap-col-actions {
-    display: block;
+    display: flex;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    gap: var(--ap-space-2xs);
     padding-top: var(--ap-space-sm);
-    margin-top: var(--ap-space-xs);
+    margin-top: var(--ap-space-2xs);
     border-top: 1px solid var(--ap-rule);
   }
 
   .ap-table .ap-col-actions::before {
-    display: block;
-    margin-bottom: var(--ap-space-xs);
+    content: none;
   }
 
   .ap-row-actions {

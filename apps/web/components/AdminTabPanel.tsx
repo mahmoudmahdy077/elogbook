@@ -3,7 +3,6 @@
 import { useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
 import TemplateEditor from '@/components/TemplateEditor';
-import UserManager from '@/components/UserManager';
 import UserTable from '@/components/UserTable';
 import PaymentGatewayPanel from '@/components/PaymentGatewayPanel';
 import CompetencyManager from '@/components/CompetencyManager';
@@ -200,14 +199,6 @@ export default function AdminTabPanel({
           </div>
 
           <UserTable tenantSlug={tenantSlug} />
-
-          <section className="ap-section">
-            <UserManager
-              tenantId={tenantId}
-              users={users as never[]}
-              currentUserRole={profileRole}
-            />
-          </section>
         </div>
       )}
 
