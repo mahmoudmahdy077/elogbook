@@ -42,9 +42,11 @@ export default async function PlatformHomePage() {
     error = 'Could not load tenants.';
   }
 
+  const suspended = tenants.filter((t) => t.status && t.status !== 'active').length;
+
   return (
-    <div className="ap-screen ap-screen--wide">
-      <div className="ap-head">
+    <div className="pf-page">
+      <div className="pf-head">
         <div>
           <h1>Tenants</h1>
           <p>
@@ -52,18 +54,22 @@ export default async function PlatformHomePage() {
             Opening a tenant here manages its metadata only; clinical records stay behind its own access rules.
           </p>
         </div>
+        <div className="pf-head__meta" aria-label="Tenant counts">
+          <span>{tenants.length} tenant{tenants.length === 1 ? '' : 's'}</span>
+          <span>{suspended} suspended</span>
+        </div>
       </div>
 
-      {error && <p className="ap-notice ap-notice--error" role="alert">{error}</p>}
+      {error && <p className="pf-notice pf-notice--error" role="alert">{error}</p>}
 
-      <section className="ap-panel" aria-labelledby="ap-tenants-title">
-        <div className="ap-panel-head">
-          <h2 id="ap-tenants-title">All tenants</h2>
+      <section className="pf-sheet" aria-labelledby="pf-tenants-title">
+        <div className="pf-panel-head">
+          <h2 id="pf-tenants-title">All tenants</h2>
           <p>Newest first. Status decides whether the tenant can operate in the product.</p>
         </div>
-        <div className="ap-table-wrap">
-          <table className="ap-table ap-table--tenants">
-            <caption className="ap-visually-hidden">Tenants on this installation</caption>
+        <div className="pf-table-wrap">
+          <table className="pf-table pf-table--tenants">
+            <caption className="sr-only">Tenants on this installation</caption>
             <thead>
               <tr>
                 <th scope="col">Name</th>
@@ -77,16 +83,16 @@ export default async function PlatformHomePage() {
               {tenants.map((t) => (
                 <tr key={t.id}>
                   <td data-label="Name">
-                    <span className="ap-name">{t.name}</span>
+                    <span className="pf-name">{t.name}</span>
                   </td>
-                  <td data-label="Slug" className="ap-cell-muted ap-cell-code">{t.slug}</td>
-                  <td data-label="Type" className="ap-cell-muted">{t.tenant_type}</td>
+                  <td data-label="Slug" className="pf-cell-muted pf-cell-code">{t.slug}</td>
+                  <td data-label="Type" className="pf-cell-muted">{t.tenant_type}</td>
                   <td data-label="Status">
-                    <span className={`ap-chip ap-chip--${t.status && t.status !== 'active' ? 'suspended' : 'active'}`}>
+                    <span className={`pf-chip pf-chip--${t.status && t.status !== 'active' ? 'suspended' : 'active'}`}>
                       {t.status ?? 'active'}
                     </span>
                   </td>
-                  <td data-label="Created" className="ap-cell-muted ap-cell-date">
+                  <td data-label="Created" className="pf-cell-muted pf-cell-date">
                     {new Date(t.created_at).toLocaleDateString()}
                   </td>
                 </tr>
@@ -94,9 +100,9 @@ export default async function PlatformHomePage() {
               {tenants.length === 0 && !error && (
                 <tr>
                   <td colSpan={5}>
-                    <div className="ap-empty">
-                      <p className="ap-empty__title">No tenants yet</p>
-                      <p className="ap-empty__body">Create the first tenant below.</p>
+                    <div className="pf-empty">
+                      <p className="pf-empty__title">No tenants yet</p>
+                      <p className="pf-empty__body">Create the first tenant below.</p>
                     </div>
                   </td>
                 </tr>
@@ -108,9 +114,7 @@ export default async function PlatformHomePage() {
 
       <TenantCreateForm />
 
-      <section className="ap-section">
-        <PlatformMobilePanel initialConfig={mobileConfig} />
-      </section>
+      <PlatformMobilePanel initialConfig={mobileConfig} />
     </div>
   );
 }

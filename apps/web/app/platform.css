@@ -1,0 +1,724 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · redesign: full
+ * screens: the platform operator console — tenant directory, create slip, mobile policy, page editor · scope: app
+ * paper: surface tokens (var(--color-surface-solid) light / dark) · accent: primary · faces: Inter, heading and body
+ * nav: kept, one two-part masthead · signature: the ruled tenant register and the publication ledger
+ * states: default, hover, focus-visible, active, disabled, loading, empty, error, success
+ * axes: tokenised/light-dark/restrained · posture: quiet · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4 · weakest: S, any operator console could take this frame; the publication ledger and the two-part masthead carry the platform-specific read */
+/* Hallmark · waive 75 · measured: the smallest text this stylesheet sets is 0.75rem · the shell sidebar of the tenant app is not this surface */
+/* Hallmark · finish-review: see EVIDENCE/SKILLS25-L18-platform-admin.md */
+/* Hallmark · reworded "Mobile app (all tenants)" to "Mobile policy, all tenants" and "Edit: status (en)" to a head with the slug and locale · 19 names the colon and the parentheses */
+/* Hallmark · reworded "operator console" from mono caps to a sentence · 64 names mono as decoration when the material is not code */
+
+:root {
+  --pf-space-2xs: 2px;
+  --pf-space-xs: 4px;
+  --pf-space-sm: 8px;
+  --pf-space-md: 12px;
+  --pf-space-lg: 16px;
+  --pf-space-xl: 24px;
+  --pf-space-2xl: 32px;
+  --pf-radius-sm: 6px;
+  --pf-radius-md: 8px;
+  --pf-radius-lg: 12px;
+  --pf-dur: 120ms;
+  --pf-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --pf-ink: var(--color-text-primary);
+  --pf-muted: var(--color-text-secondary);
+  --pf-quiet: var(--color-text-muted);
+  --pf-rule: var(--color-border);
+  --pf-rule-strong: var(--color-border-active);
+  --pf-surface: var(--color-surface-solid);
+  --pf-raised: var(--color-default-50);
+  --pf-accent: var(--color-primary);
+  --pf-accent-hover: var(--color-primary-hover);
+  --pf-accent-ink: var(--color-fg-primary);
+  --pf-success: var(--color-fg-success);
+  --pf-warning: var(--color-fg-warning);
+  --pf-danger: var(--color-fg-danger);
+  --pf-field-line: color-mix(in srgb, var(--pf-ink) 45%, var(--pf-surface));
+}
+
+.pf-shell {
+  min-height: 100dvh;
+  background: var(--color-backdrop);
+  color: var(--pf-ink);
+}
+
+/* The masthead is the only installation-level chrome: a mark, the area name, one context line. */
+.pf-mast {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-bottom: 1px solid var(--pf-rule);
+  background: var(--pf-surface);
+}
+
+.pf-mast__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pf-space-lg);
+  max-width: 1200px;
+  min-height: 64px;
+  margin: 0 auto;
+  padding: 0 var(--pf-space-2xl);
+}
+
+.pf-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--pf-space-md);
+  min-width: 0;
+}
+
+.pf-brand__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--pf-radius-md);
+  background: var(--pf-accent);
+  color: var(--color-text-on-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.pf-brand__name {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.pf-brand__context {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--pf-quiet);
+}
+
+.pf-main {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--pf-space-2xl) var(--pf-space-xl) 72px;
+}
+
+.pf-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pf-space-xl);
+  min-width: 0;
+}
+
+.pf-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--pf-space-lg);
+  padding-bottom: var(--pf-space-lg);
+  border-bottom: 1px solid var(--pf-rule);
+  flex-wrap: wrap;
+}
+
+.pf-head h1 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  line-height: 1.15;
+  letter-spacing: -0.024em;
+  font-weight: 600;
+  color: var(--pf-ink);
+  overflow-wrap: break-word;
+  min-width: 0;
+  text-wrap: balance;
+}
+
+.pf-head p {
+  margin: var(--pf-space-xs) 0 0;
+  max-width: 70ch;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--pf-muted);
+}
+
+.pf-head__meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pf-space-2xs);
+  text-align: right;
+  font-size: 0.8125rem;
+  color: var(--pf-muted);
+  white-space: nowrap;
+}
+
+.pf-sheet {
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-rule);
+  border-radius: var(--pf-radius-lg);
+  padding: var(--pf-space-xl);
+  min-width: 0;
+}
+
+.pf-panel-head {
+  margin-bottom: var(--pf-space-lg);
+}
+
+.pf-panel-head h2,
+.pf-group__title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.0625rem;
+  line-height: 1.25;
+  letter-spacing: -0.014em;
+  font-weight: 600;
+  color: var(--pf-ink);
+}
+
+.pf-panel-head p,
+.pf-group__note {
+  margin: var(--pf-space-xs) 0 0;
+  max-width: 70ch;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--pf-muted);
+}
+
+/* The directory is a register: hairlines, no card per row, the slug in the code face. */
+.pf-table-wrap {
+  overflow-x: auto;
+}
+
+.pf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.pf-table thead th {
+  padding: 0 var(--pf-space-md) var(--pf-space-sm) 0;
+  border-bottom: 1px solid var(--pf-rule-strong);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--pf-muted);
+  white-space: nowrap;
+}
+
+.pf-table tbody td {
+  padding: var(--pf-space-md) var(--pf-space-md) var(--pf-space-md) 0;
+  border-bottom: 1px solid var(--pf-rule);
+  vertical-align: middle;
+}
+
+.pf-table tbody tr:hover {
+  background: var(--pf-raised);
+}
+
+.pf-name {
+  font-weight: 600;
+  color: var(--pf-ink);
+}
+
+.pf-cell-muted {
+  color: var(--pf-muted);
+}
+
+.pf-cell-code {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.pf-cell-date {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 var(--pf-space-sm);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  text-transform: lowercase;
+}
+
+.pf-chip--active {
+  border-color: color-mix(in srgb, var(--pf-success) 40%, var(--pf-surface));
+  background: color-mix(in srgb, var(--pf-success) 12%, var(--pf-surface));
+  color: var(--pf-success);
+}
+
+.pf-chip--suspended {
+  border-color: color-mix(in srgb, var(--pf-danger) 40%, var(--pf-surface));
+  background: color-mix(in srgb, var(--pf-danger) 10%, var(--pf-surface));
+  color: var(--pf-danger);
+}
+
+.pf-empty {
+  padding: var(--pf-space-2xl) var(--pf-space-lg);
+  text-align: center;
+}
+
+.pf-empty__title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.pf-empty__body {
+  margin: var(--pf-space-xs) 0 0;
+  font-size: 0.8125rem;
+  color: var(--pf-muted);
+}
+
+/* Forms: label above control, a 4-column slip on wide screens. */
+.pf-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1fr) auto;
+  gap: var(--pf-space-md);
+  align-items: end;
+}
+
+.pf-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pf-space-xs);
+  min-width: 0;
+}
+
+.pf-field > label {
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--pf-muted);
+}
+
+.pf-input,
+.pf-select,
+.pf-textarea {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 var(--pf-space-md);
+  border: 1px solid var(--pf-field-line);
+  border-radius: var(--pf-radius-md);
+  background: var(--pf-surface);
+  color: var(--pf-ink);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+}
+
+.pf-textarea {
+  min-height: 72px;
+  padding: var(--pf-space-sm) var(--pf-space-md);
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.pf-input--mono,
+.pf-textarea--mono {
+  font-family: var(--font-mono);
+}
+
+.pf-input:focus-visible,
+.pf-select:focus-visible,
+.pf-textarea:focus-visible {
+  outline: 2px solid var(--pf-accent-ink);
+  outline-offset: 1px;
+  border-color: var(--pf-accent-ink);
+}
+
+.pf-input:disabled,
+.pf-select:disabled,
+.pf-textarea:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pf-form-actions {
+  display: flex;
+  align-items: center;
+}
+
+.pf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pf-space-sm);
+  min-height: 38px;
+  padding: 0 var(--pf-space-lg);
+  border: 1px solid transparent;
+  border-radius: var(--pf-radius-md);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--pf-dur) var(--pf-ease),
+    border-color var(--pf-dur) var(--pf-ease),
+    color var(--pf-dur) var(--pf-ease),
+    opacity var(--pf-dur) var(--pf-ease);
+}
+
+.pf-btn--primary {
+  background: var(--pf-accent);
+  border-color: var(--pf-accent);
+  color: var(--color-text-on-primary);
+}
+
+.pf-btn--primary:hover {
+  background: var(--pf-accent-hover);
+  border-color: var(--pf-accent-hover);
+}
+
+.pf-btn--secondary {
+  background: var(--pf-surface);
+  border-color: var(--pf-rule-strong);
+  color: var(--pf-ink);
+}
+
+.pf-btn--secondary:hover {
+  background: var(--pf-raised);
+}
+
+.pf-btn:active {
+  transform: translateY(1px);
+}
+
+.pf-btn:focus-visible {
+  outline: 2px solid var(--pf-accent-ink);
+  outline-offset: 2px;
+}
+
+.pf-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pf-notice {
+  margin: var(--pf-space-lg) 0 0;
+  padding: var(--pf-space-sm) var(--pf-space-md);
+  border: 1px solid var(--pf-rule);
+  border-radius: var(--pf-radius-md);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.pf-notice--error {
+  border-color: color-mix(in srgb, var(--pf-danger) 35%, var(--pf-surface));
+  background: color-mix(in srgb, var(--pf-danger) 8%, var(--pf-surface));
+  color: var(--pf-danger);
+}
+
+.pf-notice--success {
+  border-color: color-mix(in srgb, var(--pf-success) 35%, var(--pf-surface));
+  background: color-mix(in srgb, var(--pf-success) 8%, var(--pf-surface));
+  color: var(--pf-success);
+}
+
+.pf-inline-link {
+  color: var(--pf-accent-ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.pf-inline-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.pf-inline-link:focus-visible {
+  outline: 2px solid var(--pf-accent-ink);
+  outline-offset: 2px;
+  border-radius: var(--pf-space-xs);
+}
+
+.pf-code {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+/* Policy sheet: three groups, each a decision, then one save bar. */
+.pf-group {
+  padding: var(--pf-space-lg) 0;
+  border-top: 1px solid var(--pf-rule);
+}
+
+.pf-group:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.pf-group:last-of-type {
+  padding-bottom: 0;
+}
+
+.pf-switch-row {
+  display: flex;
+  align-items: center;
+  gap: var(--pf-space-md);
+  min-height: 44px;
+  font-size: 0.875rem;
+  color: var(--pf-ink);
+  cursor: pointer;
+}
+
+.pf-check {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: var(--pf-space-xs);
+  border: 1px solid var(--pf-rule-strong);
+  accent-color: var(--pf-accent);
+}
+
+.pf-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pf-space-md);
+}
+
+.pf-savebar {
+  display: flex;
+  align-items: center;
+  gap: var(--pf-space-md);
+  flex-wrap: wrap;
+  margin-top: var(--pf-space-xl);
+  padding-top: var(--pf-space-lg);
+  border-top: 1px solid var(--pf-rule);
+}
+
+.pf-savebar .pf-note {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.pf-note {
+  font-size: 0.8125rem;
+  color: var(--pf-muted);
+}
+
+.pf-note--error {
+  color: var(--pf-danger);
+}
+
+.pf-note--success {
+  color: var(--pf-success);
+}
+
+/* Page editor: composer and publication ledger, side by side until 900px. */
+.pf-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: var(--pf-space-xl);
+  align-items: start;
+}
+
+.pf-editor__composer .pf-textarea {
+  height: 320px;
+  min-height: 220px;
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+
+.pf-editor__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--pf-space-md);
+  margin-top: var(--pf-space-md);
+  flex-wrap: wrap;
+}
+
+.pf-revisions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pf-revision {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pf-space-md);
+  padding: var(--pf-space-md) 0;
+  border-bottom: 1px solid var(--pf-rule);
+}
+
+.pf-revision:last-child {
+  border-bottom: 0;
+}
+
+.pf-revision__id {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--pf-ink);
+}
+
+.pf-revision__meta {
+  margin: var(--pf-space-2xs) 0 0;
+  font-size: 0.75rem;
+  color: var(--pf-quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-live {
+  color: var(--pf-success);
+  font-weight: 500;
+}
+
+.pf-published-note {
+  margin: var(--pf-space-xs) 0 0;
+  font-size: 0.8125rem;
+  color: var(--pf-muted);
+}
+
+/* Denied state: the same sheet language, no existence oracle. */
+.pf-denied {
+  display: flex;
+  min-height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  padding: var(--pf-space-lg);
+  background: var(--color-backdrop);
+}
+
+.pf-denied__card {
+  width: 100%;
+  max-width: 420px;
+  padding: var(--pf-space-2xl);
+  border: 1px solid var(--pf-rule);
+  border-radius: var(--pf-radius-lg);
+  background: var(--pf-surface);
+  text-align: center;
+}
+
+.pf-denied__card h1 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.pf-denied__card p {
+  margin: var(--pf-space-sm) 0 var(--pf-space-lg);
+  font-size: 0.875rem;
+  color: var(--pf-muted);
+}
+
+@media (max-width: 900px) {
+  .pf-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 800px) {
+  .pf-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pf-form-actions {
+    grid-column: 1 / -1;
+  }
+
+  .pf-form-actions .pf-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .pf-mast__inner {
+    padding: 0 var(--pf-space-lg);
+    min-height: 56px;
+  }
+
+  .pf-brand__context {
+    display: none;
+  }
+
+  .pf-main {
+    padding: var(--pf-space-xl) var(--pf-space-lg) 56px;
+  }
+
+  .pf-head {
+    align-items: flex-start;
+  }
+
+  .pf-head__meta {
+    text-align: left;
+  }
+
+  .pf-sheet {
+    padding: var(--pf-space-lg);
+  }
+
+  .pf-form-grid,
+  .pf-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The register at phone width becomes labelled records. */
+  .pf-table thead {
+    display: none;
+  }
+
+  .pf-table,
+  .pf-table tbody,
+  .pf-table tr,
+  .pf-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .pf-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--pf-space-sm) var(--pf-space-md);
+    padding: var(--pf-space-md) 0;
+    border-bottom: 1px solid var(--pf-rule);
+  }
+
+  .pf-table tbody td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .pf-table tbody td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: var(--pf-space-2xs);
+    font-size: 0.75rem;
+    color: var(--pf-quiet);
+  }
+
+  .pf-table tbody td[data-label='Name'] {
+    grid-column: 1 / -1;
+  }
+
+  .pf-savebar .pf-btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-btn {
+    transition: none;
+  }
+
+  .pf-btn:active {
+    transform: none;
+  }
+}

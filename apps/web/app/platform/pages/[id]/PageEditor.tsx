@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import ErrorDisplay from '@/components/ErrorDisplay';
 
 interface Revision {
   id: string;
@@ -83,61 +82,65 @@ export default function PageEditor({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <div>
-        <h2 className="text-lg font-semibold text-text-primary mb-2">Draft composer</h2>
-        <p className="text-xs text-text-muted mb-2">
-          Structured JSON only. Unknown block types, script URLs, and HTML in text fields are rejected on save.
-        </p>
+    <div className="pf-editor">
+      <section className="pf-sheet pf-editor__composer" aria-labelledby="pf-composer-title">
+        <div className="pf-panel-head">
+          <h2 id="pf-composer-title">Draft composer</h2>
+          <p>
+            Structured JSON only. Unknown block types, script URLs, and HTML in text fields are rejected on save.
+          </p>
+        </div>
+        <label htmlFor="pf-draft" className="sr-only">Draft content as JSON</label>
         <textarea
+          id="pf-draft"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           rows={18}
           spellCheck={false}
-          className="w-full font-mono text-xs rounded-lg border border-border bg-surface-solid p-4 text-text-primary"
-          aria-label="Draft content as JSON"
+          className="pf-textarea pf-textarea--mono"
         />
-        <div className="mt-3 flex gap-2">
-          <button
-            onClick={saveDraft}
-            disabled={loading}
-            className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium disabled:opacity-50"
-          >
+        <div className="pf-editor__actions">
+          <button type="button" onClick={saveDraft} disabled={loading} className="pf-btn pf-btn--primary">
             {loading ? 'Saving…' : 'Save draft'}
           </button>
+          {success && (
+            <p className="pf-note pf-note--success" role="status">{success}</p>
+          )}
         </div>
         {error && (
-          <div className="mt-3">
-            <ErrorDisplay message={error} />
-          </div>
+          <p className="pf-notice pf-notice--error" role="alert">{error}</p>
         )}
-        {success && <p className="mt-3 text-sm text-fg-success">{success}</p>}
-      </div>
-      <div>
-        <h2 className="text-lg font-semibold text-text-primary mb-2">Revisions</h2>
-        <ul className="space-y-2">
+      </section>
+
+      <section className="pf-sheet" aria-labelledby="pf-revisions-title">
+        <div className="pf-panel-head">
+          <h2 id="pf-revisions-title">Revisions</h2>
+          <p>Publishing a revision makes it live; every earlier revision stays in the list.</p>
+        </div>
+        <ul className="pf-revisions">
           {revisions.map((r) => (
-            <li key={r.id} className="flex items-center justify-between rounded-lg border border-border bg-surface p-3">
+            <li key={r.id} className="pf-revision">
               <div>
-                <p className="font-mono text-xs text-text-primary">
-                  {r.id.slice(0, 8)} {r.id === publishedId && <span className="text-fg-success">(published)</span>}
+                <p className="pf-revision__id">
+                  {r.id.slice(0, 8)}
                 </p>
-                <p className="text-xs text-text-muted">
-                  {r.status} · {new Date(r.created_at).toLocaleString()}
+                <p className="pf-revision__meta">
+                  {r.status}, {new Date(r.created_at).toLocaleString()}
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => void publish(r.id)}
                 disabled={loading || r.id === publishedId}
-                className="px-3 py-1.5 rounded-lg border border-border text-sm disabled:opacity-50"
+                className="pf-btn pf-btn--secondary"
               >
                 {r.id === publishedId ? 'Live' : 'Publish'}
               </button>
             </li>
           ))}
-          {revisions.length === 0 && <p className="text-sm text-text-muted">No revisions yet.</p>}
+          {revisions.length === 0 && <p className="pf-note">No revisions yet.</p>}
         </ul>
-      </div>
+      </section>
     </div>
   );
 }
