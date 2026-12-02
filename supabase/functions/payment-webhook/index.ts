@@ -2,6 +2,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno';
 import { corsHeaders } from '../_shared/auth.ts';
+import { decideDelivery } from '../_shared/billing.ts';
 
 const WEBHOOK_ORIGINS = ['https://api.stripe.com'];
 
@@ -167,15 +168,21 @@ export async function handleWebhook(req: Request): Promise<Response> {
 
   const { data: existingEvent } = await supabase
     .from('stripe_events')
-    .select('id')
+    .select('id, processed')
     .eq('stripe_event_id', event.id)
     .maybeSingle();
 
-  if (existingEvent) {
+  if (decideDelivery(existingEvent as { processed: boolean } | null) === 'skip') {
     return new Response(
       JSON.stringify({ received: true, duplicate: true }),
       { headers: { ...headers, 'Content-Type': 'application/json' } }
     );
+  }
+
+  // A row left by a crashed/failed attempt would block the insert below;
+  // clear it so this retry can claim the event.
+  if (existingEvent) {
+    await supabase.from('stripe_events').delete().eq('stripe_event_id', event.id);
   }
 
   const { error: insertError } = await supabase
@@ -362,13 +369,16 @@ export async function handleWebhook(req: Request): Promise<Response> {
         .maybeSingle();
 
       if (sub && invoice.amount_paid && invoice.amount_paid > 0) {
-        await supabase.from('payments').insert({
+        const { error: paymentError } = await supabase.from('payments').insert({
           tenant_id: sub.tenant_id,
           amount: invoice.amount_paid,
           currency: invoice.currency || 'usd',
           gateway_payment_intent_id: invoice.payment_intent,
           status: 'completed',
         });
+        // The unique index on (tenant_id, gateway_payment_intent_id) makes a
+        // reprocessed invoice idempotent; anything else is a real failure.
+        if (paymentError && paymentError.code !== '23505') throw paymentError;
       }
 
       break;
@@ -399,6 +409,12 @@ export async function handleWebhook(req: Request): Promise<Response> {
     .eq('stripe_event_id', event.id);
   } catch (processErr) {
     await markEventFailed(event.id, processErr instanceof Error ? processErr.message : String(processErr));
+    // Release the claim so Stripe's retry of this event id is processed again
+    // instead of being swallowed as a duplicate.
+    await supabase.from('stripe_events').delete().eq('stripe_event_id', event.id).then(
+      () => undefined,
+      () => undefined,
+    );
     throw processErr;
   }
 

@@ -5,6 +5,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSideMenu } from '../lib/side-menu-context';
 import { clinicalTokens, isMobileFeatureEnabled, type MobileFeatureKey } from '@elogbook/shared';
 import { useRemoteConfig } from '../lib/remote-config-context';
+import { useTheme } from '../lib/theme';
+import { paletteFor } from '../lib/ui/screen-theme';
 
 interface ScreenWrapperProps {
   title: string;
@@ -30,13 +32,14 @@ export default function ScreenWrapper({
   const { toggle } = useSideMenu();
   const { config } = useRemoteConfig();
   const moduleDisabled = featureKey ? !isMobileFeatureEnabled(config, featureKey) : false;
+  const p = paletteFor(useTheme().mode);
 
   const header = (
     <View
       className="flex-row items-center justify-between px-5 pb-2"
       style={{
         paddingTop: insets.top + 8,
-        backgroundColor: clinicalTokens.colors.backdrop.dark,
+        backgroundColor: p.bg,
       }}
     >
       <Text
@@ -44,7 +47,7 @@ export default function ScreenWrapper({
         style={{
           fontFamily: clinicalTokens.fonts.heading,
           fontWeight: '700',
-          color: clinicalTokens.colors.text.primary,
+          color: p.ink,
         }}
       >
         {title}
@@ -54,14 +57,14 @@ export default function ScreenWrapper({
         <TouchableOpacity
           onPress={toggle}
           className="w-10 h-10 rounded-full items-center justify-center"
-          style={{ backgroundColor: clinicalTokens.colors.neutral.light }}
+          style={{ backgroundColor: p.sheet, borderWidth: 1, borderColor: p.rule }}
           accessibilityLabel="Open menu"
           accessibilityRole="button"
         >
           <Ionicons
             name="ellipsis-horizontal"
             size={22}
-            color={clinicalTokens.colors.primary.DEFAULT}
+            color={p.accentText}
           />
         </TouchableOpacity>
       </View>
@@ -78,14 +81,14 @@ export default function ScreenWrapper({
         paddingVertical: 40,
       }}
     >
-      <Ionicons name="lock-closed-outline" size={32} color={clinicalTokens.colors.text.muted} />
+      <Ionicons name="lock-closed-outline" size={32} color={p.quiet} />
       <Text
         style={{
           marginTop: 12,
           textAlign: 'center',
           fontFamily: clinicalTokens.fonts.heading,
           fontSize: 17,
-          color: clinicalTokens.colors.text.primary,
+          color: p.ink,
         }}
       >
         Module turned off
@@ -97,7 +100,7 @@ export default function ScreenWrapper({
           fontFamily: clinicalTokens.fonts.body,
           fontSize: 14,
           lineHeight: 20,
-          color: clinicalTokens.colors.text.muted,
+          color: p.muted,
         }}
       >
         Your organisation disabled this module in the app settings. Contact your administrator if
@@ -112,7 +115,7 @@ export default function ScreenWrapper({
     return (
       <View
         className="flex-1"
-        style={{ backgroundColor: clinicalTokens.colors.backdrop.dark }}
+        style={{ backgroundColor: p.bg }}
       >
         {header}
         <View className="flex-1 px-5 pb-4">{content}</View>
@@ -123,7 +126,7 @@ export default function ScreenWrapper({
   return (
     <View
       className="flex-1"
-      style={{ backgroundColor: clinicalTokens.colors.backdrop.dark }}
+      style={{ backgroundColor: p.bg }}
     >
       {header}
       <ScrollView
@@ -134,8 +137,8 @@ export default function ScreenWrapper({
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={clinicalTokens.colors.primary.DEFAULT}
-              colors={[clinicalTokens.colors.primary.DEFAULT]}
+              tintColor={p.accentText}
+              colors={[p.accentText]}
             />
           ) : undefined
         }
