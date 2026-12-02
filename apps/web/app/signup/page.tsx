@@ -22,11 +22,5 @@ export default async function SignupPage({ searchParams }: PageProps) {
     // Not authenticated — show signup
   }
 
-  return (
-    <div id="main-content" className="min-h-screen bg-backdrop flex items-center justify-center p-4 sm:p-6 md:p-8">
-      <div className="w-full max-w-sm sm:max-w-md">
-        <SignupForm planSlug={plan ?? null} />
-      </div>
-    </div>
-  );
+  return <SignupForm planSlug={plan ?? null} />;
 }

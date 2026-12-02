@@ -20,7 +20,7 @@ ON CONFLICT (id) DO NOTHING;
 -- Insert one old case (10 years ago) and one fresh case.
 INSERT INTO public.case_entries (id, tenant_id, resident_id, template_id, status, created_at, updated_at)
 VALUES
-  ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000051', '00000000-0000-0000-0000-000000000098', '00000000-0000-0000-0000-000000000098', 'approved', now() - interval '10 years', now()),
+  ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000051', '00000000-0000-0000-0000-000000000098', '00000000-0000-0000-0000-000000000098', 'draft', now() - interval '10 years', now()),
   ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-000000000051', '00000000-0000-0000-0000-000000000098', '00000000-0000-0000-0000-000000000098', 'draft', now(), now());
 
 -- Run the purge as the test (postgres-equivalent) session. The function is
