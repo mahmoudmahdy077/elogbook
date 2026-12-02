@@ -1,6 +1,9 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { normalizeSupabaseKey, normalizeSupabaseUrl } from '@elogbook/env/supabase-url';
+import { getAuthCookieOptions } from './cookie-options';
+import { jwtAuthEpoch, profileAuthEpoch } from './auth-epoch';
+import { isLoginPath, isPublicPath } from './public-routes';
 
 /**
  * P1.5: Defense-in-depth CSRF check for state-changing requests
@@ -13,6 +16,20 @@ import { normalizeSupabaseKey, normalizeSupabaseUrl } from '@elogbook/env/supaba
 function csrfGuard(request: NextRequest): NextResponse | null {
   const method = request.method.toUpperCase();
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
+    return null;
+  }
+
+  // The mobile API authenticates with a bearer token, not cookies. CSRF
+  // protects ambient credentials, so it does not apply; a request without a
+  // valid token is rejected by the route itself. Native fetch() typically
+  // sends no Origin header, so requiring one here blocked every mobile POST.
+  let pathname: string;
+  try {
+    pathname = new URL(request.url).pathname;
+  } catch {
+    return null;
+  }
+  if (pathname.startsWith('/api/mobile/')) {
     return null;
   }
 
@@ -91,17 +108,29 @@ function getEnvVars(): SupabaseEnv {
 async function getUserTenantSlug(
   supabase: ReturnType<typeof createServerClient>,
   userId: string,
-): Promise<{ slug: string; role: string } | null> {
+): Promise<{ slug: string; role: string; authEpoch: number } | null> {
   const { data } = await supabase
     .from('profiles')
-    .select('role, tenant_id, tenants!inner(slug)')
+    .select('role, tenant_id, auth_epoch, tenants!inner(slug)')
     .eq('user_id', userId)
     .single();
 
   if (!data) return null;
 
   const tenants = data.tenants as unknown as { slug: string } | null;
-  return { slug: tenants?.slug ?? '', role: data.role };
+  return { slug: tenants?.slug ?? '', role: data.role, authEpoch: profileAuthEpoch(data) };
+}
+
+function clearAuthCookies(
+  response: NextResponse,
+  request: NextRequest,
+): NextResponse {
+  for (const cookie of request.cookies.getAll()) {
+    if (cookie.name.startsWith('sb-') && cookie.name.includes('-auth-token')) {
+      response.cookies.delete(cookie.name);
+    }
+  }
+  return response;
 }
 
 export async function updateSession(request: NextRequest) {
@@ -141,6 +170,7 @@ export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(url, key, {
+    cookieOptions: getAuthCookieOptions(),
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -157,35 +187,11 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Don't run session logic on the home page or static assets —
-  // those are public and don't need a Supabase round-trip.
+  // Don't run session logic on the home page or static assets: the public path
+  // list lives in ./public-routes so it can be tested on its own.
   const pathname = request.nextUrl.pathname;
-  const isHomePage = pathname === '/';
-  const isLoginPage = pathname === '/login' || pathname.startsWith('/login/');
-  const isAuthRoute = pathname.startsWith('/auth');
-  // /onboarding and /mfa are top-level, self-guarding flows that the
-  // authenticated layout redirects INTO — treating them as tenant-scoped
-  // routes would bounce them back and create a redirect loop.
-  const isOnboardingRoute = pathname === '/onboarding' || pathname.startsWith('/onboarding/');
-  const isMfaRoute = pathname === '/mfa' || pathname.startsWith('/mfa/');
-  // Public marketing/support surface: the signup funnel (pricing →
-  // signup), the contact-sales page, and the swagger API docs must render
-  // for anonymous visitors. The public API endpoints (health check, contact
-  // form, SSO probe, auth) must answer JSON instead of redirecting to
-  // /login — a healthcheck that bounces to the login page breaks uptime
-  // monitoring.
-  const isPricingRoute = pathname === '/pricing' || pathname.startsWith('/pricing/');
-  const isSignupRoute = pathname === '/signup' || pathname.startsWith('/signup/');
-  const isContactRoute = pathname === '/contact' || pathname.startsWith('/contact/');
-  const isApiDocsRoute = pathname === '/api-docs' || pathname.startsWith('/api-docs/');
-  // Legal pages must be readable before signup (and by reviewers).
-  const isLegalRoute = pathname === '/privacy' || pathname === '/terms';
-  const isPublicApiRoute =
-    pathname === '/api/health' || pathname === '/api/ready' || pathname === '/api/contact' || pathname === '/api/sso/check' ||
-    pathname.startsWith('/api/auth');
-  const isPublicRoute =
-    isHomePage || isLoginPage || isAuthRoute || isOnboardingRoute || isMfaRoute ||
-    isPricingRoute || isSignupRoute || isContactRoute || isApiDocsRoute || isLegalRoute || isPublicApiRoute;
+  const isLoginPage = isLoginPath(pathname);
+  const isPublicRoute = isPublicPath(pathname);
 
   // Only call getUser() for non-public routes (saves a network
   // round-trip on every static page load).
@@ -200,6 +206,13 @@ export async function updateSession(request: NextRequest) {
         } = await supabase.auth.getUser();
         if (user) {
           const info = await getUserTenantSlug(supabase, user.id);
+          // A stale-epoch session must not bounce between /login and the
+          // dashboard; clear it and let the login page render.
+          const { data: { session: staleSession } } = await supabase.auth.getSession();
+          if (info && info.authEpoch !== jwtAuthEpoch(staleSession?.access_token)) {
+            try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* best effort */ }
+            return supabaseResponse;
+          }
           const slug = info?.slug ?? 'default';
           return NextResponse.redirect(new URL(`/${slug}/dashboard`, request.url));
         }
@@ -241,6 +254,17 @@ export async function updateSession(request: NextRequest) {
       if (!info) {
         return NextResponse.redirect(new URL('/login', request.url));
       }
+      const { data: { session: epochSession } } = await supabase.auth.getSession();
+      if (info.authEpoch !== jwtAuthEpoch(epochSession?.access_token)) {
+        // Role/tenant/status changed after this token was minted. Reject it
+        // here (no extra profile read: reuse the tenant lookup) and clear the
+        // auth cookies on the redirect.
+        try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* best effort */ }
+        return clearAuthCookies(
+          NextResponse.redirect(new URL('/login', request.url)),
+          request,
+        );
+      }
       if (info.slug !== urlTenantSlug) {
         return NextResponse.redirect(
           new URL(`/${info.slug || 'default'}/dashboard`, request.url),
@@ -265,28 +289,59 @@ export async function updateSession(request: NextRequest) {
       pathname.endsWith('/approvals/action'));
 
   if (isAdminRoute || isSensitivePhiRoute) {
-    const { data: { session } } = await supabase.auth.getSession();
-    if ((session as { aal?: string } | null)?.aal && (session as { aal?: string } | null)?.aal !== 'aal2') {
+    // getAuthenticatorAssuranceLevel decodes the JWT aal claim; a stored
+    // session object does not reliably carry `aal`, and the old check skipped
+    // the whole block when it was absent (the factor-less fall-through).
+    let aal = 'aal1';
+    try {
+      const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      aal = aalData?.currentLevel ?? 'aal1';
+    } catch {
+      aal = 'aal1';
+    }
+
+    // Only privileged roles need MFA here. Residents legitimately call
+    // sensitive routes (PDF export, approvals action); the per-route guard
+    // still enforces role. One profile read only while the caller is at AAL1.
+    let role = 'resident';
+    if (aal !== 'aal2') {
+      try {
+        const { data: roleRow } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('user_id', user!.id)
+          .maybeSingle();
+        role = (roleRow as { role?: string } | null)?.role ?? 'resident';
+      } catch {
+        role = 'resident';
+      }
+    }
+
+    if (aal !== 'aal2' && ['director', 'institution_admin', 'admin'].includes(role)) {
+      let hasVerifiedMfa = false;
       try {
         const { data: mfaData } = await supabase.auth.mfa.listFactors();
-        const hasVerifiedMfa =
-          mfaData?.all?.some((f) => f.status === 'verified') ?? false;
-        if (hasVerifiedMfa) {
-          if (pathname.startsWith('/api/')) {
-            // A redirect would hand the client an HTML page; API callers need
-            // a machine-readable refusal.
-            return NextResponse.json(
-              { error: 'MFA verification required', code: 'mfa_required' },
-              { status: 403 },
-            );
-          }
-          const verifyUrl = new URL('/mfa/verify', request.url);
-          verifyUrl.searchParams.set('next', pathname + request.nextUrl.search);
-          return NextResponse.redirect(verifyUrl);
-        }
+        hasVerifiedMfa = mfaData?.all?.some((f) => f.status === 'verified') ?? false;
       } catch {
-        // MFA API not available
+        hasVerifiedMfa = false;
       }
+
+      const code = hasVerifiedMfa ? 'mfa_required' : 'mfa_enrollment_required';
+      if (pathname.startsWith('/api/')) {
+        // A redirect would hand the client an HTML page; API callers need a
+        // machine-readable refusal.
+        return NextResponse.json(
+          {
+            error: hasVerifiedMfa ? 'MFA verification required' : 'MFA enrollment required',
+            code,
+          },
+          { status: 403 },
+        );
+      }
+      const target = hasVerifiedMfa ? '/mfa/verify' : '/mfa/enroll';
+      const mfaUrl = new URL(target, request.url);
+      mfaUrl.searchParams.set('next', pathname + request.nextUrl.search);
+      return NextResponse.redirect(mfaUrl);
     }
   }
 

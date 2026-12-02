@@ -1,0 +1,296 @@
+[
+  {
+    "verdict": "confirmed",
+    "fingerprint": "webhooks/delivery/signature-placeholder",
+    "title": "Tenant webhook deliveries are signed with the constant placeholder 'encrypted', so the signature cannot authenticate the sender",
+    "description": "store_tenant_webhook stores the real HMAC secret in secret_enc and writes the literal 'encrypted' into the plaintext secret column once app.encryption_key is set. The dispatcher read the plaintext column, so every tenant's deliveries were signed with HMAC('encrypted', body). A receiver cannot verify a real delivery, and anyone who knows the scheme can forge one to a tenant's endpoint.",
+    "root_cause": "The delivery worker selected `secret` from tenant_webhooks instead of decrypting secret_enc, and the column intentionally holds a placeholder after the encryption migration.",
+    "intended_behavior": "Each delivery is signed with the tenant's own decrypted secret over the exact body; the plaintext column is never the signing input.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "apps/web/lib/webhooks.ts",
+        "line": 63,
+        "scope": "dispatchWebhookEvent -> tenant_webhooks select",
+        "description": "The worker lists the tenant's active webhooks before each dispatch."
+      },
+      {
+        "kind": "propagation",
+        "file": "apps/web/lib/webhooks.ts",
+        "line": 98,
+        "scope": "supabase.rpc('get_tenant_webhook_secret')",
+        "description": "The fixed path reads the secret through the service-role RPC; before the fix the placeholder column was used."
+      },
+      {
+        "kind": "sink",
+        "file": "apps/web/lib/webhooks.ts",
+        "line": 109,
+        "scope": "computeHmacSha256(decryptedSecret, body)",
+        "description": "The signature is computed with the real secret; the fixed path is the only sink change."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/00074_tenant_webhooks_encrypt.sql",
+        "line": 49,
+        "description": "store_tenant_webhook encrypts the secret into secret_enc and writes 'encrypted' to the plaintext column when the key is set."
+      },
+      {
+        "file": "apps/web/lib/__tests__/webhooks.test.ts",
+        "line": 151,
+        "description": "Red on the base: the new test failed \u2014 get_tenant_webhook_secret was not called; 1 failed / 595 passed. Green after the fix: 11/11 in the file."
+      },
+      {
+        "file": "supabase/tests/p3_07_webhook_secret_scope.sql",
+        "line": 1,
+        "description": "Red on the test head: the function did not exist (`42883`) and anon held SELECT; the fixed head runs the decrypt and the revoke green."
+      },
+      {
+        "file": "supabase/migrations/20261202000900_webhook_secret_scope.sql",
+        "line": 19,
+        "description": "Service-role-only get_tenant_webhook_secret decrypts secret_enc with the database key; the dispatcher signs with its result."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "system_configuration",
+        "description": "app.encryption_key is set, which is the production encryption mode."
+      },
+      {
+        "kind": "authorization_role",
+        "description": "The attacker knows a tenant's webhook URL and the constant signing input (the code is public)."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "A party who can reach a tenant's configured webhook endpoint.",
+      "payloads": [
+        "A JSON body with event_type case.submitted and an entry_id, signed HMAC-SHA256(secret='encrypted', body)"
+      ],
+      "instructions": [
+        "Read the public dispatcher source to learn the placeholder signing input.",
+        "POST the forged body to the tenant's webhook endpoint with X-E-Logbook-Signature sha256=<HMAC('encrypted', body)>.",
+        "A receiver that validates the documented signature accepts it as a genuine E-Logbook event; a receiver that expects the tenant secret rejects every real delivery."
+      ],
+      "observed_result": "The unit test reproduced the worker reading no secret; the base's signing input is the constant. The end-to-end receiver rejection is the expected consequence and was not exercised against a third-party endpoint."
+    },
+    "remediation": {
+      "strategy": "Read the secret through a service-role-only decrypting RPC and sign with that value; never sign with the placeholder column.",
+      "code_changes": [
+        {
+          "file_name": "supabase/migrations/20261202000900_webhook_secret_scope.sql",
+          "fixed_code": "CREATE OR REPLACE FUNCTION public.get_tenant_webhook_secret(p_webhook_id UUID) ... SECURITY DEFINER ... IF auth.role() IS DISTINCT FROM 'service_role' THEN RAISE ...; SELECT COALESCE(CASE WHEN key set AND secret_enc IS NOT NULL THEN extensions.pgp_sym_decrypt(secret_enc, v_key) END, secret) ..."
+        },
+        {
+          "file_name": "apps/web/lib/webhooks.ts",
+          "fixed_code": "const { data: decryptedSecret } = await supabase.rpc('get_tenant_webhook_secret', { p_webhook_id: wh.id });\nconst signature = await computeHmacSha256(decryptedSecret, body);"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "medium",
+        "reason": "The code is public and the signing input is constant; the attacker still needs a tenant's endpoint URL."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "The sender-authentication control is fully defeated for every tenant's integration; forged case events can be injected and genuine ones rejected, but the payload carries case ids/status rather than patient identifiers."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The placeholder write and the placeholder read are both in source; the web and SQL tests reproduce the missing decrypt and the anon grant."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "webhooks/secret-view/anon-grant",
+    "title": "The anon role holds SELECT on the decrypted webhook secret view",
+    "description": "The 20261028 broad restore granted ALL on every table and view to anon. secret_tenant_webhooks is a decrypting view; its WHERE clause currently returns no rows to anon (role resident, tenant NULL), but the grant is unnecessary and one predicate change would expose every webhook secret.",
+    "root_cause": "GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated, service_role included the secret view created earlier.",
+    "intended_behavior": "Only authenticated tenant admins (through the view's gate) and the service role can read decrypted webhook secrets; anon has no grant.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+        "line": 24,
+        "scope": "GRANT ALL ON ALL TABLES IN SCHEMA public TO anon",
+        "description": "The broad grant reached the secret view."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/20260812100000_fix_secret_views.sql",
+        "line": 29,
+        "scope": "secret_tenant_webhooks",
+        "description": "The view decrypts secret_enc; its role predicate is the only row gate."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/tests/p3_07_webhook_secret_scope.sql",
+        "line": 38,
+        "description": "Red on the test head: `Failed test 1: anon holds no SELECT on the decrypting webhook view`. Green on the fixed head."
+      },
+      {
+        "file": "supabase/migrations/20261202000900_webhook_secret_scope.sql",
+        "line": 52,
+        "description": "REVOKE ALL ON public.secret_tenant_webhooks FROM anon."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authorization_role",
+        "description": "The anon role, or any future change to the view predicate that drops the role check."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "An unauthenticated caller with the public anon key.",
+      "payloads": [
+        "GET /rest/v1/secret_tenant_webhooks?select=secret with the anon apikey"
+      ],
+      "instructions": [
+        "Query the view as anon.",
+        "The current predicate returns zero rows; the granted capability is the defect, not a demonstrated row read."
+      ],
+      "observed_result": "has_table_privilege('anon', 'public.secret_tenant_webhooks', 'SELECT') was true on the base and false after the revoke."
+    },
+    "remediation": {
+      "strategy": "Revoke the inherited anon grant on the decrypting view and keep the role gate as defence in depth.",
+      "code_changes": [
+        {
+          "file_name": "supabase/migrations/20261202000900_webhook_secret_scope.sql",
+          "fixed_code": "REVOKE ALL ON public.secret_tenant_webhooks FROM anon;"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "low",
+        "reason": "The current view predicate returns no rows to anon; exploitation needs a predicate regression."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "If the gate regressed, every tenant's signing secret would be readable with the public anon key."
+      },
+      "overall_severity": "low"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The grant and the revoke are explicit; the pgTAP privilege assertion flips from true to false."
+    }
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "webhooks/stripe/cross-tenant-secret-selection",
+    "title": "Choosing another tenant in the unverified body bypasses signature verification",
+    "description": "The tenant id is read before verification and selects the webhook secret.",
+    "claimed_root_cause": "An attacker can select which secret verifies the event.",
+    "trace": [
+      {
+        "kind": "sink",
+        "file": "supabase/functions/payment-webhook/index.ts",
+        "line": 122,
+        "scope": "resolveTenantConfig(tenantIdFromEvent)",
+        "description": "The signature is then checked with that tenant's secret."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/functions/payment-webhook/index.ts",
+        "line": 167,
+        "description": "constructEventAsync still requires a valid HMAC with the selected secret; the event then carries another tenant's metadata only if signed by them."
+      }
+    ],
+    "reason": "The attacker can only choose whose secret must sign; a body naming tenant B verifies only with B's secret. No cross-tenant acceptance."
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "webhooks/stripe/failed-event-deletion",
+    "title": "A failed Stripe event is deleted from the claim table, losing the failure record",
+    "description": "mark_stripe_event_failed sets status failed, then the handler deletes the row so Stripe's retry can process it.",
+    "claimed_root_cause": "The claim release removes the failure audit row.",
+    "trace": [
+      {
+        "kind": "sink",
+        "file": "supabase/functions/payment-webhook/index.ts",
+        "line": 409,
+        "scope": "delete stripe_events on failure",
+        "description": "The failure state is released for retry."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/00057_stripe_events_failure_recording.sql",
+        "line": 32,
+        "description": "The RPC records status/failure_reason before the delete."
+      }
+    ],
+    "reason": "The delete is deliberate: the unique claim would otherwise swallow Stripe's retry. It loses the ops record, not a security boundary; a separate failure table is a reporting improvement, recorded as residual."
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "webhooks/stripe/tenant-oracle",
+    "title": "An unauthenticated caller can enumerate tenants with a Stripe gateway",
+    "description": "The handler resolves the config from unverified body metadata and returns 400 for a bad signature but 401 when no tenant config exists.",
+    "claimed_root_cause": "Different responses reveal whether a tenant id has an active gateway config.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/functions/payment-webhook/index.ts",
+        "line": 133,
+        "scope": "resolveTenantConfig from unverified metadata",
+        "description": "Config existence changes the response."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/functions/payment-webhook/index.ts",
+        "line": 203,
+        "description": "Otherwise 401 'Could not identify tenant'."
+      }
+    ],
+    "reason": "Tenant ids are UUIDs, not secrets, and the response reveals at most config existence. No record or secret is disclosed; not a boundary violation."
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "webhooks/url-guard/dns-rebind",
+    "title": "The SSRF guard resolves DNS twice, leaving a rebinding window before fetch",
+    "description": "assertSafeWebhookUrl resolves the hostname and rejects private answers, then fetch resolves the same name again. A tenant-controlled name with a short TTL can answer a public address for the guard and an internal one for the fetch.",
+    "claimed_root_cause": "Time-of-check/time-of-use gap between the guard's dns.lookup and the runtime's connection lookup.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "apps/web/lib/webhook-url-guard.ts",
+        "line": 227,
+        "scope": "lookup(hostname, { all: true })",
+        "description": "The guard resolves once and validates every answer."
+      },
+      {
+        "kind": "sink",
+        "file": "apps/web/lib/webhooks.ts",
+        "line": 111,
+        "scope": "fetch(target.toString(), { redirect: 'manual' })",
+        "description": "The request re-resolves the name at connection time."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "apps/web/lib/webhook-url-guard.ts",
+        "line": 9,
+        "description": "The module documents the residual rebind risk and that a pinned-IP agent is the full fix."
+      },
+      {
+        "file": "apps/web/lib/__tests__/webhook-url-guard.test.ts",
+        "line": 76,
+        "description": "The direct and injected-resolver cases are covered; no test exercises a rebinding resolver."
+      }
+    ],
+    "blockers": [
+      "No pinned-IP HTTP dispatcher (undici Agent lookup) is in the dependency set, and a real rebinding test needs a controlled DNS server and an internal beacon; neither is available locally."
+    ],
+    "validation_plan": {
+      "local": "Run the guard and a fetch against a resolver/serve fixture whose first answer is public and second is 127.0.0.1; observe whether the request reaches the loopback server.",
+      "deployment": "If it does, dispatch through a single-connect agent that pins the validated address, or move delivery to a network-isolated worker."
+    }
+  }
+]

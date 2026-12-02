@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { supabase } from './supabase';
-import { migrateLegacyQueueOnce } from './legacy-migration';
+import { runLegacyMigrationsOnce } from './legacy-migration';
 import { RETRY_DELAYS_MS } from './sync-retry';
 import { clearAccountContext, setAccountContext } from './account-context';
 import { noteAuthFailure } from './session';
@@ -149,7 +149,8 @@ class SyncService {
       });
       // One-time upgrade migration: move legacy global-queue items into the
       // durable outbox, then delete the legacy key (never submit both formats).
-      const migrated = await migrateLegacyQueueOnce().catch(() => 0);
+      const legacy = await runLegacyMigrationsOnce().catch(() => ({ queue: 0, draftCleared: false, auditMoved: 0, auditQuarantined: 0 }));
+      const migrated = legacy.queue;
       const counts = await getDurableCounts().catch(() => ({ queued: 0, quarantined: 0, total: 0 }));
       logInfo('sync.flush', {
         queueDepth: counts.queued,
