@@ -26,27 +26,38 @@ export interface ExportPayloadIdentity {
   tenant?: string;
 }
 
-/** Current behaviour: one row whose resource_id is the joined id list. */
+/**
+ * One audit row per exported case. `audit_logs.resource_id` is a uuid, so a
+ * joined id list never fits: the insert used to fail silently for every
+ * multi-case export and no PHI export was recorded.
+ */
 export function buildExportAuditRows(
   tenantId: string,
   userId: string | null,
   caseIds: string[],
   residentName: string,
 ): ExportAuditRow[] {
-  return [{
+  return caseIds.map((id) => ({
     tenant_id: tenantId,
     user_id: userId,
     action: 'pdf_export',
     resource_type: 'case_entries',
-    resource_id: caseIds.join(','),
+    resource_id: id,
     changes: { case_count: caseIds.length, resident_name: residentName, format: 'pdf' },
-  }];
+  }));
 }
 
-/** Current behaviour: the header is taken from the request body. */
+/**
+ * The document header states who the export belongs to. It must come from the
+ * caller's profile row, never from a request field a caller can choose.
+ */
 export function resolveExportIdentity(
-  _profile: ExportProfile | null,
-  payload: ExportPayloadIdentity,
+  profile: ExportProfile | null,
+  _payload: ExportPayloadIdentity,
 ): { residentName: string; tenantLabel: string } {
-  return { residentName: payload.resident_name ?? '', tenantLabel: payload.tenant ?? '' };
+  const tenants = Array.isArray(profile?.tenants) ? profile?.tenants[0] : profile?.tenants;
+  return {
+    residentName: profile?.full_name ?? '',
+    tenantLabel: tenants?.slug ?? '',
+  };
 }
