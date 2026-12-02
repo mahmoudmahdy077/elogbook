@@ -49,25 +49,22 @@ export default function CaseFilters({ basePath }: { basePath: string }) {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="case-filters">
       <input
         type="text"
         defaultValue={search}
         onChange={(e) => handleSearch(e.target.value)}
         placeholder="Search by template name..."
-        className="h-9 min-w-[200px] px-3 text-sm border border-border rounded-xl bg-surface-solid text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
+        className="case-search"
       />
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5 flex-wrap">
         {STATUS_OPTIONS.map((status) => {
           const checked = selectedStatuses.includes(status);
           return (
             <label
               key={status}
-              className={`px-3 py-1.5 text-xs font-medium rounded-full border cursor-pointer transition-colors ${
-                checked
-                  ? 'bg-primary/10 border-primary text-fg-primary'
-                  : 'bg-surface-solid border-border text-text-muted hover:border-border'
-              }`}
+              className="case-chip"
+              data-checked={checked ? 'true' : 'false'}
             >
               <input
                 type="checkbox"
@@ -84,7 +81,7 @@ export default function CaseFilters({ basePath }: { basePath: string }) {
         aria-label="Sort cases"
         value={sort}
         onChange={(e) => handleSort(e.target.value)}
-        className="h-9 px-3 text-sm border border-border rounded-xl bg-surface-solid text-text-primary focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
+        className="case-select"
       >
         <option value="date_desc">Date (newest)</option>
         <option value="date_asc">Date (oldest)</option>

@@ -50,11 +50,21 @@ const mockFrom = vi.fn();
 const mockSupabase = {
   from: mockFrom,
   rpc: mockRpc,
-  auth: { getUser: vi.fn(), getSession: vi.fn() },
+  auth: { getUser: vi.fn(), getSession: vi.fn().mockResolvedValue({ data: { session: null } }), signOut: vi.fn(), mfa: { getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: { currentLevel: 'aal2' }, error: null }) } },
 };
 
 vi.mock('@/lib/supabase/server', () => ({
   createServerSupabase: () => Promise.resolve(mockSupabase),
+}));
+
+// ---------------------------------------------------------------------------
+// Mock the service-role client used to write the export's own audit row.
+// audit_logs blocks client INSERTs (RLS: pg_trigger_depth() >= 1), so the
+// accountability write must not go through the caller's client.
+// ---------------------------------------------------------------------------
+const admin = vi.hoisted(() => ({ from: vi.fn(), insert: vi.fn() }));
+vi.mock('@/lib/supabase/admin', () => ({
+  createServiceRoleClient: () => ({ from: admin.from }),
 }));
 
 import { GET } from '../route';
@@ -110,6 +120,8 @@ describe('GET /api/[tenant]/audit/export', () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new Error('fetch failed'));
     mockValidateOrigin.mockReturnValue(null);
     mockCheckRateLimit.mockReturnValue({ allowed: true, retryAfter: 0 });
+    admin.from.mockReturnValue({ insert: admin.insert });
+    admin.insert.mockResolvedValue({ data: null, error: null });
     mockSupabase.auth.getUser.mockResolvedValue({
       data: { user: { id: 'u-1' } },
       error: null,
@@ -286,6 +298,34 @@ describe('GET /api/[tenant]/audit/export', () => {
     // CSV should contain the log data
     expect(text).toContain('log-1');
     expect(text).toContain('case.submitted');
+  });
+
+  it('records the export through the service-role client', async () => {
+    const req = makeGetRequest('https://app.elogbook.dev/demo/audit/export');
+    const res = await GET(req, { params });
+
+    expect(res.status).toBe(200);
+    expect(admin.from).toHaveBeenCalledWith('audit_logs');
+    expect(admin.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenant_id: 't-1',
+        user_id: 'u-1',
+        action: 'audit_export',
+        resource_type: 'audit',
+      }),
+    );
+  });
+
+  it('fails closed when the export audit row cannot be written', async () => {
+    admin.insert.mockResolvedValueOnce({ data: null, error: new Error('permission denied') });
+
+    const req = makeGetRequest('https://app.elogbook.dev/demo/audit/export');
+    const res = await GET(req, { params });
+
+    expect(res.status).toBe(500);
+    expect(res.headers.get('Content-Type') ?? '').not.toContain('text/csv');
+    const body = await res.json();
+    expect(body.error).toContain('audit');
   });
 
   it('returns CSV export with explicit format=csv', async () => {
