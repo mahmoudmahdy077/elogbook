@@ -47,6 +47,12 @@ vi.mock('next/server', () => {
 const mockServerClientFrom = vi.fn();
 const mockServerClientAuth = {
   getUser: vi.fn(),
+  getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+  signOut: vi.fn().mockResolvedValue({ error: null }),
+  mfa: {
+    listFactors: vi.fn().mockResolvedValue({ data: { all: [] }, error: null }),
+    getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: { currentLevel: 'aal1' }, error: null }),
+  },
 };
 const mockCreateServerClient = vi.fn(() => ({
   from: mockServerClientFrom,
@@ -295,6 +301,44 @@ describe('updateSession - auth & tenant slug matching', () => {
     expect(res.status).not.toBe(307);
   });
 
+  it('rejects a privileged API route at AAL1 without a factor with the enrollment code', async () => {
+    mockServerClientAuth.getUser.mockResolvedValue({ data: { user: { id: 'u-1' } }, error: null });
+    mockServerClientAuth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: 'aal1' }, error: null });
+    mockServerClientFrom.mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          maybeSingle: vi.fn().mockResolvedValue({ data: { role: 'director' }, error: null }),
+        }),
+      }),
+    });
+    mockServerClientAuth.mfa.listFactors.mockResolvedValue({ data: { all: [] }, error: null });
+
+    const req = makeNextRequest('https://app.elogbook.dev/api/demo/audit/export', { method: 'GET' });
+    const res = await updateSession(req);
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.code).toBe('mfa_enrollment_required');
+  });
+
+  it('treats a missing aal as aal1 and still rejects admin APIs without a factor', async () => {
+    mockServerClientAuth.getUser.mockResolvedValue({ data: { user: { id: 'u-1' } }, error: null });
+    mockServerClientAuth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: 'aal1' }, error: null });
+    mockServerClientFrom.mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          maybeSingle: vi.fn().mockResolvedValue({ data: { role: 'director' }, error: null }),
+        }),
+      }),
+    });
+    mockServerClientAuth.mfa.listFactors.mockResolvedValue({ data: { all: [] }, error: null });
+
+    const req = makeNextRequest('https://app.elogbook.dev/api/demo/admin/users', { method: 'GET' });
+    const res = await updateSession(req);
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.code).toBe('mfa_enrollment_required');
+  });
+
   it('passes through for public routes when user is not authenticated', async () => {
     mockServerClientAuth.getUser.mockResolvedValue({ data: { user: null }, error: new Error('Not authenticated') });
 
@@ -385,6 +429,7 @@ describe('updateSession - public marketing/API surface', () => {
     '/api/health',
     '/api/contact',
     '/api/sso/check',
+    '/api/mobile/v1/cases/00000000-0000-0000-0000-000000000001/submit',
   ])('passes through for anonymous user on %s', async (route) => {
     const req = makeNextRequest(`https://app.elogbook.dev${route}`, { method: 'GET' });
     const res = await updateSession(req);
@@ -397,6 +442,21 @@ describe('updateSession - public marketing/API surface', () => {
       method: 'POST',
       headers: { origin: 'https://app.elogbook.dev' },
     });
+    const res = await updateSession(req);
+    expect(res.status).not.toBe(403);
+    expect(res.status).not.toBe(307);
+  });
+
+  it('lets a bearer-only mobile POST through without an Origin header', async () => {
+    // Regression: native fetch() sends no Origin and has no session cookie,
+    // so the CSRF guard and the cookie redirect both bounced every mobile
+    // submit to /login (307). The route authenticates the bearer itself.
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://project.supabase.co';
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-key';
+    const req = makeNextRequest(
+      'https://app.elogbook.dev/api/mobile/v1/cases/00000000-0000-0000-0000-000000000001/submit',
+      { method: 'POST' },
+    );
     const res = await updateSession(req);
     expect(res.status).not.toBe(403);
     expect(res.status).not.toBe(307);

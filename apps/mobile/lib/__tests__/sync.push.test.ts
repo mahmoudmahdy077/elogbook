@@ -31,6 +31,12 @@ vi.mock('../durable-queue', () => ({
 }));
 vi.mock('../legacy-migration', () => ({
   migrateLegacyQueueOnce: (...args: unknown[]) => mockMigrateLegacy(...args),
+  runLegacyMigrationsOnce: async (...args: unknown[]) => ({
+    queue: await mockMigrateLegacy(...args),
+    draftCleared: true,
+    auditMoved: 0,
+    auditQuarantined: 0,
+  }),
 }));
 
 vi.mock('../offline-queue', () => ({
