@@ -62,57 +62,49 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
   };
 
   const maxSpecialty = Math.max(1, ...Object.values(specialtyCounts));
+  const evalCount = rpc.eval_count ?? 0;
 
-  const statusColors: Record<string, string> = {
-    approved: 'bg-success',
-    pending: 'bg-primary',
-    draft: 'bg-text-muted',
-    rejected: 'bg-danger',
+  const statusTone: Record<string, string> = {
+    approved: 'var(--color-approved)',
+    pending: 'var(--color-fg-warning)',
+    draft: 'var(--color-default-400)',
+    rejected: 'var(--color-rejected)',
   };
 
   const statusLabels: Record<string, string> = {
     approved: 'Approved',
     pending: 'Pending',
-    draft: 'Draft',
+    draft: 'Drafts',
     rejected: 'Rejected',
   };
 
   return (
-    <div>
-      {/* Header */}
-      <div className="flex items-start justify-between mb-7 flex-wrap gap-4">
+    <div className="br-page">
+      <div className="br-head">
         <div>
-          <h1 className="text-[2rem] font-semibold text-text-primary tracking-[-0.03em] font-sans">Reports &amp; Analytics</h1>
-          <p className="text-[0.9rem] text-text-muted mt-1">Review case statistics, specialty distribution, and evaluation summaries.</p>
+          <h1>Reports &amp; analytics</h1>
+          <p>Case statistics, specialty distribution and evaluation summaries for this institution.</p>
         </div>
-        <div className="flex items-center gap-3 flex-wrap">
-          <form className="flex items-center gap-2" method="GET">
+        <div className="br-toolbar">
+          <form method="GET">
             <input
               type="date"
               aria-label="From date"
               name="date_from"
               defaultValue={date_from || ''}
-              className="px-3 py-2 rounded-full bg-surface-solid border border-border text-sm text-text-secondary focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="br-field"
             />
-            <span className="text-xs text-text-muted font-medium">to</span>
+            <span className="br-sep">to</span>
             <input
               type="date"
               aria-label="To date"
               name="date_to"
               defaultValue={date_to || ''}
-              className="px-3 py-2 rounded-full bg-surface-solid border border-border text-sm text-text-secondary focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="br-field"
             />
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-full border border-border bg-surface-solid text-sm font-medium text-text-secondary hover:bg-backdrop transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              Filter
-            </button>
+            <button type="submit" className="br-btn br-btn--secondary">Filter</button>
           </form>
-          <Link
-            href={`/api/${tenantSlug}/export-pdf`}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-primary text-white text-sm font-medium hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
+          <Link href={`/api/${tenantSlug}/export-pdf`} className="br-btn br-btn--primary">
             Export PDF
           </Link>
           {isDirectorPlus && (
@@ -121,65 +113,57 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
         </div>
       </div>
 
-      {/* KPI Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
-        <div className="bg-surface-solid rounded-2xl border border-border p-5 flex flex-col items-center gap-2.5">
-          <div className="w-[68px] h-[68px] rounded-full bg-backdrop flex items-center justify-center">
-            <span className="text-xl font-semibold text-text-primary tracking-tight">{totalCount ?? 0}</span>
+      <section className="br-sheet" aria-label="Case counts">
+        <div className="br-figures">
+          <div className="br-figure">
+            <p className="br-figure__value">{totalCount ?? 0}</p>
+            <p className="br-figure__label">Total cases</p>
           </div>
-          <span className="text-[0.7rem] font-semibold text-text-muted uppercase tracking-wider">Total</span>
-        </div>
-        <div className="bg-surface-solid rounded-2xl border border-border p-5 flex flex-col items-center gap-2.5">
-          <div className="w-[68px] h-[68px] rounded-full bg-success/10 flex items-center justify-center">
-            <span className="text-xl font-semibold text-fg-success tracking-tight">{approvedCount ?? 0}</span>
+          <div className="br-figure">
+            <p className="br-figure__value" style={{ color: 'var(--color-fg-success)' }}>{approvedCount ?? 0}</p>
+            <p className="br-figure__label">Approved</p>
           </div>
-          <span className="text-[0.7rem] font-semibold text-text-muted uppercase tracking-wider">Approved</span>
-        </div>
-        <div className="bg-surface-solid rounded-2xl border border-border p-5 flex flex-col items-center gap-2.5">
-          <div className="w-[68px] h-[68px] rounded-full bg-warning/10 flex items-center justify-center">
-            <span className="text-xl font-semibold text-fg-warning tracking-tight">{pendingCount ?? 0}</span>
+          <div className="br-figure">
+            <p className="br-figure__value" style={{ color: 'var(--color-fg-warning)' }}>{pendingCount ?? 0}</p>
+            <p className="br-figure__label">Pending</p>
           </div>
-          <span className="text-[0.7rem] font-semibold text-text-muted uppercase tracking-wider">Pending</span>
-        </div>
-        <div className="bg-surface-solid rounded-2xl border border-border p-5 flex flex-col items-center gap-2.5">
-          <div className="w-[68px] h-[68px] rounded-full bg-backdrop flex items-center justify-center">
-            <span className="text-xl font-semibold text-text-muted tracking-tight">{draftCount ?? 0}</span>
+          <div className="br-figure">
+            <p className="br-figure__value" style={{ color: 'var(--br-quiet)' }}>{draftCount ?? 0}</p>
+            <p className="br-figure__label">Drafts</p>
           </div>
-          <span className="text-[0.7rem] font-semibold text-text-muted uppercase tracking-wider">Drafts</span>
         </div>
-      </div>
+      </section>
 
-            {/* Competency Gap Analysis (director+) */}
       {isDirectorPlus && <GapAnalysisRunner tenantSlug={tenantSlug} residents={residentOptions} />}
 
-{/* Charts Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {/* Cases by Specialty */}
-        <div className="bg-surface-solid rounded-2xl border border-border p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-text-primary tracking-[-0.02em] font-sans">Cases by Specialty</h2>
+      <div className="br-grid-2">
+        <section className="br-sheet" aria-labelledby="br-specialty-title">
+          <div className="br-head" style={{ borderBottom: 'none', paddingBottom: 0 }}>
+            <div>
+              <h2 id="br-specialty-title" className="br-section-title">Cases by specialty</h2>
+            </div>
             <Link
               href={`/api/${tenantSlug}/reports/specialty.csv?date_from=${date_from || ''}&date_to=${date_to || ''}`}
-              className="text-xs font-medium text-fg-primary hover:opacity-80 transition-opacity"
+              className="br-link"
             >
               Export CSV
             </Link>
           </div>
           {Object.keys(specialtyCounts).length === 0 ? (
-            <p className="text-sm text-text-muted">No cases logged yet.</p>
+            <p className="br-empty">No cases logged yet.</p>
           ) : (
-            <div className="space-y-3">
+            <div className="br-bars">
               {Object.entries(specialtyCounts)
                 .sort(([, a], [, b]) => b - a)
                 .map(([specialty, count]) => (
                   <div key={specialty}>
-                    <div className="flex justify-between text-sm mb-1.5">
-                      <span className="text-text-secondary font-medium truncate pr-2">{specialty}</span>
-                      <span className="text-text-muted font-medium">{count}</span>
+                    <div className="br-bar-row__head">
+                      <span className="br-bar-row__name">{specialty}</span>
+                      <span className="br-bar-row__value">{count}</span>
                     </div>
-                    <div className="h-1 rounded-full bg-default-100 overflow-hidden">
+                    <div className="br-bar">
                       <div
-                        className="h-full rounded-full bg-primary"
+                        className="br-bar__fill"
                         style={{ width: `${(count / maxSpecialty) * 100}%` }}
                       />
                     </div>
@@ -187,61 +171,90 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
                 ))}
             </div>
           )}
-        </div>
+        </section>
 
-        {/* Status Distribution */}
-        <div className="bg-surface-solid rounded-2xl border border-border p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-text-primary tracking-[-0.02em] font-sans">Status Distribution</h2>
+        <section className="br-sheet" aria-labelledby="br-status-title">
+          <div className="br-head" style={{ borderBottom: 'none', paddingBottom: 0 }}>
+            <div>
+              <h2 id="br-status-title" className="br-section-title">Status distribution</h2>
+            </div>
             <Link
               href={`/api/${tenantSlug}/reports/status.csv?date_from=${date_from || ''}&date_to=${date_to || ''}`}
-              className="text-xs font-medium text-fg-primary hover:opacity-80 transition-opacity"
+              className="br-link"
             >
               Export CSV
             </Link>
           </div>
-          <div className="flex items-center justify-center gap-6 py-4">
-            {Object.entries(statusCounts).map(([status, count]) => (
-              <div key={status} className="flex flex-col items-center gap-1.5">
-                <div
-                  className={`w-6 h-6 rounded-full ${statusColors[status] || 'bg-text-muted'}`}
-                />
-                <span className="text-xs text-text-muted font-medium">{statusLabels[status]}</span>
-                <span className="text-lg font-semibold text-text-primary tracking-[-0.02em]">{count}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Evaluation Averages — only for non-residents */}
-        {!isResident && (
-          <div className="bg-surface-solid rounded-2xl border border-border p-5 md:col-span-2">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-text-primary tracking-[-0.02em] font-sans">Evaluation Averages</h2>
-              <Link
-                href={`/api/${tenantSlug}/reports/evaluations.csv?date_from=${date_from || ''}&date_to=${date_to || ''}`}
-                className="text-xs font-medium text-fg-primary hover:opacity-80 transition-opacity"
+          {totalCount === 0 ? (
+            <p className="br-empty">No cases logged yet.</p>
+          ) : (
+            <>
+              <div
+                className="br-dist"
+                role="img"
+                aria-label={Object.entries(statusCounts)
+                  .map(([status, count]) => `${statusLabels[status]} ${count}`)
+                  .join(', ')}
               >
-                Export CSV
-              </Link>
-            </div>
-            <div className="grid grid-cols-3 gap-4 text-center py-4">
-              <div>
-                <p className="text-xs text-text-muted font-medium mb-1">Clinical Skills</p>
-                <p className="text-2xl font-semibold text-text-primary tracking-[-0.02em]">{evalStats.clinical}</p>
+                {Object.entries(statusCounts).map(([status, count]) => (
+                  count > 0 ? (
+                    <div
+                      key={status}
+                      className="br-dist__seg"
+                      style={{ width: `${(count / totalCount) * 100}%`, backgroundColor: statusTone[status] }}
+                    />
+                  ) : null
+                ))}
               </div>
-              <div>
-                <p className="text-xs text-text-muted font-medium mb-1">Professionalism</p>
-                <p className="text-2xl font-semibold text-text-primary tracking-[-0.02em]">{evalStats.prof}</p>
+              <div className="br-legend">
+                {Object.entries(statusCounts).map(([status, count]) => (
+                  <div key={status} className="br-legend__item">
+                    <span className="br-legend__key">
+                      <span className="br-swatch" style={{ backgroundColor: statusTone[status] }} aria-hidden="true" />
+                      {statusLabels[status]}
+                    </span>
+                    <span className="br-legend__value">{count}</span>
+                  </div>
+                ))}
               </div>
-              <div>
-                <p className="text-xs text-text-muted font-medium mb-1">Procedures</p>
-                <p className="text-2xl font-semibold text-text-primary tracking-[-0.02em]">{evalStats.proc}</p>
-              </div>
-            </div>
-          </div>
-        )}
+            </>
+          )}
+        </section>
       </div>
+
+      {!isResident && (
+        <section className="br-sheet" aria-labelledby="br-evals-title">
+          <div className="br-head" style={{ borderBottom: 'none', paddingBottom: 0 }}>
+            <div>
+              <h2 id="br-evals-title" className="br-section-title">Evaluation averages</h2>
+            </div>
+            <Link
+              href={`/api/${tenantSlug}/reports/evaluations.csv?date_from=${date_from || ''}&date_to=${date_to || ''}`}
+              className="br-link"
+            >
+              Export CSV
+            </Link>
+          </div>
+          {evalCount === 0 ? (
+            <p className="br-empty">No evaluations recorded yet.</p>
+          ) : (
+            <div className="br-evals">
+              <div className="br-figure">
+                <p className="br-figure__value">{evalStats.clinical}</p>
+                <p className="br-figure__label">Clinical skills</p>
+              </div>
+              <div className="br-figure">
+                <p className="br-figure__value">{evalStats.prof}</p>
+                <p className="br-figure__label">Professionalism</p>
+              </div>
+              <div className="br-figure">
+                <p className="br-figure__value">{evalStats.proc}</p>
+                <p className="br-figure__label">Procedures</p>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }
