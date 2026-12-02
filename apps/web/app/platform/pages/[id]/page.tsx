@@ -22,7 +22,7 @@ export default async function PlatformPageEditor({
     .single();
   if (!page) notFound();
 
-  const { data: revisions } = await adminClient
+  const { data: revisions, error: revisionsError } = await adminClient
     .from('site_page_revisions')
     .select('id, status, created_at')
     .eq('page_id', id)
@@ -50,6 +50,7 @@ export default async function PlatformPageEditor({
         pageId={id}
         revisions={(revisions ?? []) as { id: string; status: string; created_at: string }[]}
         publishedId={row.published_revision_id}
+        revisionsError={revisionsError ? 'Could not load revisions.' : null}
       />
     </div>
   );

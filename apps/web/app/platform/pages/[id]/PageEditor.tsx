@@ -21,10 +21,12 @@ export default function PageEditor({
   pageId,
   revisions,
   publishedId,
+  revisionsError = null,
 }: {
   pageId: string;
   revisions: Revision[];
   publishedId: string | null;
+  revisionsError?: string | null;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState('{\n  "blocks": [\n    { "type": "text", "body": "" }\n  ]\n}');
@@ -128,17 +130,26 @@ export default function PageEditor({
                   {r.status}, {new Date(r.created_at).toLocaleString()}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => void publish(r.id)}
-                disabled={loading || r.id === publishedId}
-                className="pf-btn pf-btn--secondary"
-              >
-                {r.id === publishedId ? 'Live' : 'Publish'}
-              </button>
+              {r.id === publishedId ? (
+                <span className="pf-chip pf-chip--live" aria-current="page">Live</span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void publish(r.id)}
+                  disabled={loading}
+                  className="pf-btn pf-btn--secondary"
+                >
+                  {r.status === 'archived' ? 'Republish' : 'Publish'}
+                </button>
+              )}
             </li>
           ))}
-          {revisions.length === 0 && <p className="pf-note">No revisions yet.</p>}
+          {revisions.length === 0 &&
+            (revisionsError ? (
+              <p className="pf-notice pf-notice--error" role="alert">{revisionsError}</p>
+            ) : (
+              <p className="pf-note">No revisions yet.</p>
+            ))}
         </ul>
       </section>
     </div>

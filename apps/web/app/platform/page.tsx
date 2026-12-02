@@ -42,7 +42,7 @@ export default async function PlatformHomePage() {
     error = 'Could not load tenants.';
   }
 
-  const suspended = tenants.filter((t) => t.status && t.status !== 'active').length;
+  const suspended = tenants.filter((t) => t.status === 'suspended').length;
 
   return (
     <div className="pf-page">
@@ -88,7 +88,7 @@ export default async function PlatformHomePage() {
                   <td data-label="Slug" className="pf-cell-muted pf-cell-code">{t.slug}</td>
                   <td data-label="Type" className="pf-cell-muted">{t.tenant_type}</td>
                   <td data-label="Status">
-                    <span className={`pf-chip pf-chip--${t.status && t.status !== 'active' ? 'suspended' : 'active'}`}>
+                    <span className={`pf-chip pf-chip--${t.status === 'active' || !t.status ? 'active' : t.status === 'suspended' ? 'suspended' : 'archived'}`}>
                       {t.status ?? 'active'}
                     </span>
                   </td>
