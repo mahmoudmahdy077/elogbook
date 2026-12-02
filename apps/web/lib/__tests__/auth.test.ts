@@ -31,6 +31,7 @@ describe('canAccessTenant', () => {
     subscription: null,
     aal: 'aal1',
     mfaRequired: false,
+    mfaEnrolled: true,
   });
 
   it('allows access when slugs match', () => {

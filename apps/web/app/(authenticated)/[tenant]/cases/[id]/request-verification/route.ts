@@ -1,4 +1,5 @@
 import { createServerSupabase } from '@/lib/supabase/server';
+import { createServiceRoleClient } from '@/lib/supabase/admin';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit-redis';
 import { validateOrigin, defaultTrustedOrigins } from '@/lib/csrf';
 import { NextResponse } from 'next/server';
@@ -52,7 +53,12 @@ export async function POST(
     return NextResponse.json({ error: 'Verification already requested for this case' }, { status: 400 });
   }
 
-  const { data: supervisors } = await supabase
+  // A resident's RLS view of profiles is their own row, so this lookup found
+  // nobody and the route always answered 400. The tenant id comes from the
+  // RLS-checked entry above; the service role is scoped to that tenant and
+  // the two approver roles.
+  const admin = createServiceRoleClient();
+  const { data: supervisors } = await admin
     .from('profiles')
     .select('id')
     .eq('tenant_id', entry.tenant_id)

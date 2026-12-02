@@ -55,10 +55,13 @@ export async function dispatchWebhookEvent(
 
   const supabase = createServiceRoleClient();
 
-  // Look up active webhooks matching this tenant and event
+  // Look up active webhooks matching this tenant and event. The secret is not
+  // read from here: the stored `secret` column is the placeholder 'encrypted'
+  // once encryption is on, and the real value is decrypted by the service-role
+  // RPC below.
   const { data: webhooks, error: listError } = await supabase
     .from('tenant_webhooks')
-    .select('id, url, secret, events')
+    .select('id, url, events')
     .eq('tenant_id', tenant_id)
     .eq('is_active', true);
 
@@ -91,8 +94,19 @@ export async function dispatchWebhookEvent(
         requireHttps: process.env.NODE_ENV === 'production',
       });
 
-      // Compute HMAC-SHA256 signature
-      const signature = await computeHmacSha256(wh.secret, body);
+      const { data: decryptedSecret, error: secretError } = await supabase.rpc(
+        'get_tenant_webhook_secret',
+        { p_webhook_id: wh.id },
+      );
+      if (secretError || typeof decryptedSecret !== 'string' || !decryptedSecret) {
+        console.error('[webhooks] could not read the signing secret:', wh.id, secretError?.message);
+        results.push({ webhook_id: wh.id, ok: false, status: 0 });
+        continue;
+      }
+
+      // Compute HMAC-SHA256 signature over the exact body with the decrypted
+      // tenant secret, so the receiver can verify the delivery.
+      const signature = await computeHmacSha256(decryptedSecret, body);
 
       const res = await fetch(target.toString(), {
         method: 'POST',

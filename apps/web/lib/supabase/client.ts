@@ -1,5 +1,6 @@
 import { createBrowserClient } from '@supabase/ssr';
 import { normalizeSupabaseKey, normalizeSupabaseUrl } from '@elogbook/env/supabase-url';
+import { getAuthCookieOptions } from './cookie-options';
 
 let client: ReturnType<typeof createBrowserClient> | null = null;
 
@@ -34,6 +35,6 @@ export function createClient() {
     }) as ReturnType<typeof createBrowserClient>;
   }
 
-  client = createBrowserClient(supabaseUrl.url, key);
+  client = createBrowserClient(supabaseUrl.url, key, { cookieOptions: getAuthCookieOptions() });
   return client;
 }

@@ -14,9 +14,35 @@ interface EmptyStateProps {
     href?: string;
     onClick?: () => void;
   };
+  /** `plain` renders a ruled row without the panel and the icon coin, for
+   *  surfaces that already carry their own rule system (the dashboard). */
+  variant?: 'panel' | 'plain';
 }
 
-export default function EmptyState({ icon, title, description, action, secondaryAction }: EmptyStateProps) {
+export default function EmptyState({ icon, title, description, action, secondaryAction, variant = 'panel' }: EmptyStateProps) {
+  if (variant === 'plain') {
+    return (
+      <div className="dash-empty">
+        <p className="dash-empty__title">{title}</p>
+        {description && <p className="dash-empty__text">{description}</p>}
+        {(action || secondaryAction) && (
+          <div className="dash-empty__actions">
+            {action && (action.href ? (
+              <a href={action.href} className="dash-link">{action.label}</a>
+            ) : (
+              <button onClick={action.onClick} className="dash-link">{action.label}</button>
+            ))}
+            {secondaryAction && (secondaryAction.href ? (
+              <a href={secondaryAction.href} className="dash-link">{secondaryAction.label}</a>
+            ) : (
+              <button onClick={secondaryAction.onClick} className="dash-link">{secondaryAction.label}</button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="panel p-8 text-center space-y-3">
       {icon && (
