@@ -22,7 +22,7 @@ import { usePreventScreenCapture, onScreenshotAttempt } from '../lib/screenshot-
 import { useSyncInit } from '../lib/sync';
 import { parseDeepLink, navigateToDeepLink } from '../lib/linking';
 import { registerNotificationHandler, handleColdStartNotification } from '../lib/notification-handler';
-import { registerPushToken, configureForegroundNotifications, clearBadge } from '../lib/push';
+import { registerPushToken, configureForegroundNotifications, clearBadge, unregisterPushToken } from '../lib/push';
 import { useAuthGuard } from '../lib/auth-guard';
 import {
   getEffectiveSkipWindow,
@@ -235,6 +235,7 @@ export default function RootLayout() {
   const handleBiometricAuthed = useCallback(() => setShowBiometricGate(false), []);
   const handleBiometricFallback = useCallback(async () => {
     setShowBiometricGate(false);
+    try { await unregisterPushToken(); } catch { /* best-effort */ }
     try { await supabase.auth.signOut(); } catch { /* best-effort */ }
     router.replace('/login');
   }, [router]);

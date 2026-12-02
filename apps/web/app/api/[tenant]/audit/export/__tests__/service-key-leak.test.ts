@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('@/lib/supabase/server', () => ({
   createServerSupabase: vi.fn(async () => ({
     auth: {
+    mfa: { getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: { currentLevel: 'aal2' }, error: null }) },
       getUser: vi.fn(async () => ({ data: { user: { id: 'admin-1' } } })),
       getSession: vi.fn(async () => ({ data: { session: { access_token: 'user-jwt-token' } } })),
     },

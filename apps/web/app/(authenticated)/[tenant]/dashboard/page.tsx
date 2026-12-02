@@ -3,7 +3,6 @@ import { getAuthContext } from '@/lib/supabase/auth';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import DashboardContent from '@/components/DashboardContent';
-import CardSkeleton from '@/components/CardSkeleton';
 
 type CaseStatus = 'draft' | 'pending' | 'approved' | 'rejected';
 
@@ -177,23 +176,32 @@ export default async function DashboardPage({ params }: { params: Promise<{ tena
   return (
     <Suspense
       fallback={
-        <div className="space-y-7 p-6">
-          {/* KPI rings skeleton */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="dash" aria-hidden="true">
+          <div className="dash-head">
+            <span className="dash-skel dash-skel--title" />
+            <span className="dash-skel dash-skel--action" />
+          </div>
+          <div className="dash-stats">
             {Array.from({ length: 4 }).map((_, i) => (
-              <CardSkeleton key={i} />
+              <div className="dash-stat" key={i}>
+                <span className="dash-skel dash-skel--label" />
+                <span className="dash-skel dash-skel--figure" />
+              </div>
             ))}
           </div>
-          {/* Main content skeleton */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <CardSkeleton />
-            <CardSkeleton />
-          </div>
-          {/* Quick links skeleton */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <CardSkeleton key={i} />
-            ))}
+          <div className="dash-grid">
+            <div className="dash-section">
+              <div className="dash-section__head"><span className="dash-skel dash-skel--head" /></div>
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div className="dash-row" key={i}><span className="dash-skel dash-skel--row" /></div>
+              ))}
+            </div>
+            <div className="dash-section">
+              <div className="dash-section__head"><span className="dash-skel dash-skel--head" /></div>
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div className="dash-row" key={i}><span className="dash-skel dash-skel--row" /></div>
+              ))}
+            </div>
           </div>
         </div>
       }

@@ -50,7 +50,7 @@ const mockFrom = vi.fn();
 const mockSupabase = {
   from: mockFrom,
   rpc: mockRpc,
-  auth: { getUser: vi.fn(), getSession: vi.fn() },
+  auth: { getUser: vi.fn(), getSession: vi.fn().mockResolvedValue({ data: { session: null } }), signOut: vi.fn(), mfa: { getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: { currentLevel: 'aal2' }, error: null }) } },
 };
 
 vi.mock('@/lib/supabase/server', () => ({

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/lib/supabase/server';
+import { enforceSessionEpoch } from '@/lib/supabase/session-guard';
 import { caseTemplateSchema } from '@elogbook/shared';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit-redis';
 
@@ -25,6 +26,9 @@ export async function POST(
 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const epochError = await enforceSessionEpoch(supabase, user);
+  if (epochError) return epochError;
 
   const { data: profile } = await supabase
     .from('profiles')

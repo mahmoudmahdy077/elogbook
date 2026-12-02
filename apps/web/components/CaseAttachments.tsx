@@ -53,6 +53,7 @@ export default function CaseAttachments({ caseId, tenantSlug, tenantId, viewerPr
       .order('uploaded_at', { ascending: false });
     if (err) {
       setError(err.message);
+      setLoading(false);
       return;
     }
     setAttachments((data ?? []) as Attachment[]);
@@ -153,7 +154,10 @@ export default function CaseAttachments({ caseId, tenantSlug, tenantId, viewerPr
       {error && <p className="text-sm text-fg-danger mb-2">{error}</p>}
 
       {loading ? (
-        <p className="text-sm text-text-muted py-2">Loading…</p>
+        <div className="case-skel-list" aria-hidden="true">
+          <span className="case-skel case-skel--row" />
+          <span className="case-skel case-skel--row" />
+        </div>
       ) : attachments.length === 0 ? (
         <p className="text-sm text-text-muted py-2">No attachments yet.</p>
       ) : (
