@@ -23,7 +23,8 @@ const tokens = {
   text: '#000000',
   textSecondary: '#3C3C43',
   textMuted: '#6D6D73',
-  primary: '#007AFF',
+  onPrimary: '#FFFFFF',
+  primary: '#0066D6',
   danger: '#C20012',
   dangerTint: 'rgba(194, 0, 18, 0.08)',
 };
@@ -81,7 +82,7 @@ const GlobalError: NextPage<Props> = ({ error, reset }) => {
                 padding: '0.625rem',
                 borderRadius: '10px',
                 backgroundColor: tokens.primary,
-                color: '#FFFFFF',
+                color: tokens.onPrimary,
                 fontSize: '0.875rem',
                 fontWeight: 500,
                 border: 'none',
@@ -90,6 +91,20 @@ const GlobalError: NextPage<Props> = ({ error, reset }) => {
             >
               Try again
             </button>
+            <a
+              href="/login"
+              style={{
+                display: 'block',
+                marginTop: '0.75rem',
+                textAlign: 'center',
+                fontSize: '0.8125rem',
+                fontWeight: 500,
+                color: tokens.primary,
+                textDecoration: 'none',
+              }}
+            >
+              Back to sign-in
+            </a>
             <p style={{ fontSize: '0.75rem', color: tokens.textMuted, marginTop: '1rem', textAlign: 'center' }}>
               If this continues, contact your program administrator.
             </p>

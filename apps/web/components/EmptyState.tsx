@@ -44,35 +44,21 @@ export default function EmptyState({ icon, title, description, action, secondary
   }
 
   return (
-    <div className="panel p-8 text-center space-y-3">
-      {icon && (
-        <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-neutral-dark border border-border mb-1">
-          {icon}
-        </div>
-      )}
-      <p className="text-sm font-medium text-text-primary">{title}</p>
-      {description && (
-        <p className="text-xs text-text-secondary max-w-xs mx-auto">{description}</p>
-      )}
+    <div className="o-empty">
+      {icon && <span className="o-empty__icon">{icon}</span>}
+      <p className="o-empty__title">{title}</p>
+      {description && <p className="o-empty__text">{description}</p>}
       {(action || secondaryAction) && (
-        <div className="flex items-center justify-center gap-3 pt-1">
+        <div className="o-empty__actions">
           {action && (action.href ? (
-            <a href={action.href} className="inline-flex min-h-[44px] items-center px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary-hover transition-colors">
-              {action.label}
-            </a>
+            <a href={action.href} className="o-btn o-btn--primary">{action.label}</a>
           ) : (
-            <button onClick={action.onClick} className="inline-flex px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary-hover transition-colors">
-              {action.label}
-            </button>
+            <button type="button" onClick={action.onClick} className="o-btn o-btn--primary">{action.label}</button>
           ))}
           {secondaryAction && (secondaryAction.href ? (
-            <a href={secondaryAction.href} className="inline-flex min-h-[44px] items-center px-4 py-2 rounded-lg border border-border text-sm font-medium text-text-secondary hover:border-primary hover:text-fg-primary transition-colors">
-              {secondaryAction.label}
-            </a>
+            <a href={secondaryAction.href} className="o-btn o-btn--secondary">{secondaryAction.label}</a>
           ) : (
-            <button onClick={secondaryAction.onClick} className="inline-flex min-h-[44px] items-center px-4 py-2 rounded-lg border border-border text-sm font-medium text-text-secondary hover:border-primary hover:text-fg-primary transition-colors">
-              {secondaryAction.label}
-            </button>
+            <button type="button" onClick={secondaryAction.onClick} className="o-btn o-btn--secondary">{secondaryAction.label}</button>
           ))}
         </div>
       )}

@@ -122,7 +122,6 @@ export default async function CasesPage({
 
       {(!entries || entries.length === 0) ? (
         <EmptyState
-          variant="plain"
           title="No cases logged yet"
           description="Start building your logbook by recording your first clinical case."
           action={{

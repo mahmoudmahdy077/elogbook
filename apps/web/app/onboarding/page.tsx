@@ -78,68 +78,125 @@ export default function OnboardingPage() {
     setLoading(false);
   };
 
-  if (!profile) return <div className="flex items-center justify-center min-h-screen"><p>Loading...</p></div>;
+  if (!profile) {
+    return (
+      <div className="o-page">
+        <div className="o-sheet" aria-busy="true">
+          <div className="o-brand">
+            <span className="o-brand__mark" aria-hidden="true">EL</span>
+            <div>
+              <p className="o-brand__name">E-Logbook</p>
+              <p className="o-brand__note">Preparing your account</p>
+            </div>
+          </div>
+          <div className="o-skeleton o-skeleton--title" />
+          <div className="o-skeleton" />
+          <div className="o-skeleton o-skeleton--short" />
+          <p className="sr-only">Loading your account</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div id="main-content" className="flex items-center justify-center min-h-screen bg-backdrop">
-      <div className="panel p-8 max-w-md w-full mx-4">
-        <h1 className="text-2xl font-bold mb-6">Welcome to E-Logbook</h1>
+    <div id="main-content" className="o-page">
+      <div className="o-sheet">
+        <div className="o-brand">
+          <span className="o-brand__mark" aria-hidden="true">EL</span>
+          <div>
+            <p className="o-brand__name">E-Logbook</p>
+            <p className="o-brand__note">First-run setup</p>
+          </div>
+        </div>
+
+        <div
+          className="o-rail"
+          role="progressbar"
+          aria-valuemin={1}
+          aria-valuemax={2}
+          aria-valuenow={step}
+          aria-label={`Step ${step} of 2: ${step === 1 ? 'Account' : 'Profile'}`}
+        >
+          <span className="o-rail__seg o-rail__seg--done" />
+          <span className={'o-rail__seg' + (step === 2 ? ' o-rail__seg--done' : '')} />
+        </div>
 
         {step === 1 && (
-          <div className="space-y-4">
-            <h2 className="text-lg font-semibold">Your account</h2>
-            <p className="text-sm text-text-muted">
-              You are joining as <strong className="text-text-primary capitalize">{profile.role.replace('_', ' ')}</strong>.
-              Your program administrator sets roles — contact them if this is wrong.
-            </p>
-            <button
-              onClick={() => setStep(2)}
-              className="w-full min-h-[44px] rounded-lg bg-primary px-4 py-2 text-text-on-primary"
-            >
-              Continue
-            </button>
-          </div>
+          <>
+            <div className="o-step">
+              <div className="o-step__icon o-step__icon--accent">
+                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path d="M10 8a3 3 0 100-6 3 3 0 000 6zM3.465 14.493a1.23 1.23 0 00.41 1.412A9.957 9.957 0 0010 18c2.31 0 4.438-.784 6.131-2.1.43-.333.604-.903.408-1.41a7.002 7.002 0 00-13.074.003z" />
+                </svg>
+              </div>
+              <h1 className="o-title">Welcome to E-Logbook</h1>
+              <p className="o-lede">
+                You are joining as <strong>{profile.role.replace('_', ' ')}</strong>. Your program
+                administrator sets roles, so contact them if this is wrong.
+              </p>
+            </div>
+            <div className="o-actions o-actions--center">
+              <button type="button" onClick={() => setStep(2)} className="o-btn o-btn--primary">
+                Continue
+              </button>
+            </div>
+          </>
         )}
 
         {step === 2 && (
-          <div className="space-y-4">
-            <h2 className="text-lg font-semibold">Your Profile</h2>
-            <p className="text-sm text-text-muted">Enter your details.</p>
-            <div>
-              <label htmlFor="full-name" className="block text-xs mb-1">Full Name</label>
-              <input
-                id="full-name"
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-neutral-dark border border-border"
-                placeholder="Dr. Jane Smith"
-              />
+          <>
+            <div className="o-step">
+              <div className="o-step__icon o-step__icon--accent">
+                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path d="M10 8a3 3 0 100-6 3 3 0 000 6zM3.465 14.493a1.23 1.23 0 00.41 1.412A9.957 9.957 0 0010 18c2.31 0 4.438-.784 6.131-2.1.43-.333.604-.903.408-1.41a7.002 7.002 0 00-13.074.003z" />
+                </svg>
+              </div>
+              <h1 className="o-title">Your profile</h1>
+              <p className="o-lede">Enter your details so the logbook can address you correctly.</p>
             </div>
-            <div>
-              <label htmlFor="specialty" className="block text-xs mb-1">Specialty</label>
-              <select
-                id="specialty"
-                value={specialty}
-                onChange={(e) => setSpecialty(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-neutral-dark border border-border"
-              >
-                <option value="">Select specialty</option>
-                {specialties.map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
+
+            <div className="o-form">
+              <div className="o-field">
+                <label htmlFor="full-name">Full name</label>
+                <input
+                  id="full-name"
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="o-input"
+                  placeholder="Dr. Jane Smith"
+                />
+              </div>
+              <div className="o-field">
+                <label htmlFor="specialty">Specialty</label>
+                <select
+                  id="specialty"
+                  value={specialty}
+                  onChange={(e) => setSpecialty(e.target.value)}
+                  className="o-select"
+                >
+                  <option value="">Select specialty</option>
+                  {specialties.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+
+              {error && <p role="alert" className="o-note o-note--error">{error}</p>}
+
+              <div className="o-actions o-actions--split">
+                <button type="button" onClick={() => setStep(1)} className="o-btn o-btn--secondary">
+                  Back
+                </button>
+                <button
+                  type="button"
+                  onClick={completeOnboarding}
+                  disabled={loading || !fullName}
+                  className="o-btn o-btn--primary"
+                >
+                  {loading ? 'Saving…' : 'Complete setup'}
+                </button>
+              </div>
             </div>
-            <div className="flex gap-2 pt-4">
-              <button onClick={() => setStep(1)} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-raised">Back</button>
-              <button
-                onClick={completeOnboarding}
-                disabled={loading || !fullName}
-                className="px-4 py-2 rounded-lg bg-primary text-white disabled:opacity-50"
-              >
-                {loading ? 'Saving...' : 'Complete Setup'}
-              </button>
-            </div>
-            {error && <p className="text-fg-danger text-sm mt-2">{error}</p>}
-          </div>
+          </>
         )}
       </div>
     </div>
