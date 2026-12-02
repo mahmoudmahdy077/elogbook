@@ -136,7 +136,10 @@ export default function QuickAddCase({ isOpen, onClose, onSaved, tenantSlug: _te
       template_id: selectedTemplateId,
       case_date: caseDate,
       field_values: fieldValues,
-      status: canSelfApprove ? 'approved' : 'pending',
+      // Loop 7: residents insert a draft and submit through the shared route
+      // (approval rows, webhook, push). Supervisors+ keep pre-approved insert,
+      // which now records its approval row in the database.
+      status: canSelfApprove ? 'approved' : 'draft',
       is_deidentified: isDeidentified,
     };
 
@@ -160,14 +163,28 @@ export default function QuickAddCase({ isOpen, onClose, onSaved, tenantSlug: _te
       insertData.patient_hash = null;
     }
 
-    const { error } = await supabase.from('case_entries').insert(insertData);
+    const { data: created, error } = await supabase.from('case_entries').insert(insertData).select('id').single();
     if (error) {
       setErrors([error.message]);
       setSaving(false);
       return;
     }
 
-    showToast(canSelfApprove ? 'Case saved' : 'Case submitted for approval', 'success');
+    let submitted = true;
+    if (!canSelfApprove && created?.id) {
+      try {
+        const res = await fetch(`/${_tenantSlug}/cases/${created.id}/submit`, { method: 'POST' });
+        submitted = res.ok;
+      } catch {
+        submitted = false;
+      }
+    }
+
+    if (!submitted) {
+      showToast('Case saved as a draft, but submission failed. Open My Cases to submit it.', 'error');
+    } else {
+      showToast(canSelfApprove ? 'Case saved' : 'Case submitted for approval', 'success');
+    }
     if (close) {
       resetForm();
       onClose();

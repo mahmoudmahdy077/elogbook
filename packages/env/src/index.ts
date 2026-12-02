@@ -48,6 +48,7 @@ const optionalSchema = z.object({
   NEXT_PUBLIC_POSTHOG_HOST: z.string().url().optional(),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   ANALYZE: z.string().optional().transform((v) => v === 'true'),
+  DISABLE_MFA: z.enum(['true', 'false']).optional(),
 });
 
 const baseEnvSchema = webPublicSchema.merge(webServerSchema).merge(optionalSchema);
@@ -78,6 +79,14 @@ const envSchema = baseEnvSchema.superRefine((data, ctx) => {
       path: ['TRUSTED_PROXY_HOPS'],
       message:
         'TRUSTED_PROXY_HOPS is required in production. Set 0 (trust nothing, use socket peer) or 1 (single Caddy hop, pilot default).',
+    });
+  }
+  if (data.NODE_ENV === 'production' && data.DISABLE_MFA === 'true') {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['DISABLE_MFA'],
+      message:
+        'DISABLE_MFA=true is not allowed in production: privileged roles must complete MFA.',
     });
   }
 });
