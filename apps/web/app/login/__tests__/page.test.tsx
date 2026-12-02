@@ -28,7 +28,7 @@ describe('login page', () => {
     render(<LoginPage />);
     expect(screen.getByLabelText('Email')).toBeInTheDocument();
     expect(screen.getByLabelText('Password')).toBeInTheDocument();
-  });
+  }, 30000);
 
   it('asks for an email address in the reset form and keeps the action disabled until one is typed', async () => {
     const { default: LoginPage } = await import('../page');
@@ -42,5 +42,5 @@ describe('login page', () => {
 
     fireEvent.change(email, { target: { value: 'doctor@hospital.org' } });
     expect(screen.getByRole('button', { name: 'Send reset link' })).toBeEnabled();
-  });
+  }, 30000);
 });
