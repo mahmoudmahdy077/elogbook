@@ -262,4 +262,4 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          deno test --no-lock --no-check --allow-import --allow-net=localhost --allow-env supabase/functions/payment-webhook/index.test.ts 2>&1 | tail -n 20
+          deno test --no-lock --no-check --allow-import --allow-net=localhost --allow-env supabase/functions/payment-webhook/index.test.ts supabase/functions/_shared/export-audit.test.ts 2>&1 | tail -n 20
