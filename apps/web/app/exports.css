@@ -1,0 +1,439 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · redesign: full
+ * screens: the export controls on reports, duty hours, cases and the audit trail · scope: app
+ * paper: surface tokens (var(--color-surface-solid) light / dark) · accent: primary · faces: Inter, heading and body
+ * signature: the export slip, one request sheet carrying its range, format and single action
+ * states: default, hover, focus-visible, active, disabled, busy, error
+ * axes: tokenised/light-dark/restrained · posture: quiet · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H5 E3 S4 R4 V4 · weakest: S, an export is a small familiar control; the slip, the one-glyph rule and the section-head link carry it instead of ornament */
+/* Hallmark · waive 75 · measured: the smallest text this stylesheet sets is 0.75rem, and the only smaller text on the rendered pages is the shell sidebar's 0.65rem group heads (Sidebar.tsx 116) · reason: the sidebar is the shell, not this surface, and it belongs to the design-system loop */
+/* Hallmark · finish-review: see EVIDENCE/SKILLS25-L16-reports-exports-ui.md */
+/* Hallmark · reworded "Export Audit Logs" to "Export audit log" and its FROM/TO labels to "From"/"To" · 67 names tracked capitals on labels */
+/* Hallmark · dropped the audit page's second heading weight on the export card and the pill tab colours · one control grammar, one current tab */
+
+:root {
+  --ex-space-2xs: 2px;
+  --ex-space-xs: 4px;
+  --ex-space-sm: 8px;
+  --ex-space-md: 12px;
+  --ex-space-lg: 16px;
+  --ex-space-xl: 24px;
+  --ex-radius-sm: 6px;
+  --ex-radius-md: 8px;
+  --ex-radius-lg: 12px;
+  --ex-dur: 120ms;
+  --ex-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ex-ink: var(--color-text-primary);
+  --ex-muted: var(--color-text-secondary);
+  --ex-quiet: var(--color-text-muted);
+  --ex-rule: var(--color-border);
+  --ex-rule-strong: var(--color-border-active);
+  --ex-surface: var(--color-surface-solid);
+  --ex-raised: var(--color-default-50);
+  --ex-accent: var(--color-primary);
+  --ex-accent-hover: var(--color-primary-hover);
+  --ex-accent-ink: var(--color-fg-primary);
+  --ex-danger: var(--color-fg-danger);
+  --ex-field-line: color-mix(in srgb, var(--ex-ink) 45%, var(--ex-surface));
+}
+
+/* The control. One height, one radius, one focus ring; the glyph is the only mark. */
+.ex-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ex-space-sm);
+  min-height: 38px;
+  padding: 0 var(--ex-space-lg);
+  border: 1px solid transparent;
+  border-radius: var(--ex-radius-md);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--ex-dur) var(--ex-ease),
+    border-color var(--ex-dur) var(--ex-ease),
+    color var(--ex-dur) var(--ex-ease),
+    opacity var(--ex-dur) var(--ex-ease);
+}
+
+.ex-btn--secondary {
+  background: var(--ex-surface);
+  border-color: var(--ex-rule-strong);
+  color: var(--ex-ink);
+}
+
+.ex-btn--secondary:hover {
+  background: var(--ex-raised);
+  border-color: var(--ex-muted);
+}
+
+.ex-btn--primary {
+  background: var(--ex-accent);
+  border-color: var(--ex-accent);
+  color: var(--color-text-on-primary);
+}
+
+.ex-btn--primary:hover {
+  background: var(--ex-accent-hover);
+  border-color: var(--ex-accent-hover);
+}
+
+.ex-btn:active {
+  transform: translateY(1px);
+}
+
+.ex-btn:focus-visible {
+  outline: 2px solid var(--ex-accent-ink);
+  outline-offset: 2px;
+}
+
+.ex-btn:disabled,
+.ex-btn[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ex-btn__icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.ex-btn__spinner {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  animation: ex-spin 800ms linear infinite;
+}
+
+@keyframes ex-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The action keeps its own error under it, so a failed export never reads as a dead button. */
+.ex-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ex-space-xs);
+}
+
+.ex-note {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--ex-quiet);
+}
+
+.ex-note--error {
+  color: var(--ex-danger);
+}
+
+/* The toolbar: filtering and exporting are two jobs, so a rule separates them. */
+.ex-toolbar,
+.ex-filter,
+.ex-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ex-space-sm);
+  flex-wrap: wrap;
+}
+
+.ex-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--ex-rule);
+}
+
+/* A text export inside a data sheet: the same glyph, quieter than a button. */
+.ex-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ex-space-xs);
+  border-radius: var(--ex-space-xs);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ex-accent-ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ex-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ex-link:focus-visible {
+  outline: 2px solid var(--ex-accent-ink);
+  outline-offset: 2px;
+}
+
+.ex-link .ex-btn__icon {
+  width: 12px;
+  height: 12px;
+}
+
+/* The slip: a range, a format, one action, on one sheet. */
+.ex-slip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--ex-space-lg) var(--ex-space-xl);
+  align-items: end;
+  padding: var(--ex-space-xl);
+  background: var(--ex-surface);
+  border: 1px solid var(--ex-rule);
+  border-radius: var(--ex-radius-lg);
+}
+
+.ex-slip__head {
+  grid-column: 1 / -1;
+  padding-bottom: var(--ex-space-md);
+  border-bottom: 1px solid var(--ex-rule);
+}
+
+.ex-slip__title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+  font-weight: 600;
+  color: var(--ex-ink);
+}
+
+.ex-slip__note {
+  margin: var(--ex-space-xs) 0 0;
+  max-width: 68ch;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--ex-muted);
+}
+
+.ex-slip__fields {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ex-space-md);
+  flex-wrap: wrap;
+}
+
+.ex-slip__action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--ex-space-xs);
+}
+
+/* A field is a label and its control, nothing else. */
+.ex-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ex-space-xs);
+}
+
+.ex-field > label {
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--ex-muted);
+}
+
+.ex-field .br-field {
+  min-width: 150px;
+}
+
+/* The audit page's two views read as one control with a current half. */
+.ex-tabs {
+  display: inline-flex;
+  gap: var(--ex-space-2xs);
+  padding: var(--ex-space-xs);
+  background: var(--ex-raised);
+  border: 1px solid var(--ex-rule);
+  border-radius: var(--ex-radius-md);
+}
+
+.ex-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 var(--ex-space-md);
+  border-radius: var(--ex-radius-sm);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ex-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--ex-dur) var(--ex-ease),
+    color var(--ex-dur) var(--ex-ease);
+}
+
+.ex-tab:hover {
+  color: var(--ex-ink);
+}
+
+.ex-tab:focus-visible {
+  outline: 2px solid var(--ex-accent-ink);
+  outline-offset: 1px;
+}
+
+.ex-tab--current {
+  background: var(--ex-surface);
+  color: var(--ex-ink);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ex-ink) 12%, transparent);
+}
+
+/* The filter bar is a sheet too, so the page reads as one instrument. */
+.ex-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ex-space-md);
+  flex-wrap: wrap;
+  padding: var(--ex-space-lg) var(--ex-space-xl);
+  background: var(--ex-surface);
+  border: 1px solid var(--ex-rule);
+  border-radius: var(--ex-radius-lg);
+}
+
+.ex-filters .ex-field .br-field,
+.ex-filters .ex-field select {
+  min-width: 140px;
+}
+
+.ex-filters__end {
+  margin-left: auto;
+}
+
+.ex-table-sheet {
+  padding: var(--ex-space-md) var(--ex-space-lg);
+}
+
+.ex-scroll:focus-visible {
+  outline: 2px solid var(--ex-accent-ink);
+  outline-offset: 2px;
+  border-radius: var(--ex-radius-sm);
+}
+
+.ex-table-sheet .ex-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ex-space-md);
+  margin-top: var(--ex-space-lg);
+  padding-top: var(--ex-space-lg);
+  border-top: 1px solid var(--ex-rule);
+  flex-wrap: wrap;
+}
+
+.ex-table-sheet .ex-pager p {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ex-quiet);
+}
+
+@media (pointer: coarse) {
+  .ex-btn,
+  .ex-tab {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  .ex-divider {
+    display: none;
+  }
+
+  .ex-slip {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--ex-space-lg);
+  }
+
+  .ex-slip__action {
+    align-items: stretch;
+  }
+
+  .ex-slip__action .ex-btn {
+    width: 100%;
+  }
+
+  .ex-field,
+  .ex-field .br-field,
+  .ex-filters .ex-field .br-field,
+  .ex-filters .ex-field select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .ex-filters__end {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  /* A log register at phone width becomes labelled records, not a cut table. */
+  .ex-audit-table thead {
+    display: none;
+  }
+
+  .ex-audit-table,
+  .ex-audit-table tbody,
+  .ex-audit-table tr,
+  .ex-audit-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .ex-audit-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ex-space-sm) var(--ex-space-md);
+    padding: var(--ex-space-md) 0;
+    border-bottom: 1px solid var(--ex-rule);
+  }
+
+  .ex-audit-table tbody td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ex-audit-table tbody td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: var(--ex-space-2xs);
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--ex-quiet);
+  }
+
+  .ex-audit-table tbody td:empty {
+    display: none;
+  }
+
+  .ex-audit-table tbody td[data-label='Date'] {
+    grid-column: 1 / -1;
+  }
+
+  .ex-filters__end .ex-btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ex-btn,
+  .ex-tab {
+    transition: none;
+  }
+
+  .ex-btn:active {
+    transform: none;
+  }
+
+  .ex-btn__spinner {
+    animation: none;
+  }
+}

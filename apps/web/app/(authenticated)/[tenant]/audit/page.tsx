@@ -8,7 +8,7 @@ import AuditExportUI from '@/components/AuditExportUI';
 const PAGE_SIZE = 20;
 
 const ACTION_TYPES = [
-  { value: '', label: 'All Actions' },
+  { value: '', label: 'All actions' },
   { value: 'create', label: 'Create' },
   { value: 'update', label: 'Update' },
   { value: 'delete', label: 'Delete' },
@@ -21,7 +21,7 @@ const ACTION_TYPES = [
 ];
 
 const RESOURCE_TYPES = [
-  { value: '', label: 'All Tables' },
+  { value: '', label: 'All tables' },
   { value: 'case_entries', label: 'Case entries' },
   { value: 'profiles', label: 'Profiles' },
   { value: 'tenants', label: 'Tenants' },
@@ -115,8 +115,13 @@ export default async function AuditPage({
 
   if (error) {
     return (
-      <div>
-        <h1 className="text-2xl font-bold mb-6">Audit Trail</h1>
+      <div className="br-page">
+        <div className="br-head">
+          <div>
+            <h1>Audit trail</h1>
+            <p>Every recorded action in this institution, newest first.</p>
+          </div>
+        </div>
         <ErrorDisplay message={error.message} />
       </div>
     );
@@ -139,86 +144,105 @@ export default async function AuditPage({
     return id.slice(-8);
   };
 
+  // The filters without the view, so "All events" really leaves the suspicious view.
   const filterParams = new URLSearchParams();
   if (date_from) filterParams.set('date_from', date_from);
   if (date_to) filterParams.set('date_to', date_to);
   if (action_type) filterParams.set('action_type', action_type);
   if (resource_type) filterParams.set('resource_type', resource_type);
   if (user_id) filterParams.set('user_id', user_id);
-  if (view) filterParams.set('view', view);
-  const filterSuffix = filterParams.toString() ? `&${filterParams.toString()}` : '';
-  const filterQuery = filterParams.toString() ? `?${filterParams.toString()}` : '';
+
+  const allHref = filterParams.toString()
+    ? `/${tenantSlug}/audit?${filterParams.toString()}`
+    : `/${tenantSlug}/audit`;
+
+  const suspiciousParams = new URLSearchParams(filterParams);
+  suspiciousParams.set('view', 'suspicious');
+  const suspiciousHref = `/${tenantSlug}/audit?${suspiciousParams.toString()}`;
+
+  const pageParams = new URLSearchParams(filterParams);
+  if (view) pageParams.set('view', view);
+  const pageSuffix = pageParams.toString() ? `&${pageParams.toString()}` : '';
+
+  const isSuspiciousView = view === 'suspicious';
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold mb-6">Audit Trail</h1>
-
-      <div className="flex gap-2 mb-4">
-        <Link
-          href={`/${tenantSlug}/audit${filterQuery}`}
-          className={'px-3 py-1.5 rounded-md text-sm ' + (view !== 'suspicious' ? 'bg-primary/15 text-fg-primary' : 'border border-border text-text-muted')}
-        >
-          All events
-        </Link>
-        <Link
-          href={`/${tenantSlug}/audit?view=suspicious${filterSuffix.replace(/^&/, '&')}`}
-          className={'px-3 py-1.5 rounded-md text-sm ' + (view === 'suspicious' ? 'bg-primary/15 text-fg-primary' : 'border border-border text-text-muted')}
-        >
-          Suspicious activity
-        </Link>
+    <div className="br-page">
+      <div className="br-head">
+        <div>
+          <h1>Audit trail</h1>
+          <p>Every recorded action in this institution, newest first.</p>
+        </div>
+        <nav className="ex-tabs" aria-label="Audit views">
+          <Link
+            href={allHref}
+            className={'ex-tab' + (!isSuspiciousView ? ' ex-tab--current' : '')}
+            aria-current={!isSuspiciousView ? 'page' : undefined}
+          >
+            All events
+          </Link>
+          <Link
+            href={suspiciousHref}
+            className={'ex-tab' + (isSuspiciousView ? ' ex-tab--current' : '')}
+            aria-current={isSuspiciousView ? 'page' : undefined}
+          >
+            Suspicious activity
+          </Link>
+        </nav>
       </div>
 
-      <form className="flex flex-wrap gap-3 mb-4 items-end">
-        <div>
-          <label htmlFor="date_from" className="block text-sm font-medium mb-1">From</label>
-          <input id="date_from" type="date" name="date_from" defaultValue={date_from || ''} className="px-3 py-2 rounded-lg bg-neutral-dark border border-border text-sm" />
+      <form className="ex-filters">
+        <div className="ex-field">
+          <label htmlFor="date_from">From</label>
+          <input id="date_from" type="date" name="date_from" defaultValue={date_from || ''} className="br-field" />
         </div>
-        <div>
-          <label htmlFor="date_to" className="block text-sm font-medium mb-1">To</label>
-          <input id="date_to" type="date" name="date_to" defaultValue={date_to || ''} className="px-3 py-2 rounded-lg bg-neutral-dark border border-border text-sm" />
+        <div className="ex-field">
+          <label htmlFor="date_to">To</label>
+          <input id="date_to" type="date" name="date_to" defaultValue={date_to || ''} className="br-field" />
         </div>
-        <div>
-          <label htmlFor="action_type" className="block text-sm font-medium mb-1">Action</label>
-          <select id="action_type" name="action_type" defaultValue={action_type || ''} className="px-3 py-2 rounded-lg bg-neutral-dark border border-border text-sm">
+        <div className="ex-field">
+          <label htmlFor="action_type">Action</label>
+          <select id="action_type" name="action_type" defaultValue={action_type || ''} className="br-field">
             {ACTION_TYPES.map((opt) => (
               <option key={opt.value} value={opt.value}>{opt.label}</option>
             ))}
           </select>
         </div>
-        <div>
-          <label htmlFor="resource_type" className="block text-sm font-medium mb-1">Table</label>
-          <select id="resource_type" name="resource_type" defaultValue={resource_type || ''} className="px-3 py-2 rounded-lg bg-neutral-dark border border-border text-sm">
+        <div className="ex-field">
+          <label htmlFor="resource_type">Table</label>
+          <select id="resource_type" name="resource_type" defaultValue={resource_type || ''} className="br-field">
             {RESOURCE_TYPES.map((opt) => (
               <option key={opt.value} value={opt.value}>{opt.label}</option>
             ))}
           </select>
         </div>
-        <div>
-          <label htmlFor="user_id" className="block text-sm font-medium mb-1">User UUID</label>
-          <input id="user_id" type="text" name="user_id" defaultValue={user_id || ''} placeholder="uuid" className="px-3 py-2 rounded-lg bg-neutral-dark border border-border text-sm" />
+        <div className="ex-field">
+          <label htmlFor="user_id">User UUID</label>
+          <input id="user_id" type="text" name="user_id" defaultValue={user_id || ''} placeholder="uuid" className="br-field" />
         </div>
         {view && <input type="hidden" name="view" value={view} />}
-        <button
-          type="submit"
-          className="inline-flex items-center rounded-full border border-border text-sm font-medium px-4 py-2.5 text-text-secondary hover:bg-neutral-dark transition-colors"
-        >
-          Filter
-        </button>
-        <div className="ml-auto">
-          <AuditExportUI
-            tenantSlug={tenantSlug}
-            dateFrom={date_from || ''}
-            dateTo={date_to || ''}
-          />
+        <div className="ex-filters__end">
+          <button type="submit" className="ex-btn ex-btn--secondary">Filter</button>
         </div>
       </form>
 
+      <AuditExportUI
+        tenantSlug={tenantSlug}
+        dateFrom={date_from || ''}
+        dateTo={date_to || ''}
+      />
+
       {(!logs || logs.length === 0) ? (
-        <p className="text-text-muted">No audit entries found.</p>
+        <p className="ex-note">No audit entries found.</p>
       ) : (
-        <div className="panel p-4">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm" aria-label="Audit logs table">
+        <section className="br-sheet ex-table-sheet" aria-label="Audit log">
+          <div
+            className="overflow-x-auto ex-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Audit log table, scrollable"
+          >
+            <table className="w-full text-sm ex-audit-table" aria-label="Audit logs table">
               <thead>
                 <tr className="border-b border-divider text-left">
                   <th className="pb-3 font-semibold text-text-muted">Date</th>
@@ -232,12 +256,12 @@ export default async function AuditPage({
               <tbody>
                 {logs.map((log: AuditLogRow) => (
                   <tr key={log.id} className="border-b border-divider">
-                    <td className="py-2.5 clinical-data">{new Date(log.created_at).toLocaleString()}</td>
-                    <td className="py-2.5">{log.action}</td>
-                    <td className="py-2.5 clinical-data">{log.resource_type} / {formatUUID(log.resource_id)}</td>
-                    <td className="py-2.5 clinical-data">{formatUUID(log.user_id)}</td>
-                    <td className="py-2.5">{log.ip_address || '—'}</td>
-                    <td className="py-2.5">
+                    <td className="py-2.5 clinical-data" data-label="Date">{new Date(log.created_at).toLocaleString()}</td>
+                    <td className="py-2.5" data-label="Action">{log.action}</td>
+                    <td className="py-2.5 clinical-data" data-label="Resource">{log.resource_type} / {formatUUID(log.resource_id)}</td>
+                    <td className="py-2.5 clinical-data" data-label="User">{formatUUID(log.user_id)}</td>
+                    <td className="py-2.5" data-label="IP">{log.ip_address || '—'}</td>
+                    <td className="py-2.5" data-label="Flag">
                       {isSuspicious(log.action) && (
                         <span className="text-xs px-1.5 py-0.5 rounded-full bg-danger/20 text-fg-danger">suspicious</span>
                       )}
@@ -248,29 +272,29 @@ export default async function AuditPage({
             </table>
           </div>
           {totalPages > 1 && (
-            <div className="flex items-center justify-between mt-4 pt-4 border-t border-divider">
-              <p className="text-sm text-text-muted">Page {page} of {totalPages}</p>
-              <div className="flex gap-2">
+            <div className="ex-pager">
+              <p>Page {page} of {totalPages}</p>
+              <div className="ex-actions">
                 {page > 1 && (
                   <Link
-                    href={`/${tenantSlug}/audit?page=${page - 1}${filterSuffix}`}
-                    className="inline-flex items-center rounded-full border border-border text-sm font-medium px-4 py-2.5 text-text-secondary hover:bg-neutral-dark transition-colors"
+                    href={`/${tenantSlug}/audit?page=${page - 1}${pageSuffix}`}
+                    className="ex-btn ex-btn--secondary"
                   >
                     Previous
                   </Link>
                 )}
                 {page < totalPages && (
                   <Link
-                    href={`/${tenantSlug}/audit?page=${page + 1}${filterSuffix}`}
-                    className="inline-flex items-center rounded-full bg-primary text-text-on-primary px-4 py-2.5 text-sm font-medium hover:opacity-90 transition-opacity"
+                    href={`/${tenantSlug}/audit?page=${page + 1}${pageSuffix}`}
+                    className="ex-btn ex-btn--primary"
                   >
-                    Next Page
+                    Next page
                   </Link>
                 )}
               </div>
             </div>
           )}
-        </div>
+        </section>
       )}
     </div>
   );

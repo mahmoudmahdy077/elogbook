@@ -3,6 +3,7 @@ import { createServerSupabase } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import DutyHoursChart from '@/components/DutyHoursChart';
 import ErrorDisplay from '@/components/ErrorDisplay';
+import { DownloadGlyph } from '@/components/ExportGlyph';
 
 export default async function DutyHoursReportPage({ params, searchParams }: { params: Promise<{ tenant: string }>; searchParams: Promise<{ date_from?: string; date_to?: string }> }) {
   const { tenant: tenantSlug } = await params;
@@ -40,9 +41,10 @@ export default async function DutyHoursReportPage({ params, searchParams }: { pa
           <p>Hours recorded for the current week, with the 80-hour guard.</p>
         </div>
         <a
-          className="br-btn br-btn--secondary"
+          className="ex-btn ex-btn--secondary"
           href={`/api/${tenantSlug}/reports/duty-hours.csv?date_from=${date_from || ''}&date_to=${date_to || ''}`}
         >
+          <DownloadGlyph />
           Export CSV
         </a>
       </div>
