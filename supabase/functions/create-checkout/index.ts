@@ -2,6 +2,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno';
 import { authenticate, corsHeaders, escapeHtml, ALLOWED_ORIGINS } from '../_shared/auth.ts';
+import { isPlanEligible } from '../_shared/billing.ts';
 
 const AUTHORIZED_ROLES = ['director', 'institution_admin', 'admin'];
 
@@ -102,7 +103,7 @@ serve(async (req) => {
 
   const { data: plan, error: planError } = await supabase
     .from('subscription_plans')
-    .select('id, name, stripe_price_id')
+    .select('id, name, stripe_price_id, tenant_type')
     .eq('id', plan_id)
     .single();
 
@@ -143,10 +144,20 @@ serve(async (req) => {
   // The checkout return URLs must point at the tenant's billing page.
   const { data: tenantRow } = await serviceSupabase
     .from('tenants')
-    .select('slug')
+    .select('slug, tenant_type')
     .eq('id', tenantId)
     .maybeSingle();
   const returnSlug = (tenantRow as { slug?: string } | null)?.slug ?? '';
+
+  // A plan belongs to one tenant type; the billing page filters by it, and the
+  // checkout must too, or an individual account could buy an institution plan.
+  const tenantType = (tenantRow as { tenant_type?: string } | null)?.tenant_type ?? null;
+  if (!isPlanEligible(plan as { tenant_type?: string } | null, tenantType)) {
+    return new Response(
+      JSON.stringify({ error: 'Plan is not available for this account type' }),
+      { status: 403, headers: { ...headers, 'Content-Type': 'application/json' } }
+    );
+  }
 
   if (gateway === 'stripe') {
     const priceId = (plan as any).stripe_price_id;

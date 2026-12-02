@@ -9,3 +9,17 @@ major_version = 17
 [edge_runtime]
 enabled = true
 deno_version = 2
+
+[auth]
+# D9 hardening (2026-11-30): mirror these in the hosted project dashboard.
+# 12 chars matches the demo/e2e credential length; complexity is enforced by
+# the app schemas, not by a character-class rule that would break existing
+# accounts.
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+minimum_password_length = 12
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
