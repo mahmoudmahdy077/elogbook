@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 
@@ -18,6 +18,8 @@ export default function OnboardingPage() {
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [loadState, setLoadState] = useState<'loading' | 'error' | 'ready'>('loading');
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const [fullName, setFullName] = useState('');
   const [specialty, setSpecialty] = useState('');
   const [loading, setLoading] = useState(false);
@@ -45,10 +47,19 @@ export default function OnboardingPage() {
         router.replace(tenant?.slug ? `/${tenant.slug}/dashboard` : '/login');
         return;
       }
-      setProfile(p as Profile);
+      if (p) {
+        setProfile(p as Profile);
+        setLoadState('ready');
+      } else {
+        setLoadState('error');
+      }
     };
     loadProfile();
   }, [router]);
+
+  useEffect(() => {
+    if (loadState === 'ready') titleRef.current?.focus();
+  }, [step, loadState]);
 
   const specialties = ['Surgery', 'Internal Medicine', 'Pediatrics', 'Emergency', 'Radiology', 'Cardiology', 'Neurology', 'Orthopedics', 'Psychiatry'];
 
@@ -77,6 +88,29 @@ export default function OnboardingPage() {
     }
     setLoading(false);
   };
+
+  if (loadState === 'error') {
+    return (
+      <div className="o-page">
+        <div className="o-sheet">
+          <div className="o-brand">
+            <span className="o-brand__mark" aria-hidden="true">EL</span>
+            <div>
+              <p className="o-brand__name">E-Logbook</p>
+              <p className="o-brand__note">First-run setup</p>
+            </div>
+          </div>
+          <h1 className="o-title">We couldn&apos;t load your account</h1>
+          <p className="o-lede">
+            Sign in again, or contact your program administrator if this keeps happening.
+          </p>
+          <div className="o-actions o-actions--center">
+            <a href="/login" className="o-btn o-btn--primary">Back to sign-in</a>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!profile) {
     return (
@@ -129,7 +163,7 @@ export default function OnboardingPage() {
                   <path d="M10 8a3 3 0 100-6 3 3 0 000 6zM3.465 14.493a1.23 1.23 0 00.41 1.412A9.957 9.957 0 0010 18c2.31 0 4.438-.784 6.131-2.1.43-.333.604-.903.408-1.41a7.002 7.002 0 00-13.074.003z" />
                 </svg>
               </div>
-              <h1 className="o-title">Welcome to E-Logbook</h1>
+              <h1 className="o-title" ref={titleRef} tabIndex={-1}>Welcome to E-Logbook</h1>
               <p className="o-lede">
                 You are joining as <strong>{profile.role.replace('_', ' ')}</strong>. Your program
                 administrator sets roles, so contact them if this is wrong.
@@ -151,7 +185,7 @@ export default function OnboardingPage() {
                   <path d="M10 8a3 3 0 100-6 3 3 0 000 6zM3.465 14.493a1.23 1.23 0 00.41 1.412A9.957 9.957 0 0010 18c2.31 0 4.438-.784 6.131-2.1.43-.333.604-.903.408-1.41a7.002 7.002 0 00-13.074.003z" />
                 </svg>
               </div>
-              <h1 className="o-title">Your profile</h1>
+              <h1 className="o-title" ref={titleRef} tabIndex={-1}>Your profile</h1>
               <p className="o-lede">Enter your details so the logbook can address you correctly.</p>
             </div>
 

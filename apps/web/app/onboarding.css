@@ -122,6 +122,11 @@ body {
   text-align: center;
 }
 
+.o-step-region:focus,
+.o-title:focus {
+  outline: none;
+}
+
 .o-step__icon {
   display: inline-flex;
   align-items: center;

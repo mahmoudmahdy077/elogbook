@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { createClient } from '@/lib/supabase/client';
@@ -35,6 +35,11 @@ export default function OnboardingWizard({
   const [profileName, setProfileName] = useState(initialName);
   const [specialty, setSpecialty] = useState(initialSpecialty || '');
   const [submitting, setSubmitting] = useState(false);
+  const stepRegion = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    stepRegion.current?.focus();
+  }, [currentStep]);
 
   const saveProfile = useCallback(async (name: string, spec: string) => {
     const { error } = await supabase
@@ -128,6 +133,7 @@ export default function OnboardingWizard({
         ))}
       </div>
 
+      <div ref={stepRegion} tabIndex={-1} className="o-step-region">
       <AnimatePresence mode="wait">
         {currentStep === 0 && (
           <StepProfile
@@ -213,6 +219,7 @@ export default function OnboardingWizard({
           </motion.div>
         )}
       </AnimatePresence>
+      </div>
     </div>
   );
 }

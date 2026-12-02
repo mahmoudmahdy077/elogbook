@@ -8,10 +8,8 @@ export default function NotFound() {
         <p className="o-error__text">
           The address may be wrong, or the page was moved. Sign in to reach your logbook.
         </p>
-        <p className="o-error__code">404</p>
         <div className="o-error__actions">
           <Link href="/login" className="o-btn o-btn--primary">Go to sign in</Link>
-          <Link href="/" className="o-btn o-btn--secondary">Back to home</Link>
         </div>
       </div>
     </div>
