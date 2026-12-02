@@ -1,5 +1,5 @@
 import { assertEquals, assertMatch } from 'jsr:@std/assert';
-import { buildExportAuditRows, resolveExportIdentity } from './export-audit.ts';
+import { buildExportAuditRows, buildResourceAuditRows, resolveExportIdentity } from './export-audit.ts';
 
 const TENANT = '00000000-0000-4000-8000-0000000000a1';
 const USER = '00000000-0000-4000-8000-0000000000a2';
@@ -45,4 +45,23 @@ Deno.test('a joined tenants array is read as the caller tenant', () => {
   );
 
   assertEquals(identity.tenantLabel, 'demo');
+});
+
+Deno.test('the WebADS export gets one row per resident, each carrying a uuid', () => {
+  const rows = buildResourceAuditRows({
+    tenantId: TENANT,
+    userId: USER,
+    action: 'webads_export',
+    resourceType: 'case_entries',
+    resourceIds: [CASE_A, CASE_B],
+    changes: { resident_count: 2, case_count: 5, format: 'webads_xml' },
+  });
+
+  assertEquals(rows.length, 2);
+  assertEquals(rows.map((r) => r.resource_id), [CASE_A, CASE_B]);
+  for (const row of rows) {
+    assertMatch(row.resource_id, UUID);
+    assertEquals(row.action, 'webads_export');
+    assertEquals(row.changes.case_count, 5);
+  }
 });

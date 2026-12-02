@@ -26,25 +26,46 @@ export interface ExportPayloadIdentity {
   tenant?: string;
 }
 
+export interface ResourceAuditInput {
+  tenantId: string;
+  userId: string | null;
+  action: string;
+  resourceType: string;
+  resourceIds: string[];
+  changes: Record<string, unknown>;
+}
+
 /**
- * One audit row per exported case. `audit_logs.resource_id` is a uuid, so a
- * joined id list never fits: the insert used to fail silently for every
- * multi-case export and no PHI export was recorded.
+ * One audit row per exported resource. `audit_logs.resource_id` is a uuid, so
+ * a joined id list never fits: the insert used to fail silently for every
+ * multi-resource export and no PHI export was recorded.
  */
+export function buildResourceAuditRows(input: ResourceAuditInput): ExportAuditRow[] {
+  return input.resourceIds.map((id) => ({
+    tenant_id: input.tenantId,
+    user_id: input.userId,
+    action: input.action,
+    resource_type: input.resourceType,
+    resource_id: id,
+    changes: input.changes,
+  }));
+}
+
+/** The PDF case export: one row per case. */
 export function buildExportAuditRows(
   tenantId: string,
   userId: string | null,
   caseIds: string[],
   residentName: string,
 ): ExportAuditRow[] {
-  return caseIds.map((id) => ({
-    tenant_id: tenantId,
-    user_id: userId,
+  return buildResourceAuditRows({
+    tenantId,
+    userId,
     action: 'pdf_export',
-    resource_type: 'case_entries',
-    resource_id: id,
+    resourceType: 'case_entries',
+    resourceIds: caseIds,
     changes: { case_count: caseIds.length, resident_name: residentName, format: 'pdf' },
-  }));
+  });
 }
 
 /**
