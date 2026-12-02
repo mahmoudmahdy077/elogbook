@@ -57,9 +57,9 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
   const specialtyCounts: Record<string, number> = rpc.specialty_counts ?? {};
 
   const evalStats = {
-    clinical: String(rpc.eval_averages?.clinical ?? 0),
-    prof: String(rpc.eval_averages?.prof ?? 0),
-    proc: String(rpc.eval_averages?.proc ?? 0),
+    clinical: Number(rpc.eval_averages?.clinical ?? 0).toFixed(1),
+    prof: Number(rpc.eval_averages?.prof ?? 0).toFixed(1),
+    proc: Number(rpc.eval_averages?.proc ?? 0).toFixed(1),
   };
 
   const maxSpecialty = Math.max(1, ...Object.values(specialtyCounts));

@@ -67,7 +67,8 @@ export default function AuditExportUI({ tenantSlug, dateFrom, dateTo }: AuditExp
           Export audit log
         </h2>
         <p className="ex-slip__note">
-          Exports up to 10,000 of the most recent entries in the selected range, as CSV.
+          Prefilled from the filters above; the range here applies to the export only. Writes up to
+          10,000 of the most recent entries as CSV.
         </p>
       </div>
 

@@ -135,6 +135,22 @@
   color: var(--ex-danger);
 }
 
+/* A flag keeps a readable edge: the tint marks it, the border and text carry the contrast. */
+.ex-flag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 var(--ex-space-sm);
+  border: 1px solid color-mix(in srgb, var(--ex-danger) 45%, var(--ex-surface));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ex-danger) 12%, var(--ex-surface));
+  color: var(--ex-danger);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 /* The toolbar: filtering and exporting are two jobs, so a rule separates them. */
 .ex-toolbar,
 .ex-filter,
@@ -350,6 +366,11 @@
   .ex-slip {
     grid-template-columns: minmax(0, 1fr);
     padding: var(--ex-space-lg);
+  }
+
+  .ex-slip__fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .ex-slip__action {

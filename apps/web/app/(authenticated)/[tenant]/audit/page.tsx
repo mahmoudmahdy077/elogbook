@@ -263,7 +263,7 @@ export default async function AuditPage({
                     <td className="py-2.5" data-label="IP">{log.ip_address || '—'}</td>
                     <td className="py-2.5" data-label="Flag">
                       {isSuspicious(log.action) && (
-                        <span className="text-xs px-1.5 py-0.5 rounded-full bg-danger/20 text-fg-danger">suspicious</span>
+                        <span className="ex-flag">suspicious</span>
                       )}
                     </td>
                   </tr>
