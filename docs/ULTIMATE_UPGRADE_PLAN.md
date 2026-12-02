@@ -37,8 +37,14 @@
 > I/O-free liveness probe by design — do NOT conflate them, see D-6 note in the ready route).
 > Remaining open: 48 + 50 need product-owner decisions (48's required PR review would block the
 > direct-push-to-main workflow; 50's tracked config.toml would re-leak the project_ref Task 45
-> stripped); 55 needs an external Sentry project; 46 needs interactive EAS auth; 56 is code-doable;
+> stripped); 55 needs an external Sentry project; 46 needs interactive EAS auth;
 > 67 is the final verification phase.)
+> Task 56 (MOB2-015, 2026-12-02, commit 6022138): all 11 remaining (tabs)/ screens converted to
+> useFocusEffect — analytics, duty-hours, reflections, rotations, milestones, evaluations, profile
+> as direct swaps; ai-insights, approvals, case-detail, my-cases split so the data load refires on
+> focus while NetInfo/sync subscriptions stay mount-only ([] deps). index/log-case were already
+> converted. Verified: tsc clean (shared/web/mobile), mobile eslint clean, 573 web + 437 mobile
+> tests pass.
 
 > **Status (2026-11-27, Task 42):** Verified against `supabase/functions/manifest.json` + disk: the
 > cd.yml deploy matrix already deploys exactly the 9 spec'd functions (`ai-insights, ai-quality,
@@ -1149,8 +1155,8 @@ then set `EXPO_PUBLIC_SENTRY_DSN` in all EAS profiles and `sentryDsn` in app.jso
 **Files:**
 - Modify: all tab screens in `apps/mobile/app/(tabs)/`
 
-- [ ] **Step 1:** Replace `useEffect(() => { loadData(); }, [])` with `useFocusEffect(useCallback(() => { loadData(); }, [loadData]))` from `expo-router`.
-- [ ] **Step 2:** Commit: `git add apps/mobile/app/ && git commit -m "fix(mobile): useFocusEffect for tab refresh (MOB2-015)"`
+- [x] **Step 1:** Replace `useEffect(() => { loadData(); }, [])` with `useFocusEffect(useCallback(() => { loadData(); }, [loadData]))` from `expo-router`. (Done 2026-12-02, commit 6022138 — all 11 remaining tab screens; ai-insights/approvals/case-detail/my-cases split so NetInfo/sync subscriptions stay mount-only.)
+- [x] **Step 2:** Commit: `git add apps/mobile/app/ && git commit -m "fix(mobile): useFocusEffect for tab refresh (MOB2-015)"`
 
 ---
 
