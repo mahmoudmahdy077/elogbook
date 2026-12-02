@@ -1,0 +1,1241 @@
+[
+  {
+    "coverage_id": "apps%2Fweb%2Flib%2Fsupabase%2Fmiddleware.ts%23resolveTenant::apps%2Fweb%2Flib%2Fsupabase%2Fmiddleware.ts%23info.slug%20%21%3D%3D%20urlTenantSlug::apps%2Fweb%2Flib%2Fsupabase::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/lib/supabase/middleware.ts#resolveTenant",
+      "boundary": "apps/web/lib/supabase/middleware.ts#info.slug !== urlTenantSlug",
+      "subsystem": "apps/web/lib/supabase",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "apps/web/lib/supabase/middleware.ts#resolveTenant",
+    "boundary": "apps/web/lib/supabase/middleware.ts#info.slug !== urlTenantSlug",
+    "subsystem": "apps/web/lib/supabase",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "apps/web/lib/supabase/middleware.ts",
+      "apps/web/lib/supabase/public-routes.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/lib/supabase/middleware.ts",
+      "apps/web/lib/supabase/public-routes.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/lib/supabase/middleware.ts",
+          "apps/web/lib/supabase/public-routes.ts"
+        ],
+        "invariant": "A page path under another tenant's slug is redirected to the caller's tenant.",
+        "method": "source",
+        "result": "PASS for the tenant check; FAIL for the public set: /reset-password was absent, so the recovery session was redirected. Fixed in public-routes.ts with the AUTH1 matrix row.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Flib%2Fsupabase%2Fmobile-auth.ts%23authenticateMobileRequest::apps%2Fweb%2Flib%2Fsupabase%2Fmobile-auth.ts%23profile%20tenant::apps%2Fweb%2Flib%2Fsupabase::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/lib/supabase/mobile-auth.ts#authenticateMobileRequest",
+      "boundary": "apps/web/lib/supabase/mobile-auth.ts#profile tenant",
+      "subsystem": "apps/web/lib/supabase",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "apps/web/lib/supabase/mobile-auth.ts#authenticateMobileRequest",
+    "boundary": "apps/web/lib/supabase/mobile-auth.ts#profile tenant",
+    "subsystem": "apps/web/lib/supabase",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "apps/web/lib/supabase/mobile-auth.ts",
+      "apps/web/app/api/mobile"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/lib/supabase/mobile-auth.ts",
+      "apps/web/app/api/mobile"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/lib/supabase/mobile-auth.ts",
+          "apps/web/app/api/mobile"
+        ],
+        "invariant": "A bearer token is validated with GoTrue and builds a user-scoped client; a forged tenant header is ignored.",
+        "method": "source",
+        "result": "PASS at b4f31ba (E2 loop 4): missing profile and stale epoch return 401; p3_01 covers the mobile boundaries.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00004_subscription_plans.sql%23public.subscription_plans::supabase%2Fmigrations%2F00004_subscription_plans.sql%23Public%20can%20read%20subscription%20plans::supabase%2Fmigrations::ATTACK-CLASSES.md%23Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00004_subscription_plans.sql#public.subscription_plans",
+      "boundary": "supabase/migrations/00004_subscription_plans.sql#Public can read subscription plans",
+      "subsystem": "supabase/migrations",
+      "attack_class": "ATTACK-CLASSES.md#Feature abuse and data leakage"
+    },
+    "surface": "supabase/migrations/00004_subscription_plans.sql#public.subscription_plans",
+    "boundary": "supabase/migrations/00004_subscription_plans.sql#Public can read subscription plans",
+    "subsystem": "supabase/migrations",
+    "attack_class": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "starting_paths": [
+      "supabase/migrations/00004_subscription_plans.sql",
+      "supabase/migrations/20260812100000_fix_secret_views.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00004_subscription_plans.sql",
+      "supabase/migrations/20260812100000_fix_secret_views.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00004_subscription_plans.sql",
+          "supabase/migrations/20260812100000_fix_secret_views.sql"
+        ],
+        "invariant": "Anonymous PostgREST reads expose only reference data (plans, benchmark aggregates), never tenant rows or secrets.",
+        "method": "source",
+        "result": "PASS at b4f31ba: the anon-readable tables are subscription_plans and benchmark_mv; both are global reference/aggregate data with no tenant identifiers.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00019_storage_buckets.sql%23storage.objects::supabase%2Fmigrations%2F00019_storage_buckets.sql%23case_att_insert_owner::supabase%2Fmigrations::DATA-ISOLATION-AND-LIFECYCLE.md%23Blob%20and%20signed-reference%20overreach",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00019_storage_buckets.sql#storage.objects",
+      "boundary": "supabase/migrations/00019_storage_buckets.sql#case_att_insert_owner",
+      "subsystem": "supabase/migrations",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Blob and signed-reference overreach"
+    },
+    "surface": "supabase/migrations/00019_storage_buckets.sql#storage.objects",
+    "boundary": "supabase/migrations/00019_storage_buckets.sql#case_att_insert_owner",
+    "subsystem": "supabase/migrations",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Blob and signed-reference overreach",
+    "starting_paths": [
+      "supabase/migrations/00019_storage_buckets.sql",
+      "supabase/migrations/20261201000500_e1_insert_and_storage_hardening.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00019_storage_buckets.sql",
+      "supabase/migrations/20261201000500_e1_insert_and_storage_hardening.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00019_storage_buckets.sql",
+          "supabase/migrations/20261201000500_e1_insert_and_storage_hardening.sql"
+        ],
+        "invariant": "A storage object is read, written or moved only inside the caller's tenant folder and their own case folder.",
+        "method": "source",
+        "result": "PASS at b4f31ba: bucket is private, policies pin foldername[1] to current_tenant_slug(), UPDATE pins the owner folder; p2_31/p2_32 cover it.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00053_encrypt_secrets.sql%23public.secret_ai_config::supabase%2Fmigrations%2F00053_encrypt_secrets.sql%23WHERE%20tenant_id%20%3D%20get_tenant_id%28%29::supabase%2Fmigrations::ATTACK-CLASSES.md%23Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00053_encrypt_secrets.sql#public.secret_ai_config",
+      "boundary": "supabase/migrations/00053_encrypt_secrets.sql#WHERE tenant_id = get_tenant_id()",
+      "subsystem": "supabase/migrations",
+      "attack_class": "ATTACK-CLASSES.md#Cryptography and secrets"
+    },
+    "surface": "supabase/migrations/00053_encrypt_secrets.sql#public.secret_ai_config",
+    "boundary": "supabase/migrations/00053_encrypt_secrets.sql#WHERE tenant_id = get_tenant_id()",
+    "subsystem": "supabase/migrations",
+    "attack_class": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "starting_paths": [
+      "supabase/migrations/00053_encrypt_secrets.sql",
+      "supabase/migrations/20260812100000_fix_secret_views.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00053_encrypt_secrets.sql",
+      "supabase/migrations/20260812100000_fix_secret_views.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00053_encrypt_secrets.sql",
+          "supabase/migrations/20260812100000_fix_secret_views.sql"
+        ],
+        "invariant": "A decrypted-secret view returns only the caller's tenant rows (or a platform admin's).",
+        "method": "source",
+        "result": "PASS at b4f31ba: the non-invoker view filters on get_tenant_id(); an anonymous caller resolves NULL and reads nothing.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00053_encrypt_secrets.sql%23public.store_ai_config::supabase%2Fmigrations%2F00053_encrypt_secrets.sql%23get_user_role%28%29%20NOT%20IN::supabase%2Fmigrations::ATTACK-CLASSES.md%23Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00053_encrypt_secrets.sql#public.store_ai_config",
+      "boundary": "supabase/migrations/00053_encrypt_secrets.sql#get_user_role() NOT IN",
+      "subsystem": "supabase/migrations",
+      "attack_class": "ATTACK-CLASSES.md#Cryptography and secrets"
+    },
+    "surface": "supabase/migrations/00053_encrypt_secrets.sql#public.store_ai_config",
+    "boundary": "supabase/migrations/00053_encrypt_secrets.sql#get_user_role() NOT IN",
+    "subsystem": "supabase/migrations",
+    "attack_class": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "starting_paths": [
+      "supabase/migrations/00053_encrypt_secrets.sql",
+      "supabase/migrations/00074_tenant_webhooks_encrypt.sql",
+      "supabase/migrations/20261120000100_fix_sso_config_encrypt.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00053_encrypt_secrets.sql",
+      "supabase/migrations/00074_tenant_webhooks_encrypt.sql",
+      "supabase/migrations/20261120000100_fix_sso_config_encrypt.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00053_encrypt_secrets.sql",
+          "supabase/migrations/00074_tenant_webhooks_encrypt.sql",
+          "supabase/migrations/20261120000100_fix_sso_config_encrypt.sql"
+        ],
+        "invariant": "A secret-writing RPC authorizes the caller's role and writes inside the caller's tenant only.",
+        "method": "source",
+        "result": "PASS at b4f31ba: each store_* takes the tenant from get_tenant_id() and requires institution_admin/admin; the URL is HTTPS-only in production.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00055_p2_batch_misc.sql%23public.subscriptions::supabase%2Fmigrations%2F00002_core_schema.sql%23Tenant%20members%20can%20read%20own%20subscription::supabase%2Fmigrations::ATTACK-CLASSES.md%23Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00055_p2_batch_misc.sql#public.subscriptions",
+      "boundary": "supabase/migrations/00002_core_schema.sql#Tenant members can read own subscription",
+      "subsystem": "supabase/migrations",
+      "attack_class": "ATTACK-CLASSES.md#Feature abuse and data leakage"
+    },
+    "surface": "supabase/migrations/00055_p2_batch_misc.sql#public.subscriptions",
+    "boundary": "supabase/migrations/00002_core_schema.sql#Tenant members can read own subscription",
+    "subsystem": "supabase/migrations",
+    "attack_class": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "starting_paths": [
+      "supabase/migrations/00055_p2_batch_misc.sql",
+      "apps/web/app/(authenticated)/[tenant]/billing/page.tsx"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00055_p2_batch_misc.sql",
+      "apps/web/app/(authenticated)/[tenant]/billing/page.tsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00055_p2_batch_misc.sql",
+          "apps/web/app/(authenticated)/[tenant]/billing/page.tsx"
+        ],
+        "invariant": "Residents read only their tenant's plan status; gateway/customer fields are not selected by resident code.",
+        "method": "source",
+        "result": "PASS at b4f31ba: tenant-read policy, billing UI guarded to institution_admin/admin, no resident gateway read found.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00058_tenant_sso_configs.sql%23public.tenant_sso_configs::supabase%2Fmigrations%2F00058_tenant_sso_configs.sql%23tenant_sso_configs_select::supabase%2Fmigrations::ATTACK-CLASSES.md%23Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00058_tenant_sso_configs.sql#public.tenant_sso_configs",
+      "boundary": "supabase/migrations/00058_tenant_sso_configs.sql#tenant_sso_configs_select",
+      "subsystem": "supabase/migrations",
+      "attack_class": "ATTACK-CLASSES.md#Cryptography and secrets"
+    },
+    "surface": "supabase/migrations/00058_tenant_sso_configs.sql#public.tenant_sso_configs",
+    "boundary": "supabase/migrations/00058_tenant_sso_configs.sql#tenant_sso_configs_select",
+    "subsystem": "supabase/migrations",
+    "attack_class": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "starting_paths": [
+      "supabase/migrations/00058_tenant_sso_configs.sql",
+      "supabase/migrations/00053_encrypt_secrets.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00058_tenant_sso_configs.sql",
+      "supabase/migrations/00053_encrypt_secrets.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00058_tenant_sso_configs.sql",
+          "supabase/migrations/00053_encrypt_secrets.sql"
+        ],
+        "invariant": "An SSO config is readable only by that tenant's director/institution_admin or a platform admin.",
+        "method": "source",
+        "result": "PASS at b4f31ba: current_role_in_tenant(tenant_id, ...) scopes the read; secrets stay encrypted in the base table.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00061_tenant_invites.sql%23public.tenant_invites::supabase%2Fmigrations%2F00061_tenant_invites.sql%23Admins%20can%20manage%20invites::supabase%2Fmigrations::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00061_tenant_invites.sql#public.tenant_invites",
+      "boundary": "supabase/migrations/00061_tenant_invites.sql#Admins can manage invites",
+      "subsystem": "supabase/migrations",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "supabase/migrations/00061_tenant_invites.sql#public.tenant_invites",
+    "boundary": "supabase/migrations/00061_tenant_invites.sql#Admins can manage invites",
+    "subsystem": "supabase/migrations",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "supabase/migrations/00061_tenant_invites.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00061_tenant_invites.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00061_tenant_invites.sql"
+        ],
+        "invariant": "Invites are created and listed only by tenant admins; the token is not readable to a resident.",
+        "method": "source",
+        "result": "PASS at b4f31ba: policy pins tenant_id and the admin role; the public invite_user RPC is a no-op stub.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00074_tenant_webhooks_encrypt.sql%23public.secret_tenant_webhooks::supabase%2Fmigrations%2F20260812100000_fix_secret_views.sql%23secret_tenant_webhooks::supabase%2Fmigrations::ATTACK-CLASSES.md%23Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00074_tenant_webhooks_encrypt.sql#public.secret_tenant_webhooks",
+      "boundary": "supabase/migrations/20260812100000_fix_secret_views.sql#secret_tenant_webhooks",
+      "subsystem": "supabase/migrations",
+      "attack_class": "ATTACK-CLASSES.md#Cryptography and secrets"
+    },
+    "surface": "supabase/migrations/00074_tenant_webhooks_encrypt.sql#public.secret_tenant_webhooks",
+    "boundary": "supabase/migrations/20260812100000_fix_secret_views.sql#secret_tenant_webhooks",
+    "subsystem": "supabase/migrations",
+    "attack_class": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "starting_paths": [
+      "supabase/migrations/00074_tenant_webhooks_encrypt.sql",
+      "supabase/migrations/20260812100000_fix_secret_views.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00074_tenant_webhooks_encrypt.sql",
+      "supabase/migrations/20260812100000_fix_secret_views.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00074_tenant_webhooks_encrypt.sql",
+          "supabase/migrations/20260812100000_fix_secret_views.sql"
+        ],
+        "invariant": "A tenant webhook secret is readable only by its tenant's institution_admin or a platform admin.",
+        "method": "source",
+        "result": "PASS at b4f31ba: WHERE is get_user_role() = admin OR (tenant match AND institution_admin). The anon grant is inert because get_tenant_id() is NULL for anon; recorded as a rejected candidate.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00079_rotations.sql%23public.rotations::supabase%2Fmigrations%2F00079_rotations.sql%23rotations_update_director::supabase%2Fmigrations::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00079_rotations.sql#public.rotations",
+      "boundary": "supabase/migrations/00079_rotations.sql#rotations_update_director",
+      "subsystem": "supabase/migrations",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "supabase/migrations/00079_rotations.sql#public.rotations",
+    "boundary": "supabase/migrations/00079_rotations.sql#rotations_update_director",
+    "subsystem": "supabase/migrations",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "supabase/migrations/00079_rotations.sql",
+      "supabase/migrations/20261126000200_tenant_only_policies_to_owner_scope.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00079_rotations.sql",
+      "supabase/migrations/20261126000200_tenant_only_policies_to_owner_scope.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00079_rotations.sql",
+          "supabase/migrations/20261126000200_tenant_only_policies_to_owner_scope.sql"
+        ],
+        "invariant": "A write policy on rotations may only act on rows of the caller's tenant.",
+        "method": "source",
+        "result": "FAIL at b4f31ba: the blanket tenant policy was dropped and the role-only write policies stayed, so a director of tenant A can write tenant B rows. Fixed in 20261202000500.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00086_security_hardening.sql%23public.profiles::supabase%2Fmigrations%2F20260825230000_role_change_authorization.sql%23authorize_role_change::supabase%2Fmigrations::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00086_security_hardening.sql#public.profiles",
+      "boundary": "supabase/migrations/20260825230000_role_change_authorization.sql#authorize_role_change",
+      "subsystem": "supabase/migrations",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "supabase/migrations/00086_security_hardening.sql#public.profiles",
+    "boundary": "supabase/migrations/20260825230000_role_change_authorization.sql#authorize_role_change",
+    "subsystem": "supabase/migrations",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "supabase/migrations/00086_security_hardening.sql",
+      "supabase/migrations/20260825230000_role_change_authorization.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00086_security_hardening.sql",
+      "supabase/migrations/20260825230000_role_change_authorization.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00086_security_hardening.sql",
+          "supabase/migrations/20260825230000_role_change_authorization.sql"
+        ],
+        "invariant": "A user cannot raise their own role, move tenant, or bypass the MFA requirement for director+.",
+        "method": "source",
+        "result": "PASS at b4f31ba: role-change trigger authorizes the actor, MFA trigger requires a verified factor for director+, self-insert needs an existing tenant mapping.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00091_scholarly_activity.sql%23public.scholarly_activities::supabase%2Fmigrations%2F00091_scholarly_activity.sql%23scholarly_update_director::supabase%2Fmigrations::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00091_scholarly_activity.sql#public.scholarly_activities",
+      "boundary": "supabase/migrations/00091_scholarly_activity.sql#scholarly_update_director",
+      "subsystem": "supabase/migrations",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "supabase/migrations/00091_scholarly_activity.sql#public.scholarly_activities",
+    "boundary": "supabase/migrations/00091_scholarly_activity.sql#scholarly_update_director",
+    "subsystem": "supabase/migrations",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "supabase/migrations/00091_scholarly_activity.sql",
+      "supabase/migrations/20261126000200_tenant_only_policies_to_owner_scope.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00091_scholarly_activity.sql",
+      "supabase/migrations/20261126000200_tenant_only_policies_to_owner_scope.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00091_scholarly_activity.sql",
+          "supabase/migrations/20261126000200_tenant_only_policies_to_owner_scope.sql"
+        ],
+        "invariant": "A write policy on scholarly_activities may only act on rows of the caller's tenant.",
+        "method": "source",
+        "result": "FAIL at b4f31ba: same OR'd role-only pattern as rotations. Fixed in 20261202000500.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20260826170000_duty_4wk_rolling.sql%23public.get_duty_4wk_violations::supabase%2Fmigrations%2F20260826170000_duty_4wk_rolling.sql%23CASE%20WHEN%20p_tenant_id%20IS%20NOT%20NULL::supabase%2Fmigrations::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20260826170000_duty_4wk_rolling.sql#public.get_duty_4wk_violations",
+      "boundary": "supabase/migrations/20260826170000_duty_4wk_rolling.sql#CASE WHEN p_tenant_id IS NOT NULL",
+      "subsystem": "supabase/migrations",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "supabase/migrations/20260826170000_duty_4wk_rolling.sql#public.get_duty_4wk_violations",
+    "boundary": "supabase/migrations/20260826170000_duty_4wk_rolling.sql#CASE WHEN p_tenant_id IS NOT NULL",
+    "subsystem": "supabase/migrations",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "supabase/migrations/20260826170000_duty_4wk_rolling.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20260826170000_duty_4wk_rolling.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20260826170000_duty_4wk_rolling.sql"
+        ],
+        "invariant": "The duty-hours RPC returns rows for the caller's tenant only.",
+        "method": "source",
+        "result": "FAIL at b4f31ba: the argument was trusted (CASE WHEN p_tenant_id IS NOT NULL THEN v.tenant_id = p_tenant_id). Fixed in 20261202000500.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261022000000_reflections.sql%23public.reflections::supabase%2Fmigrations%2F20261022000000_reflections.sql%23reflections_select::supabase%2Fmigrations::DATA-ISOLATION-AND-LIFECYCLE.md%23Stale%20authorization%20and%20derived%20copy%20use",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261022000000_reflections.sql#public.reflections",
+      "boundary": "supabase/migrations/20261022000000_reflections.sql#reflections_select",
+      "subsystem": "supabase/migrations",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Stale authorization and derived copy use"
+    },
+    "surface": "supabase/migrations/20261022000000_reflections.sql#public.reflections",
+    "boundary": "supabase/migrations/20261022000000_reflections.sql#reflections_select",
+    "subsystem": "supabase/migrations",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Stale authorization and derived copy use",
+    "starting_paths": [
+      "supabase/migrations/20261022000000_reflections.sql",
+      "supabase/migrations/20261126000200_tenant_only_policies_to_owner_scope.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261022000000_reflections.sql",
+      "supabase/migrations/20261126000200_tenant_only_policies_to_owner_scope.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261022000000_reflections.sql",
+          "supabase/migrations/20261126000200_tenant_only_policies_to_owner_scope.sql"
+        ],
+        "invariant": "A shared reflection is readable only inside its own tenant, and only its author or a director+ of that tenant may update or delete it.",
+        "method": "source",
+        "result": "FAIL at b4f31ba: the shared-with-directors branch of select/update/delete carried no tenant predicate and the blanket policy was dropped. Fixed in 20261202000500.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261028010000_rpc_tenancy_and_quota_fixes.sql%23public.get_dashboard_data::supabase%2Fmigrations%2F20261028010000_rpc_tenancy_and_quota_fixes.sql%23p_tenant_id%20IS%20DISTINCT%20FROM%20get_tenant_id%28%29::supabase%2Fmigrations::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261028010000_rpc_tenancy_and_quota_fixes.sql#public.get_dashboard_data",
+      "boundary": "supabase/migrations/20261028010000_rpc_tenancy_and_quota_fixes.sql#p_tenant_id IS DISTINCT FROM get_tenant_id()",
+      "subsystem": "supabase/migrations",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "supabase/migrations/20261028010000_rpc_tenancy_and_quota_fixes.sql#public.get_dashboard_data",
+    "boundary": "supabase/migrations/20261028010000_rpc_tenancy_and_quota_fixes.sql#p_tenant_id IS DISTINCT FROM get_tenant_id()",
+    "subsystem": "supabase/migrations",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "supabase/migrations/20261028010000_rpc_tenancy_and_quota_fixes.sql",
+      "supabase/migrations/20260812180000_analytics_rpcs.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261028010000_rpc_tenancy_and_quota_fixes.sql",
+      "supabase/migrations/20260812180000_analytics_rpcs.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261028010000_rpc_tenancy_and_quota_fixes.sql",
+          "supabase/migrations/20260812180000_analytics_rpcs.sql"
+        ],
+        "invariant": "Every RPC that takes a tenant id refuses a foreign one for a cookie/bearer caller.",
+        "method": "source",
+        "result": "PASS at b4f31ba for get_dashboard_data, get_analytics_data, get_report_counts, get_template_usage_counts, check_case_quota, get_benchmark_comparison, get_case_stats.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261125000300_tenant_isolation_hardening.sql%23public.audit_logs::supabase%2Fmigrations%2F20261125000300_tenant_isolation_hardening.sql%23audit_logs%20policies::supabase%2Fmigrations::DATA-ISOLATION-AND-LIFECYCLE.md%23Analytics%2C%20logs%2C%20traces%2C%20and%20diagnostics%20as%20alternate%20readers",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261125000300_tenant_isolation_hardening.sql#public.audit_logs",
+      "boundary": "supabase/migrations/20261125000300_tenant_isolation_hardening.sql#audit_logs policies",
+      "subsystem": "supabase/migrations",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Analytics, logs, traces, and diagnostics as alternate readers"
+    },
+    "surface": "supabase/migrations/20261125000300_tenant_isolation_hardening.sql#public.audit_logs",
+    "boundary": "supabase/migrations/20261125000300_tenant_isolation_hardening.sql#audit_logs policies",
+    "subsystem": "supabase/migrations",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Analytics, logs, traces, and diagnostics as alternate readers",
+    "starting_paths": [
+      "supabase/migrations/20261125000300_tenant_isolation_hardening.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261125000300_tenant_isolation_hardening.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261125000300_tenant_isolation_hardening.sql"
+        ],
+        "invariant": "Audit rows are tenant-scoped and only directors+ or the acting user read them; inserts only from triggers.",
+        "method": "source",
+        "result": "PASS at b4f31ba: every SELECT policy pins tenant_id; INSERT requires pg_trigger_depth() >= 1.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261201000100_e1_approval_read_scope.sql%23public.approval_requests::supabase%2Fmigrations%2F20261201000100_e1_approval_read_scope.sql%23approval_requests%20select::supabase%2Fmigrations::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261201000100_e1_approval_read_scope.sql#public.approval_requests",
+      "boundary": "supabase/migrations/20261201000100_e1_approval_read_scope.sql#approval_requests select",
+      "subsystem": "supabase/migrations",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "supabase/migrations/20261201000100_e1_approval_read_scope.sql#public.approval_requests",
+    "boundary": "supabase/migrations/20261201000100_e1_approval_read_scope.sql#approval_requests select",
+    "subsystem": "supabase/migrations",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "supabase/migrations/20261201000100_e1_approval_read_scope.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261201000100_e1_approval_read_scope.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261201000100_e1_approval_read_scope.sql"
+        ],
+        "invariant": "Approval rows are readable only by the tenant's supervisors or the request owner.",
+        "method": "source",
+        "result": "PASS at b4f31ba: tenant + role/owner predicate, covered by p2_26 and p2_34.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261201000200_e1_payments_read_scope.sql%23public.payments::supabase%2Fmigrations%2F20261201000200_e1_payments_read_scope.sql%23Admins%20read%20tenant%20payment%20history::supabase%2Fmigrations::DATA-ISOLATION-AND-LIFECYCLE.md%23Export%20and%20backup%20scope%20expansion",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261201000200_e1_payments_read_scope.sql#public.payments",
+      "boundary": "supabase/migrations/20261201000200_e1_payments_read_scope.sql#Admins read tenant payment history",
+      "subsystem": "supabase/migrations",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion"
+    },
+    "surface": "supabase/migrations/20261201000200_e1_payments_read_scope.sql#public.payments",
+    "boundary": "supabase/migrations/20261201000200_e1_payments_read_scope.sql#Admins read tenant payment history",
+    "subsystem": "supabase/migrations",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion",
+    "starting_paths": [
+      "supabase/migrations/20261201000200_e1_payments_read_scope.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261201000200_e1_payments_read_scope.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261201000200_e1_payments_read_scope.sql"
+        ],
+        "invariant": "Payment amounts and history are readable only by institution admins of the tenant.",
+        "method": "source",
+        "result": "PASS at b4f31ba: the tenant-wide SELECT policy is replaced; the live database still carries the old one because the E1 stack is not deployed.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261201000400_e1_case_status_guard.sql%23public.case_entries::supabase%2Fmigrations%2F20261201000400_e1_case_status_guard.sql%23residents%20update%20own%20draft%20or%20rejected%20entries::supabase%2Fmigrations::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261201000400_e1_case_status_guard.sql#public.case_entries",
+      "boundary": "supabase/migrations/20261201000400_e1_case_status_guard.sql#residents update own draft or rejected entries",
+      "subsystem": "supabase/migrations",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "supabase/migrations/20261201000400_e1_case_status_guard.sql#public.case_entries",
+    "boundary": "supabase/migrations/20261201000400_e1_case_status_guard.sql#residents update own draft or rejected entries",
+    "subsystem": "supabase/migrations",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "supabase/migrations/20261201000400_e1_case_status_guard.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261201000400_e1_case_status_guard.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261201000400_e1_case_status_guard.sql"
+        ],
+        "invariant": "A resident update touches only their own tenant rows; final states only through the RPC with the GUC set.",
+        "method": "source",
+        "result": "PASS at b4f31ba: tenant predicate in USING and WITH CHECK, GUC required for approved/rejected.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261201000400_e1_case_status_guard.sql%23public.submit_case_operation::supabase%2Fmigrations%2F20261201000400_e1_case_status_guard.sql%23app.case_status_rpc::supabase%2Fmigrations::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261201000400_e1_case_status_guard.sql#public.submit_case_operation",
+      "boundary": "supabase/migrations/20261201000400_e1_case_status_guard.sql#app.case_status_rpc",
+      "subsystem": "supabase/migrations",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "supabase/migrations/20261201000400_e1_case_status_guard.sql#public.submit_case_operation",
+    "boundary": "supabase/migrations/20261201000400_e1_case_status_guard.sql#app.case_status_rpc",
+    "subsystem": "supabase/migrations",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "supabase/migrations/20261201000400_e1_case_status_guard.sql",
+      "supabase/migrations/20261201000300_e1_pin_owner_columns.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261201000400_e1_case_status_guard.sql",
+      "supabase/migrations/20261201000300_e1_pin_owner_columns.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261201000400_e1_case_status_guard.sql",
+          "supabase/migrations/20261201000300_e1_pin_owner_columns.sql"
+        ],
+        "invariant": "Status transitions run only through submit_case/approve_case/reject_case, and owner columns cannot be reassigned.",
+        "method": "source",
+        "result": "PASS at b4f31ba: three GUC setters, op-RPC status keys rejected, owner-pin triggers on case_entries/comments/faculty_evaluations/reflections.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261202000300_e2_mfa_recovery.sql%23public.mfa_recovery_codes::supabase%2Fmigrations%2F20261202000300_e2_mfa_recovery.sql%23RLS%20enabled%2C%20no%20policy::supabase%2Fmigrations::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261202000300_e2_mfa_recovery.sql#public.mfa_recovery_codes",
+      "boundary": "supabase/migrations/20261202000300_e2_mfa_recovery.sql#RLS enabled, no policy",
+      "subsystem": "supabase/migrations",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "supabase/migrations/20261202000300_e2_mfa_recovery.sql#public.mfa_recovery_codes",
+    "boundary": "supabase/migrations/20261202000300_e2_mfa_recovery.sql#RLS enabled, no policy",
+    "subsystem": "supabase/migrations",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "supabase/migrations/20261202000300_e2_mfa_recovery.sql",
+      "supabase/migrations/20261202000400_e2_recovery_aal2.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase dashboard settings and provider-side policies are not in the repository; only the migration-defined policy is in scope here."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Supabase auth hardening (rate limits, token lifetime) is loop 1's scope, not tenant isolation."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261202000300_e2_mfa_recovery.sql",
+      "supabase/migrations/20261202000400_e2_recovery_aal2.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261202000300_e2_mfa_recovery.sql",
+          "supabase/migrations/20261202000400_e2_recovery_aal2.sql"
+        ],
+        "invariant": "No client role can read or write recovery codes; only the SECURITY DEFINER functions touch them.",
+        "method": "source",
+        "result": "PASS at b4f31ba: RLS on with no policies, the pepper table deny-all, minting requires AAL2 + a verified factor.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  }
+]

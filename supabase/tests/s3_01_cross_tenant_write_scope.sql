@@ -6,7 +6,7 @@
 -- so a director of tenant A could write tenant B's rows. Each assertion below
 -- is an attack from a director of tenant A against tenant B.
 BEGIN;
-SELECT plan(13);
+SELECT plan(14);
 
 INSERT INTO tenants (id, name, slug, tenant_type, mrn_hash_salt) VALUES
   ('00000000-0000-0000-0000-00000003a001', 'S3 Tenant A', 's3-tenant-a', 'institution', encode(gen_random_bytes(32), 'hex')),

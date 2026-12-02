@@ -31,6 +31,9 @@ export function isPublicPath(pathname: string): boolean {
   const isContactRoute = pathname === '/contact' || pathname.startsWith('/contact/');
   const isApiDocsRoute = pathname === '/api-docs' || pathname.startsWith('/api-docs/');
   const isLegalRoute = pathname === '/privacy' || pathname === '/terms';
+  // The recovery link signs the user in and lands here; the tenant-slug guard
+  // would otherwise send them to the dashboard before they can set a password.
+  const isResetPasswordRoute = pathname === '/reset-password';
   const isPublicApiRoute =
     pathname === '/api/health' || pathname === '/api/ready' || pathname === '/api/contact' || pathname === '/api/sso/check' ||
     pathname.startsWith('/api/auth') ||
@@ -40,6 +43,7 @@ export function isPublicPath(pathname: string): boolean {
 
   return (
     isHomePage || isLoginPath(pathname) || isAuthRoute || isOnboardingRoute || isMfaRoute ||
-    isPricingRoute || isSignupRoute || isContactRoute || isApiDocsRoute || isLegalRoute || isPublicApiRoute
+    isPricingRoute || isSignupRoute || isContactRoute || isApiDocsRoute || isLegalRoute ||
+    isResetPasswordRoute || isPublicApiRoute
   );
 }
