@@ -417,6 +417,13 @@ async function main() {
     return { ok: !leaked && res.status !== 500, detail: statusDetail(res, `B marker ${leaked ? 'LEAKED' : 'absent'}`) };
   });
 
+  await check('AUTH1', 'GET /reset-password with a signed-in recovery session', '200 and the set-password form renders, not a dashboard redirect', async () => {
+    const res = await http('/reset-password', { user: residentA });
+    const text = await bodyText(res);
+    const rendered = /Choose a new password/i.test(text);
+    return { ok: res.status === 200 && rendered, detail: statusDetail(res, `form ${rendered ? 'rendered' : 'absent'}`) };
+  });
+
   await check('P4', `GET /${slugA}/resident/duty-hours as resident A`, '200', async () => {
     const res = await http(`/${slugA}/resident/duty-hours`, { user: residentA });
     await bodyText(res, 1000);
