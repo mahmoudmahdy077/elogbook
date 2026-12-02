@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Build web image
         # P7.4: build the image that the CD pipeline would ship, so
@@ -30,7 +30,7 @@ jobs:
       - name: Run Trivy (SARIF)
         # Default severity gate: CRITICAL only (--exit-code 1 --severity CRITICAL).
         # Lower severities are reported in the SARIF + the run summary.
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: elogbook-web:scan
           format: 'sarif'
@@ -55,14 +55,14 @@ jobs:
 
       - name: Upload SARIF
         if: always() && hashFiles('trivy-web.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           sarif_file: trivy-web.sarif
           category: trivy-web
 
       - name: Upload SARIF artifact
         if: always() && hashFiles('trivy-web.sarif') != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.1.0
         with:
           name: trivy-web-sarif
           path: trivy-web.sarif
