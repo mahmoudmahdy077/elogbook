@@ -10,7 +10,9 @@ function mockSupabase(userId: string | null, profile: Record<string, unknown> | 
   const eq = vi.fn(() => ({ single }));
   const select = vi.fn(() => ({ eq }));
   return {
-    auth: { getUser: vi.fn(async () => ({ data: { user: userId ? { id: userId } : null } })) },
+    auth: {
+    getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+    signOut: vi.fn(), getUser: vi.fn(async () => ({ data: { user: userId ? { id: userId } : null } })) },
     from: vi.fn(() => ({ select })),
   };
 }
