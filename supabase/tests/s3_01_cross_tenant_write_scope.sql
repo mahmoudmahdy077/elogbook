@@ -46,20 +46,47 @@ INSERT INTO reflections (id, tenant_id, author_id, reflection_type, title, body,
   ('00000000-0000-0000-0000-00000003a501', '00000000-0000-0000-0000-00000003a001', '00000000-0000-0000-0000-00000003a202', 'clinical', 'A reflection', 'A body', true),
   ('00000000-0000-0000-0000-00000003a502', '00000000-0000-0000-0000-00000003a002', '00000000-0000-0000-0000-00000003a203', 'clinical', 'B reflection', 'B body', true);
 
+-- Row-count probes: a data-modifying CTE cannot sit inside a pgTAP
+-- assertion, so each attempt runs in a DO block and records its row count.
+CREATE TEMP TABLE s3_attempt (label TEXT PRIMARY KEY, affected BIGINT, denied BOOLEAN NOT NULL DEFAULT FALSE) ON COMMIT DROP;
+GRANT SELECT, INSERT ON s3_attempt TO authenticated;
+
 -- Director A.
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-00000003a101","role":"authenticated","app_metadata":{"tenant_id":"00000000-0000-0000-0000-00000003a001","user_role":"director"}}';
 
+
 -- Control: the director still sees and edits their own tenant.
 SELECT is((SELECT count(*) FROM public.rotations WHERE id = '00000000-0000-0000-0000-00000003a301'), 1::bigint,
   'control: director A sees tenant A rotations');
-SELECT is((WITH u AS (UPDATE public.rotations SET title = 'A edited' WHERE id = '00000000-0000-0000-0000-00000003a301' RETURNING 1) SELECT count(*) FROM u), 1::bigint,
+DO $$ DECLARE c BIGINT; BEGIN
+  UPDATE public.rotations SET title = 'A edited' WHERE id = '00000000-0000-0000-0000-00000003a301';
+  GET DIAGNOSTICS c = ROW_COUNT;
+  INSERT INTO s3_attempt (label, affected) VALUES ('rot_update_a', c);
+EXCEPTION WHEN insufficient_privilege THEN
+  INSERT INTO s3_attempt (label, denied) VALUES ('rot_update_a', TRUE);
+END $$;
+SELECT is((SELECT affected FROM s3_attempt WHERE label = 'rot_update_a'), 1::bigint,
   'control: director A updates a tenant A rotation');
 
 -- Rotations: tenant B rows are not writable.
-SELECT is((WITH u AS (UPDATE public.rotations SET title = 'hijacked' WHERE id = '00000000-0000-0000-0000-00000003a302' RETURNING 1) SELECT count(*) FROM u), 0::bigint,
+DO $$ DECLARE c BIGINT; BEGIN
+  UPDATE public.rotations SET title = 'hijacked' WHERE id = '00000000-0000-0000-0000-00000003a302';
+  GET DIAGNOSTICS c = ROW_COUNT;
+  INSERT INTO s3_attempt (label, affected) VALUES ('rot_update_b', c);
+EXCEPTION WHEN insufficient_privilege THEN
+  INSERT INTO s3_attempt (label, denied) VALUES ('rot_update_b', TRUE);
+END $$;
+SELECT is((SELECT affected FROM s3_attempt WHERE label = 'rot_update_b'), 0::bigint,
   'director A cannot update a tenant B rotation');
-SELECT is((WITH d AS (DELETE FROM public.rotations WHERE id = '00000000-0000-0000-0000-00000003a302' RETURNING 1) SELECT count(*) FROM d), 0::bigint,
+DO $$ DECLARE c BIGINT; BEGIN
+  DELETE FROM public.rotations WHERE id = '00000000-0000-0000-0000-00000003a302';
+  GET DIAGNOSTICS c = ROW_COUNT;
+  INSERT INTO s3_attempt (label, affected) VALUES ('rot_delete_b', c);
+EXCEPTION WHEN insufficient_privilege THEN
+  INSERT INTO s3_attempt (label, denied) VALUES ('rot_delete_b', TRUE);
+END $$;
+SELECT is((SELECT affected FROM s3_attempt WHERE label = 'rot_delete_b'), 0::bigint,
   'director A cannot delete a tenant B rotation');
 SELECT throws_ok($$
   INSERT INTO public.rotations (tenant_id, resident_id, title, start_date, end_date)
@@ -67,9 +94,23 @@ SELECT throws_ok($$
 $$, '42501', NULL, 'director A cannot insert a rotation into tenant B');
 
 -- Scholarly activities: same hole, same fix.
-SELECT is((WITH u AS (UPDATE public.scholarly_activities SET title = 'hijacked' WHERE id = '00000000-0000-0000-0000-00000003a402' RETURNING 1) SELECT count(*) FROM u), 0::bigint,
+DO $$ DECLARE c BIGINT; BEGIN
+  UPDATE public.scholarly_activities SET title = 'hijacked' WHERE id = '00000000-0000-0000-0000-00000003a402';
+  GET DIAGNOSTICS c = ROW_COUNT;
+  INSERT INTO s3_attempt (label, affected) VALUES ('sch_update_b', c);
+EXCEPTION WHEN insufficient_privilege THEN
+  INSERT INTO s3_attempt (label, denied) VALUES ('sch_update_b', TRUE);
+END $$;
+SELECT is((SELECT affected FROM s3_attempt WHERE label = 'sch_update_b'), 0::bigint,
   'director A cannot update a tenant B scholarly activity');
-SELECT is((WITH d AS (DELETE FROM public.scholarly_activities WHERE id = '00000000-0000-0000-0000-00000003a402' RETURNING 1) SELECT count(*) FROM d), 0::bigint,
+DO $$ DECLARE c BIGINT; BEGIN
+  DELETE FROM public.scholarly_activities WHERE id = '00000000-0000-0000-0000-00000003a402';
+  GET DIAGNOSTICS c = ROW_COUNT;
+  INSERT INTO s3_attempt (label, affected) VALUES ('sch_delete_b', c);
+EXCEPTION WHEN insufficient_privilege THEN
+  INSERT INTO s3_attempt (label, denied) VALUES ('sch_delete_b', TRUE);
+END $$;
+SELECT is((SELECT affected FROM s3_attempt WHERE label = 'sch_delete_b'), 0::bigint,
   'director A cannot delete a tenant B scholarly activity');
 SELECT throws_ok($$
   INSERT INTO public.scholarly_activities (tenant_id, resident_id, activity_type, title)
@@ -81,9 +122,23 @@ SELECT is((SELECT count(*) FROM public.reflections WHERE id = '00000000-0000-000
   'control: director A reads a shared reflection in tenant A');
 SELECT is((SELECT count(*) FROM public.reflections WHERE id = '00000000-0000-0000-0000-00000003a502'), 0::bigint,
   'director A cannot read a shared reflection in tenant B');
-SELECT is((WITH u AS (UPDATE public.reflections SET body = 'hijacked' WHERE id = '00000000-0000-0000-0000-00000003a502' RETURNING 1) SELECT count(*) FROM u), 0::bigint,
+DO $$ DECLARE c BIGINT; BEGIN
+  UPDATE public.reflections SET body = 'hijacked' WHERE id = '00000000-0000-0000-0000-00000003a502';
+  GET DIAGNOSTICS c = ROW_COUNT;
+  INSERT INTO s3_attempt (label, affected) VALUES ('ref_update_b', c);
+EXCEPTION WHEN insufficient_privilege THEN
+  INSERT INTO s3_attempt (label, denied) VALUES ('ref_update_b', TRUE);
+END $$;
+SELECT is((SELECT affected FROM s3_attempt WHERE label = 'ref_update_b'), 0::bigint,
   'director A cannot update a tenant B reflection');
-SELECT is((WITH d AS (DELETE FROM public.reflections WHERE id = '00000000-0000-0000-0000-00000003a502' RETURNING 1) SELECT count(*) FROM d), 0::bigint,
+DO $$ DECLARE c BIGINT; BEGIN
+  DELETE FROM public.reflections WHERE id = '00000000-0000-0000-0000-00000003a502';
+  GET DIAGNOSTICS c = ROW_COUNT;
+  INSERT INTO s3_attempt (label, affected) VALUES ('ref_delete_b', c);
+EXCEPTION WHEN insufficient_privilege THEN
+  INSERT INTO s3_attempt (label, denied) VALUES ('ref_delete_b', TRUE);
+END $$;
+SELECT is((SELECT affected FROM s3_attempt WHERE label = 'ref_delete_b'), 0::bigint,
   'director A cannot delete a tenant B reflection');
 
 -- Duty-hours RPC: the tenant id in the argument was trusted.
