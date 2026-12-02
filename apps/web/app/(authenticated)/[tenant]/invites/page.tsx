@@ -2,6 +2,7 @@ import { getAuthContext } from '@/lib/supabase/auth';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import InviteMentor from '@/components/InviteMentor';
+import RegistrationLink from '@/components/RegistrationLink';
 
 export default async function InvitesPage({ params }: { params: Promise<{ tenant: string }> }) {
   const { tenant: tenantSlug } = await params;
@@ -18,7 +19,7 @@ export default async function InvitesPage({ params }: { params: Promise<{ tenant
   const supabase = await createServerSupabase();
 
   // Get pending invites for this tenant
-  const { data: invites } = await supabase
+  const { data: invites, error: invitesError } = await supabase
     .from('tenant_invites')
     .select('*')
     .eq('tenant_id', auth.tenant.id)
@@ -28,68 +29,67 @@ export default async function InvitesPage({ params }: { params: Promise<{ tenant
   const regLink = `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/signup?tenant=${tenantSlug}`;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">User Management</h1>
-        <p className="text-sm text-text-muted mt-1">
-          Invite users, import email lists, and manage registration for your institution.
-        </p>
-      </div>
-
-      {/* Registration Link Section */}
-      <div className="panel p-6">
-        <h2 className="text-lg font-semibold mb-4">Registration Link</h2>
-        <p className="text-sm text-text-muted mb-3">
-          Share this link with residents and program directors to register directly into your institution.
-        </p>
-        <div className="flex items-center gap-2">
-          <input
-            type="text"
-            value={regLink}
-            readOnly
-            className="flex-1 px-3 py-2 rounded-lg border border-border bg-surface text-sm text-text-primary"
-          />
-          <button
-            onClick={() => {
-              if (typeof window !== 'undefined') {
-                navigator.clipboard.writeText(regLink);
-              }
-            }}
-            className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:opacity-90 transition-opacity"
-          >
-            Copy
-          </button>
+    <div className="ap-screen">
+      <div className="ap-head">
+        <div>
+          <h1>Invites</h1>
+          <p>
+            Bring people into {auth.tenant.name}. An invitation creates a pending account; the
+            person sets their own password from the email.
+          </p>
         </div>
       </div>
 
-      {/* Invite Section */}
+      <section className="ap-panel" aria-labelledby="ap-registration-title">
+        <div className="ap-panel-head">
+          <h2 id="ap-registration-title">Registration link</h2>
+          <p>Share this with residents and programme directors to register directly into your institution.</p>
+        </div>
+        <RegistrationLink link={regLink} />
+      </section>
+
       <InviteMentor tenantSlug={tenantSlug} />
 
-      {/* Pending Invites */}
-      {invites && invites.length > 0 && (
-        <div className="panel p-6">
-          <h2 className="text-lg font-semibold mb-4">Pending Invites ({invites.length})</h2>
-          <div className="space-y-3">
+      <section className="ap-panel" aria-labelledby="ap-pending-title">
+        <div className="ap-panel-head">
+          <h2 id="ap-pending-title">Pending invites</h2>
+          <p>
+            {invitesError
+              ? 'The invitation list could not be loaded.'
+              : invites && invites.length > 0
+                ? `${invites.length} ${invites.length === 1 ? 'invitation' : 'invitations'} sent from this institution.`
+                : 'Invitations you send appear here until the person registers.'}
+          </p>
+        </div>
+        {invitesError ? (
+          <div className="ap-notice ap-notice--error" role="alert">
+            {invitesError.message}
+          </div>
+        ) : invites && invites.length > 0 ? (
+          <ul className="ap-invite-list">
             {invites.map((invite: { id: string; email: string; role: string; status: string; created_at: string }) => (
-              <div key={invite.id} className="flex items-center justify-between p-3 rounded-lg border border-border">
-                <div>
-                  <p className="text-sm font-medium">{invite.email}</p>
-                  <p className="text-xs text-text-muted">
-                    Role: {invite.role} · Invited {new Date(invite.created_at).toLocaleDateString()}
+              <li key={invite.id} className="ap-invite">
+                <div className="ap-invite__main">
+                  <p className="ap-invite__email">{invite.email}</p>
+                  <p className="ap-invite__meta">
+                    {invite.role}
+                    <span className="ap-invite__sep" aria-hidden="true" />
+                    Invited {new Date(invite.created_at).toLocaleDateString()}
                   </p>
                 </div>
-                <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                  invite.status === 'pending' ? 'bg-warning/10 text-fg-warning' :
-                  invite.status === 'accepted' ? 'bg-success/10 text-fg-success' :
-                  'bg-default-100 text-text-muted'
-                }`}>
+                <span className={`ap-chip ap-chip--${invite.status === 'pending' ? 'pending' : invite.status === 'accepted' ? 'active' : 'off'}`}>
                   {invite.status}
                 </span>
-              </div>
+              </li>
             ))}
+          </ul>
+        ) : (
+          <div className="ap-empty">
+            <p className="ap-empty__title">No invitations yet</p>
+            <p className="ap-empty__body">Send the first invitation above, or copy the registration link.</p>
           </div>
-        </div>
-      )}
+        )}
+      </section>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/lib/supabase/server';
+import { enforceSessionEpoch } from '@/lib/supabase/session-guard';
 import { createFullBackup, listBackups } from '@/lib/setup/backup-manager';
 import { readFileSync, existsSync } from 'fs';
 import { join } from 'path';
@@ -22,6 +23,10 @@ async function requireAdmin() {
   if (!profile || !ADMIN_ROLES.includes(profile.role)) {
     return { error: NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 }) };
   }
+
+  const epochError = await enforceSessionEpoch(supabase, user);
+  if (epochError) return { error: epochError };
+
   return { user, profile };
 }
 

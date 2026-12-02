@@ -1,0 +1,464 @@
+[
+  {
+    "verdict": "confirmed",
+    "fingerprint": "audit/export/unrecorded",
+    "title": "Audit-trail exports leave no audit record because the accountability insert is denied by audit_logs RLS and its error is ignored",
+    "description": "GET /api/[tenant]/audit/export lets a director or admin download up to 10,000 audit rows (actor ids, IP addresses, actions) and then writes an audit_export row with the caller's Supabase client. audit_logs admits INSERT only from trigger depth >= 1, so a direct PostgREST insert at depth 0 is rejected; the route awaited the result but read no error, so the CSV was returned and the trail recorded nothing. The suspicious-activity view lists audit_export as a signal, but that action can never appear from the UI export path.",
+    "root_cause": "The route wrote its own audit row through the authenticated caller's client, which the append-only INSERT policy blocks, and treated the failed write as success.",
+    "intended_behavior": "The export's own audit_export row is written before any CSV is emitted, and the export fails closed if that row cannot be written.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "apps/web/app/api/[tenant]/audit/export/route.ts",
+        "line": 40,
+        "scope": "GET /api/[tenant]/audit/export",
+        "description": "Director+ caller requests the tenant audit-trail export."
+      },
+      {
+        "kind": "propagation",
+        "file": "apps/web/app/api/[tenant]/audit/export/route.ts",
+        "line": 138,
+        "scope": "adminClient.from('audit_logs').insert",
+        "description": "The fixed path writes the export record with the service-role client after the tenant and role checks; the base path used supabase.from('audit_logs') and ignored the error."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/20260824110000_audit_logs_trigger_depth_insert.sql",
+        "line": 24,
+        "scope": "WITH CHECK (pg_trigger_depth() >= 1)",
+        "description": "A client INSERT at trigger depth 0 is rejected, so the base route's accountability row was never written."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "apps/web/app/api/[tenant]/audit/export/route.ts",
+        "line": 137,
+        "description": "Fixed: service-role client created only after auth, session epoch, tenant and role checks."
+      },
+      {
+        "file": "supabase/migrations/20260824110000_audit_logs_trigger_depth_insert.sql",
+        "line": 24,
+        "description": "The only INSERT policy for authenticated is pg_trigger_depth() >= 1; a direct client insert cannot satisfy it."
+      },
+      {
+        "file": "apps/web/app/api/[tenant]/audit/export/__tests__/route.test.ts",
+        "line": 303,
+        "description": "Red before the fix: the service-role client was never called. Green after: the export record is written through it."
+      },
+      {
+        "file": "apps/web/app/api/[tenant]/audit/export/__tests__/route.test.ts",
+        "line": 319,
+        "description": "Red before the fix: an audit-insert failure still returned 200 CSV. Green after: 500 with no CSV."
+      },
+      {
+        "file": "apps/web/app/(authenticated)/[tenant]/audit/export/route.ts",
+        "line": 98,
+        "description": "Second audit-export handler: it already used the service-role client but only logged an insert failure; now it returns 500 before emitting the file."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authorization_role",
+        "description": "The caller is director, institution_admin or admin of the tenant."
+      },
+      {
+        "kind": "system_configuration",
+        "description": "audit_logs RLS and its append-only triggers are enabled, which is the production schema."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "An authorized director (or institution admin) of a tenant who wants to extract the audit trail without leaving a trace.",
+      "payloads": [
+        "GET /api/demo/audit/export"
+      ],
+      "instructions": [
+        "Sign in as a director of tenant demo.",
+        "Request the audit export for the tenant.",
+        "Read audit_logs for the tenant and look for action = 'audit_export' with the same timestamp."
+      ],
+      "observed_result": "On the base route the response was 200 text/csv and no audit_export row existed: the client insert was rejected at trigger depth 0 and the error was not checked. On the fixed head the record is written with the service-role client; when that insert returns an error the route returns 500 and emits no CSV."
+    },
+    "remediation": {
+      "strategy": "Write the export's accountability row with the service-role client after the existing tenant and role checks, and fail closed when it cannot be written, in both handlers. Do not move the export itself to the service role.",
+      "code_changes": [
+        {
+          "file_name": "apps/web/app/api/[tenant]/audit/export/route.ts",
+          "fixed_code": "const adminClient = createServiceRoleClient();\nconst { error: auditError } = await adminClient.from('audit_logs').insert({ tenant_id: profile.tenant_id, user_id: user.id, action: 'audit_export', resource_type: 'audit', resource_id: profile.tenant_id, changes: { row_count: rows.length, format, date_range: { start: startDate ?? null, end: endDate ?? null } } });\nif (auditError) return NextResponse.json({ error: 'Failed to record the audit export' }, { status: 500 });"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "Every audit export through the UI takes this path; no special condition is needed."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "The accountability record for a bulk export of actor ids and IP addresses is lost, defeating the trail's purpose for the most sensitive read; the caller is already authorized to export."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The RLS predicate and the route's insert path are both source-visible and the regression test reproduces both the missing write and the fail-open response."
+    }
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "audit/metadata/field-values-phi",
+    "title": "Case audit rows may copy free-text field values that can contain PHI",
+    "description": "audit_case_entry strips patient_mrn and patient_dob but copies the rest of the row, including the field_values JSON, into audit_logs. A free-text field could contain a patient detail.",
+    "claimed_root_cause": "The audit trigger redacts only the two named identifier columns, so PHI in free text reaches a table whose comment says it is not a PHI container.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/00013_audit_phi_redaction.sql",
+        "line": 28,
+        "scope": "row_to_json(NEW) minus patient_mrn/patient_dob",
+        "description": "The case trigger builds the audit row from the full new row minus the two identifier columns."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/00014_audit_logs_select_policy.sql",
+        "line": 19,
+        "description": "Only director+ and supervisors (tenant-wide) and the actor themselves can read audit rows."
+      },
+      {
+        "file": "apps/web/app/(authenticated)/[tenant]/cases/[id]/page.tsx",
+        "line": 97,
+        "description": "The same roles can read the case row itself under the case_entries policies, so the audit copy grants no new principal."
+      }
+    ],
+    "reason": "No lower-trust principal gains access: supervisors and director+ can already read the case row, and residents only read their own audit rows. The complaint is a PHI-retention hardening issue (free text in an append-only table), not a boundary violation; it is recorded as hardening and residual risk instead of a finding."
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "phi/approvals-preview/raw-identifiers",
+    "title": "Approvals case preview shows raw MRN and DOB to supervisor+ including non-clinical admins, with no phi_view audit row",
+    "description": "CasePreviewModal selected patient_mrn and patient_dob directly and rendered both in the approvals side panel. The approvals page admits supervisor, director, institution_admin and admin, so a non-clinical institution admin could read patient identifiers for any pending case. The screen never called the phi-reveal endpoint, so no phi_view row recorded the disclosure, and the raw values were in the client payload.",
+    "root_cause": "The modal queried and rendered the raw identifier columns instead of the masked display plus the audited reveal endpoint.",
+    "intended_behavior": "The preview renders identifiers hidden; the raw values are fetched only through POST /api/[tenant]/cases/[id]/phi-reveal, which writes phi_view first.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "apps/web/app/(authenticated)/[tenant]/approvals/page.tsx",
+        "line": 18,
+        "scope": "approvals role gate",
+        "description": "Supervisor, director, institution_admin and admin reach the approvals dashboard."
+      },
+      {
+        "kind": "propagation",
+        "file": "apps/web/components/approvals/ApprovalsDashboard.tsx",
+        "line": 388,
+        "scope": "CasePreviewModal",
+        "description": "Opening a pending case mounts the preview with the entry id."
+      },
+      {
+        "kind": "sink",
+        "file": "apps/web/components/CasePreviewModal.tsx",
+        "line": 58,
+        "scope": "case_entries select",
+        "description": "The base select fetched patient_mrn and patient_dob and rendered them raw; the fixed select omits both and shows the hidden state until the audited reveal."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts",
+        "line": 57,
+        "description": "The reveal endpoint is the sanctioned raw source and writes phi_view before returning values."
+      },
+      {
+        "file": "apps/web/components/CasePreviewModal.tsx",
+        "line": 273,
+        "description": "Fixed: the preview renders 'Identifiers are hidden.' and a Reveal identifiers action."
+      },
+      {
+        "file": "apps/web/components/__tests__/CasePreviewModal.phi.test.tsx",
+        "line": 46,
+        "description": "Red on the base: the select contained patient_mrn. Green after: no identifier columns in the payload, and the reveal posts to the endpoint."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authorization_role",
+        "description": "The approvals page admits supervisor, director, institution_admin and admin, including non-clinical administrators."
+      },
+      {
+        "kind": "user_interaction",
+        "description": "The reviewer opens a pending case in the preview panel."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "An institution administrator (non-clinical) with access to the approvals page.",
+      "payloads": [
+        "Open /demo/approvals",
+        "Open a pending case preview"
+      ],
+      "instructions": [
+        "Sign in as institution_admin.",
+        "Open the approvals dashboard and open any pending case.",
+        "Read the Patient MRN and DOB fields."
+      ],
+      "observed_result": "Before the fix the panel displayed the raw MRN and DOB from the client query and no phi_view row existed. After the fix the panel shows 'Identifiers are hidden.' and the values appear only after Reveal identifiers, which calls the audited endpoint."
+    },
+    "remediation": {
+      "strategy": "Remove the identifier columns from the preview query and render the hidden state with an explicit Reveal identifiers action that uses the existing audited endpoint.",
+      "code_changes": [
+        {
+          "file_name": "apps/web/components/CasePreviewModal.tsx",
+          "fixed_code": "id, case_date, status, is_deidentified, field_values,\n// ...\nconst res = await fetch(`/api/${tenantSlug}/cases/${caseData.id}/phi-reveal`, { method: 'POST' });"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "Every approvals preview renders the identifiers with no extra step, for roles that include non-clinical admins."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "Raw PHI is disclosed to non-clinical roles and no accounting record exists, but the exposure is one case per preview and the role is authorized to review the case."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The page gate, the modal select and the reveal endpoint are source-visible, and the regression test checks the payload and the audited call."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "phi/case-entries/raw-columns",
+    "title": "Raw patient identifiers are readable directly from case_entries through PostgREST by supervisor+/admin roles, bypassing the masked UI and the audited reveal",
+    "description": "The application treats patient_mrn and patient_dob as PHI that leaves the server only through POST /api/[tenant]/cases/[id]/phi-reveal, which writes a phi_view row. But authenticated holds table-level ALL on case_entries (restored by the 20261028 grant matrix) and RLS is row-level only: supervisor, director, institution_admin and admin rows cover the whole tenant. Any of those roles can request ?select=patient_mrn,patient_dob directly from PostgREST and read the raw identifiers for every case in the tenant with no phi_view row. The masks in the list, the detail page and the preview are presentation; the endpoint is not the enforcement point.",
+    "root_cause": "PHI protection is enforced in UI code and in the reveal endpoint, while the database grant is table-wide SELECT and RLS cannot restrict columns.",
+    "intended_behavior": "Raw patient_mrn and patient_dob leave the database only through a path that checks the caller, records phi_view, and returns the values.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/00001_schema.sql",
+        "line": 53,
+        "scope": "public.case_entries",
+        "description": "The table stores patient_mrn and patient_dob as ordinary columns exposed through PostgREST."
+      },
+      {
+        "kind": "propagation",
+        "file": "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+        "line": 23,
+        "scope": "GRANT ALL ON ALL TABLES",
+        "description": "Authenticated receives table-level SELECT, so column-level PHI cannot be withheld by the grant layer."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/00012_rls_security_fixes.sql",
+        "line": 322,
+        "scope": "Supervisor+ reads all tenant entries",
+        "description": "The row policy admits supervisor through admin to every tenant case, so the raw columns are readable for the whole tenant."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+        "line": 23,
+        "description": "GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated, service_role; the comment states RLS, not the grant, restricts rows."
+      },
+      {
+        "file": "supabase/migrations/00012_rls_security_fixes.sql",
+        "line": 322,
+        "description": "The supervisor+ policy is tenant-wide; no column privilege or view separates the identifiers."
+      },
+      {
+        "file": "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts",
+        "line": 57,
+        "description": "The intended raw path reads the columns and writes phi_view first, but nothing prevents the same caller from reading them directly."
+      },
+      {
+        "file": "apps/web/app/(authenticated)/[tenant]/cases/page.tsx",
+        "line": 161,
+        "description": "The UI masks the value, which is why the direct table read is easy to miss."
+      },
+      {
+        "file": "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts",
+        "line": 57,
+        "description": "The sanctioned endpoint reads the raw columns through the same RLS-bound authenticated client before writing phi_view, so the audit row records the reveal but is not the access gate."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authorization_role",
+        "description": "Supervisor, director, institution_admin or admin of the tenant."
+      },
+      {
+        "kind": "system_configuration",
+        "description": "The Supabase REST endpoint is exposed to the web client, which is the deployed architecture."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "A supervisor or non-clinical institution admin of the tenant using the same session token the web app uses.",
+      "payloads": [
+        "GET /rest/v1/case_entries?select=patient_mrn,patient_dob&limit=1000"
+      ],
+      "instructions": [
+        "Use a tenant supervisor or institution_admin session (the app itself supplies this token to the browser).",
+        "Request the case_entries rows with only the identifier columns selected.",
+        "Compare with audit_logs: no phi_view rows are required for this read."
+      ],
+      "observed_result": "Source establishes the result: authenticated has table-level SELECT, the supervisor+ RLS policy covers every tenant row, and no column privilege or definer view stands between the request and the columns. The request returns raw identifiers with no phi_view row. No live endpoint was probed; the finding is source-derived as the loop requires."
+    },
+    "remediation": {
+      "strategy": "Move the identifiers behind a database boundary: revoke the table-level grant on case_entries from authenticated and grant SELECT on every non-PHI column (or expose a definer view/RPC that returns them only after a phi_view write). Every select-* reader (case edit, detail, preview, mobile pull) must switch to an explicit column list. This is a schema-wide change that also affects the mobile client, so it needs the loop 3 owner and the full db-test matrix; the loop records it as an owner decision instead of applying it here."
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "Any supervisor or admin can issue the request with the token the app already gives the browser; no special condition is needed."
+      },
+      "impact": {
+        "score": "high",
+        "reason": "Every patient identifier in the tenant is readable in bulk with no accounting record by roles that include non-clinical administrators, defeating the audit control the product built for exactly this data."
+      },
+      "overall_severity": "high"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The grant matrix and the RLS policy are both explicit in source; the only inference is that PostgREST exposes the table, which the app's own client queries already demonstrate."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "phi/cases-csv/raw-mrn",
+    "title": "Case-list CSV exports the raw patient MRN, bypassing the display mask and the audited reveal",
+    "description": "The case list selected patient_mrn, rendered maskMrn on the server, then passed the same rows (raw MRN included) to the client ExportCsvButton, which wrote patient_mrn straight into the CSV. The raw identifier therefore reached the browser payload and the downloaded file, while the screen masked it and POST /api/[tenant]/cases/[id]/phi-reveal (which writes phi_view first) is the sanctioned raw source. A supervisor or admin exporting the list received raw MRNs for every case on the page with no phi_view row.",
+    "root_cause": "The CSV builder copied the raw column instead of applying the same mask the list uses, so the export path skipped both the masking rule and the audited reveal.",
+    "intended_behavior": "An export shows the same masked identifier as the screen; the raw MRN only comes from the audited phi-reveal endpoint.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "apps/web/app/(authenticated)/[tenant]/cases/page.tsx",
+        "line": 65,
+        "scope": "case_entries select",
+        "description": "The list query selects patient_mrn for every visible row."
+      },
+      {
+        "kind": "propagation",
+        "file": "apps/web/app/(authenticated)/[tenant]/cases/page.tsx",
+        "line": 112,
+        "scope": "ExportCsvButton entries",
+        "description": "The base page passed the raw rows to the client component; the fixed page passes maskCaseRowsForExport(entries), so the raw value stays on the server."
+      },
+      {
+        "kind": "sink",
+        "file": "apps/web/lib/cases-csv.ts",
+        "line": 30,
+        "scope": "patient_mrn cell",
+        "description": "The base builder wrote entry.patient_mrn raw; the fixed builder calls maskMrn."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "apps/web/lib/phi-mask.ts",
+        "line": 13,
+        "description": "States the invariant: identifiers are masked by default and the full value only comes from the audited reveal."
+      },
+      {
+        "file": "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts",
+        "line": 76,
+        "description": "The reveal writes a phi_view audit row before returning the raw MRN/DOB."
+      },
+      {
+        "file": "apps/web/lib/__tests__/cases-csv.test.ts",
+        "line": 52,
+        "description": "Red on the base: the CSV contained MRN-48213. Green after: ***-**-8213 and no raw value in the file."
+      },
+      {
+        "file": "apps/web/lib/__tests__/cases-csv.test.ts",
+        "line": 58,
+        "description": "Red on the base: maskCaseRowsForExport did not exist. Green: it returns ***-**-8213 and leaves the server row untouched."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authorization_role",
+        "description": "Any role that can read the case list; a supervisor or admin sees every tenant case on the page."
+      },
+      {
+        "kind": "user_interaction",
+        "description": "The user clicks Export CSV with at least one row present."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "A supervisor or institution admin who can read the tenant case list.",
+      "payloads": [
+        "Open /demo/cases",
+        "Export CSV"
+      ],
+      "instructions": [
+        "Sign in with a role that reads the tenant case list.",
+        "Open the list and export it.",
+        "Inspect the MRN column of the downloaded file."
+      ],
+      "observed_result": "Before the fix the exported MRN column contained values such as MRN-48213 while the screen showed ***-**-8213, the same raw value was in the page payload, and no phi_view row was written. After the fix the client receives masked rows, the CSV contains ***-**-8213, and the raw value never leaves the server."
+    },
+    "remediation": {
+      "strategy": "Mask rows before they are handed to the client export component and in the CSV builder, so every export path uses the same identifier rule as the screen; keep the audited reveal as the only raw source.",
+      "code_changes": [
+        {
+          "file_name": "apps/web/lib/cases-csv.ts",
+          "fixed_code": "export function maskCaseRowsForExport(entries: CaseCsvRow[]): CaseCsvRow[] {\n  return entries.map((entry) => ({ ...entry, patient_mrn: entry.patient_mrn ? maskMrn(entry.patient_mrn) : null }));\n}\n// page: <ExportCsvButton entries={maskCaseRowsForExport(entries)} />\n// buildCasesCsv: entry.patient_mrn ? maskMrn(entry.patient_mrn) : '',"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "A single click on the list every supervisor sees exports every MRN on the page."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "Raw PHI leaves the system in a file with no audit row, but the principal can already read the same cases and could reveal each one through the audited path."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The list select, the builder and the mask helper are three lines of source, and the regression test fails on the base and passes on the fix."
+    }
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "reports/resident-eval-averages",
+    "title": "Residents can read tenant-wide evaluation averages through get_report_counts although the reports page hides them",
+    "description": "The reports page hides the evaluation block from residents, but the RPC returns eval_averages to any authenticated member of the tenant, so a resident can call it through PostgREST.",
+    "claimed_root_cause": "The RPC enforces tenant scope but not a role gate on the evaluation aggregate, so the UI hiding is the only restriction.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "apps/web/app/(authenticated)/[tenant]/reports/page.tsx",
+        "line": 20,
+        "scope": "supabase.rpc('get_report_counts')",
+        "description": "The page calls the aggregate RPC; the evaluation block is rendered only for non-residents."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/20260812180000_analytics_rpcs.sql",
+        "line": 88,
+        "scope": "get_report_counts",
+        "description": "The RPC checks the tenant but returns evaluation averages to every caller in it."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/20260812180000_analytics_rpcs.sql",
+        "line": 96,
+        "description": "The only authorization check is p_tenant_id against get_tenant_id()."
+      },
+      {
+        "file": "apps/web/app/(authenticated)/[tenant]/reports/page.tsx",
+        "line": 225,
+        "description": "The UI hides the evaluation section from residents; that is presentation, not the access control."
+      }
+    ],
+    "reason": "The value is a tenant-wide average score with no individual evaluation, resident name or comment, and it is scoped to the caller's own tenant. Residents are members of that tenant and already see the other aggregate counts. This is a product-presentation question (whether residents should see program averages), not a demonstrated boundary violation or PHI disclosure."
+  }
+]

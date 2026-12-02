@@ -1,0 +1,1602 @@
+[
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Fcase-payload.ts%23PHI::Mobile%20PHI%20handling::apps%2Fweb::Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/case-payload.ts#PHI",
+      "boundary": "Mobile PHI handling",
+      "subsystem": "apps/web",
+      "attack_class": "Feature abuse and data leakage"
+    },
+    "surface": "apps/mobile/lib/case-payload.ts#PHI",
+    "boundary": "Mobile PHI handling",
+    "subsystem": "apps/web",
+    "attack_class": "Feature abuse and data leakage",
+    "starting_paths": [
+      "apps/mobile/lib/case-payload.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "out_of_scope",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "Mobile PHI handling is loop 11's surface."
+    ]
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2F%28authenticated%29%2F%5Btenant%5D%2Faudit%2Fexport%2Froute.ts%23GET::Legacy%20audit%20export%20accounting::apps%2Fweb::Business%20logic",
+    "canonical_refs": {
+      "surface": "apps/web/app/(authenticated)/[tenant]/audit/export/route.ts#GET",
+      "boundary": "Legacy audit export accounting",
+      "subsystem": "apps/web",
+      "attack_class": "Business logic"
+    },
+    "surface": "apps/web/app/(authenticated)/[tenant]/audit/export/route.ts#GET",
+    "boundary": "Legacy audit export accounting",
+    "subsystem": "apps/web",
+    "attack_class": "Business logic",
+    "starting_paths": [
+      "apps/web/app/(authenticated)/[tenant]/audit/export/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Export, backup, restore, and migration attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/(authenticated)/[tenant]/audit/export/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/(authenticated)/[tenant]/audit/export/route.ts"
+        ],
+        "invariant": "Every audit export writes its own audit_export row before any file is returned.",
+        "method": "source",
+        "result": "FINDING F1 shares this handler: it already used the service-role client but only logged an insert failure. Fixed in this loop to return 500 instead of returning the file without a record.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2F%28authenticated%29%2F%5Btenant%5D%2Faudit%2Fpage.tsx%23AuditPage::Audit%20trail%20read%20and%20filters::apps%2Fweb::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/(authenticated)/[tenant]/audit/page.tsx#AuditPage",
+      "boundary": "Audit trail read and filters",
+      "subsystem": "apps/web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/(authenticated)/[tenant]/audit/page.tsx#AuditPage",
+    "boundary": "Audit trail read and filters",
+    "subsystem": "apps/web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/(authenticated)/[tenant]/audit/page.tsx",
+      "supabase/migrations/00014_audit_logs_select_policy.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules",
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/(authenticated)/[tenant]/audit/page.tsx",
+      "supabase/migrations/00014_audit_logs_select_policy.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/(authenticated)/[tenant]/audit/page.tsx",
+          "supabase/migrations/00014_audit_logs_select_policy.sql"
+        ],
+        "invariant": "Only director/institution_admin/admin read the audit page; every query is tenant-scoped; the suspicious view cannot be escaped by its own filters.",
+        "method": "source",
+        "result": "PASS: role gate redirects, tenant_id filter on every query, eq/in parameters are values not SQL, and the All events href no longer carries view=suspicious (loop 16). RLS also allows supervisors to SELECT tenant logs by policy 00014; that is a deliberate read grant.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2F%28authenticated%29%2F%5Btenant%5D%2Fcases%2F%5Bid%5D%2Fedit%2Fpage.tsx%23CaseEditPayload::Case%20edit%20RSC%20payload::apps%2Fweb::Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "apps/web/app/(authenticated)/[tenant]/cases/[id]/edit/page.tsx#CaseEditPayload",
+      "boundary": "Case edit RSC payload",
+      "subsystem": "apps/web",
+      "attack_class": "Feature abuse and data leakage"
+    },
+    "surface": "apps/web/app/(authenticated)/[tenant]/cases/[id]/edit/page.tsx#CaseEditPayload",
+    "boundary": "Case edit RSC payload",
+    "subsystem": "apps/web",
+    "attack_class": "Feature abuse and data leakage",
+    "starting_paths": [
+      "apps/web/app/(authenticated)/[tenant]/cases/[id]/edit/page.tsx",
+      "apps/web/components/CaseEditForm.tsx"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Derived-data and disclosure attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules",
+      "CLIENT-SIDE.md#Core discipline"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/(authenticated)/[tenant]/cases/[id]/edit/page.tsx",
+      "apps/web/components/CaseEditForm.tsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/(authenticated)/[tenant]/cases/[id]/edit/page.tsx",
+          "apps/web/components/CaseEditForm.tsx"
+        ],
+        "invariant": "Raw identifiers reach the browser only through the audited reveal.",
+        "method": "source",
+        "result": "HARDENING: the edit page selects * and passes the raw patient_mrn/dob to the form so the owner can edit them; the owner is the only principal admitted, so this is self-access, not a cross-principal disclosure. Recorded as residual rather than a finding; the fix is to load the value through the reveal path.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2F%28authenticated%29%2F%5Btenant%5D%2Fcases%2F%5Bid%5D%2Fpage.tsx%23CaseDetail::Case%20detail%20PHI%20display::apps%2Fweb::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/(authenticated)/[tenant]/cases/[id]/page.tsx#CaseDetail",
+      "boundary": "Case detail PHI display",
+      "subsystem": "apps/web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/(authenticated)/[tenant]/cases/[id]/page.tsx#CaseDetail",
+    "boundary": "Case detail PHI display",
+    "subsystem": "apps/web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/(authenticated)/[tenant]/cases/[id]/page.tsx",
+      "apps/web/components/PhiFields.tsx"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/(authenticated)/[tenant]/cases/[id]/page.tsx",
+      "apps/web/components/PhiFields.tsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/(authenticated)/[tenant]/cases/[id]/page.tsx",
+          "apps/web/components/PhiFields.tsx"
+        ],
+        "invariant": "The detail page renders only masked identifiers in the RSC payload and the reveal goes through the audited endpoint.",
+        "method": "source",
+        "result": "PASS: the page passes maskMrn(entry.patient_mrn) and maskDob, never the raw values; PhiFields calls the endpoint.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2F%28authenticated%29%2F%5Btenant%5D%2Fcases%2Fpage.tsx%23CasesPageExport::Case%20list%20CSV%20export::apps%2Fweb::Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "apps/web/app/(authenticated)/[tenant]/cases/page.tsx#CasesPageExport",
+      "boundary": "Case list CSV export",
+      "subsystem": "apps/web",
+      "attack_class": "Feature abuse and data leakage"
+    },
+    "surface": "apps/web/app/(authenticated)/[tenant]/cases/page.tsx#CasesPageExport",
+    "boundary": "Case list CSV export",
+    "subsystem": "apps/web",
+    "attack_class": "Feature abuse and data leakage",
+    "starting_paths": [
+      "apps/web/app/(authenticated)/[tenant]/cases/page.tsx",
+      "apps/web/components/ExportCsvButton.tsx",
+      "apps/web/lib/cases-csv.ts",
+      "apps/web/lib/phi-mask.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Export, backup, restore, and migration attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Derived-data and disclosure attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/(authenticated)/[tenant]/cases/page.tsx",
+      "apps/web/components/ExportCsvButton.tsx",
+      "apps/web/lib/cases-csv.ts",
+      "apps/web/lib/phi-mask.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/(authenticated)/[tenant]/cases/page.tsx",
+          "apps/web/components/ExportCsvButton.tsx",
+          "apps/web/lib/cases-csv.ts",
+          "apps/web/lib/phi-mask.ts"
+        ],
+        "invariant": "An export shows the same masked identifier as the screen and the raw MRN never enters the browser payload; the raw value only comes from the audited reveal endpoint.",
+        "method": "source",
+        "result": "FINDING F2 (confirmed, medium): the list selected patient_mrn, shipped it to the client ExportCsvButton, and the CSV wrote it raw, so a supervisor+ could extract raw MRNs with no phi_view row. Fixed by masking rows before they reach the client and in buildCasesCsv; tests red -> green.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "phi/cases-csv/raw-mrn"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2F%28authenticated%29%2F%5Btenant%5D%2Freports%2Fduty-hours%2Fpage.tsx%23DutyHoursReportPage::Duty-hours%20page%20read%20path::apps%2Fweb::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/(authenticated)/[tenant]/reports/duty-hours/page.tsx#DutyHoursReportPage",
+      "boundary": "Duty-hours page read path",
+      "subsystem": "apps/web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/(authenticated)/[tenant]/reports/duty-hours/page.tsx#DutyHoursReportPage",
+    "boundary": "Duty-hours page read path",
+    "subsystem": "apps/web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/(authenticated)/[tenant]/reports/duty-hours/page.tsx"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/(authenticated)/[tenant]/reports/duty-hours/page.tsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/(authenticated)/[tenant]/reports/duty-hours/page.tsx"
+        ],
+        "invariant": "A resident reads only their own duty periods; supervisor+ read the tenant's, scoped by tenant_id.",
+        "method": "source",
+        "result": "PASS: resident filter uses profile.id, every query carries tenant_id, and the page redirects on slug mismatch.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2F%28authenticated%29%2F%5Btenant%5D%2Freports%2Fpage.tsx%23ReportsPage::Reports%20page%20read%20path::apps%2Fweb::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/(authenticated)/[tenant]/reports/page.tsx#ReportsPage",
+      "boundary": "Reports page read path",
+      "subsystem": "apps/web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/(authenticated)/[tenant]/reports/page.tsx#ReportsPage",
+    "boundary": "Reports page read path",
+    "subsystem": "apps/web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/(authenticated)/[tenant]/reports/page.tsx",
+      "apps/web/lib/supabase/auth.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/(authenticated)/[tenant]/reports/page.tsx",
+      "apps/web/lib/supabase/auth.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/(authenticated)/[tenant]/reports/page.tsx",
+          "apps/web/lib/supabase/auth.ts"
+        ],
+        "invariant": "Only the authenticated tenant member reaches the page; the tenant comes from the session, not the slug.",
+        "method": "source",
+        "result": "PASS: getAuthContext() supplies the tenant, the slug is compared before the RPC, and p_tenant_id is the profile tenant. Resident sees the tenant's aggregate counts; the evaluation block is hidden in the UI only.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Faudit%2Fexport%2Froute.ts%23GET::Audit-trail%20export%20accounting::apps%2Fweb::Business%20logic",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/audit/export/route.ts#GET",
+      "boundary": "Audit-trail export accounting",
+      "subsystem": "apps/web",
+      "attack_class": "Business logic"
+    },
+    "surface": "apps/web/app/api/[tenant]/audit/export/route.ts#GET",
+    "boundary": "Audit-trail export accounting",
+    "subsystem": "apps/web",
+    "attack_class": "Business logic",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/audit/export/route.ts",
+      "supabase/migrations/20260824110000_audit_logs_trigger_depth_insert.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Export, backup, restore, and migration attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/audit/export/route.ts",
+      "supabase/migrations/20260824110000_audit_logs_trigger_depth_insert.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/audit/export/route.ts",
+          "supabase/migrations/20260824110000_audit_logs_trigger_depth_insert.sql"
+        ],
+        "invariant": "Every audit export writes its own audit_export row before any CSV is returned.",
+        "method": "source",
+        "result": "FINDING F1 (confirmed, medium): the route wrote that row with the caller's client, which audit_logs denies at depth 0, and ignored the error, so the export left no record. Fixed: service-role insert after the role check, fail closed on error; route test red (no admin call, 200 on failure) -> green (15/15).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "audit/export/unrecorded"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fcases%2F%5Bid%5D%2Fphi-reveal%2Froute.ts%23POST::Audited%20PHI%20reveal::apps%2Fweb::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts#POST",
+      "boundary": "Audited PHI reveal",
+      "subsystem": "apps/web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts#POST",
+    "boundary": "Audited PHI reveal",
+    "subsystem": "apps/web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts",
+      "apps/web/lib/supabase/admin.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Derived-data and disclosure attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules",
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts",
+      "apps/web/lib/supabase/admin.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts",
+          "apps/web/lib/supabase/admin.ts"
+        ],
+        "invariant": "Only a tenant member who may read the case can reveal it; a resident only their own; a de-identified case returns null; the audit row is written before the response.",
+        "method": "source",
+        "result": "PASS: slug match, session epoch, RLS-bound read, resident ownership check, de-identified early return, service-role audit insert required before returning values, per-user rate limit.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fexport-pdf%2Froute.ts%23GET::PDF%20export%20of%20approved%20cases::apps%2Fweb::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/export-pdf/route.ts#GET",
+      "boundary": "PDF export of approved cases",
+      "subsystem": "apps/web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/export-pdf/route.ts#GET",
+    "boundary": "PDF export of approved cases",
+    "subsystem": "apps/web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/export-pdf/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/export-pdf/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/export-pdf/route.ts"
+        ],
+        "invariant": "The PDF export only ever covers the caller's own approved cases and the caller's tenant.",
+        "method": "source",
+        "result": "PASS: the query filters resident_id = profile.id and tenant_id; the edge function receives only ids and the resident name (edge auth is loop 13).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Freports%2Fduty-hours.csv%2Froute.ts%23GET::Duty-hours%20CSV%20export::apps%2Fweb::Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/reports/duty-hours.csv/route.ts#GET",
+      "boundary": "Duty-hours CSV export",
+      "subsystem": "apps/web",
+      "attack_class": "Feature abuse and data leakage"
+    },
+    "surface": "apps/web/app/api/[tenant]/reports/duty-hours.csv/route.ts#GET",
+    "boundary": "Duty-hours CSV export",
+    "subsystem": "apps/web",
+    "attack_class": "Feature abuse and data leakage",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/reports/duty-hours.csv/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Export, backup, restore, and migration attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/reports/duty-hours.csv/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/reports/duty-hours.csv/route.ts"
+        ],
+        "invariant": "Only supervisor+ of the tenant can export duty periods, tenant-scoped, no patient fields.",
+        "method": "source",
+        "result": "PASS: slug + REPORT_ROLES + tenant_id filter; fields are resident id, date, hours, shift type.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Freports%2Fevaluations.csv%2Froute.ts%23GET::Evaluation%20CSV%20export::apps%2Fweb::Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/reports/evaluations.csv/route.ts#GET",
+      "boundary": "Evaluation CSV export",
+      "subsystem": "apps/web",
+      "attack_class": "Feature abuse and data leakage"
+    },
+    "surface": "apps/web/app/api/[tenant]/reports/evaluations.csv/route.ts#GET",
+    "boundary": "Evaluation CSV export",
+    "subsystem": "apps/web",
+    "attack_class": "Feature abuse and data leakage",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/reports/evaluations.csv/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Export, backup, restore, and migration attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules",
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/reports/evaluations.csv/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/reports/evaluations.csv/route.ts"
+        ],
+        "invariant": "Only supervisor+ of the tenant can export evaluations, and the export carries no patient identifiers.",
+        "method": "source",
+        "result": "PASS: slug + REPORT_ROLES + tenant_id filter; the export contains evaluator comments (staff text) but no patient fields. The supervisor audience matches the evaluate surface.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Freports%2Fgap-analysis%2Froute.ts%23POST::Gap-analysis%20proxy%20authorization::apps%2Fweb::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/reports/gap-analysis/route.ts#POST",
+      "boundary": "Gap-analysis proxy authorization",
+      "subsystem": "apps/web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/reports/gap-analysis/route.ts#POST",
+    "boundary": "Gap-analysis proxy authorization",
+    "subsystem": "apps/web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/reports/gap-analysis/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "out_of_scope",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "Role enforcement lives in the ai-gap-analysis edge function, audited by loop 13; this loop did not re-open it."
+    ]
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Freports%2Fspecialty.csv%2Froute.ts%23GET::Specialty%20CSV%20export::apps%2Fweb::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/reports/specialty.csv/route.ts#GET",
+      "boundary": "Specialty CSV export",
+      "subsystem": "apps/web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/reports/specialty.csv/route.ts#GET",
+    "boundary": "Specialty CSV export",
+    "subsystem": "apps/web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/reports/specialty.csv/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/reports/specialty.csv/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/reports/specialty.csv/route.ts"
+        ],
+        "invariant": "Only supervisor+ of the named tenant can export; output is aggregate and tenant-scoped.",
+        "method": "source",
+        "result": "PASS: auth, session epoch, slug match, REPORT_ROLES, tenant_id filter and escapeCsvCell.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Freports%2Fstatus.csv%2Froute.ts%23GET::Status%20CSV%20export::apps%2Fweb::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/reports/status.csv/route.ts#GET",
+      "boundary": "Status CSV export",
+      "subsystem": "apps/web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/reports/status.csv/route.ts#GET",
+    "boundary": "Status CSV export",
+    "subsystem": "apps/web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/reports/status.csv/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/reports/status.csv/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/reports/status.csv/route.ts"
+        ],
+        "invariant": "Only supervisor+ of the named tenant can export; output is aggregate and tenant-scoped.",
+        "method": "source",
+        "result": "PASS: same guard chain as specialty; no record-level fields.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Freports%2Fwebads%2Froute.ts%23GET::WebADS%20XML%20export::apps%2Fweb::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/reports/webads/route.ts#GET",
+      "boundary": "WebADS XML export",
+      "subsystem": "apps/web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/reports/webads/route.ts#GET",
+    "boundary": "WebADS XML export",
+    "subsystem": "apps/web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/reports/webads/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/reports/webads/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/reports/webads/route.ts"
+        ],
+        "invariant": "Only director/institution_admin/admin of the tenant can trigger the tenant-wide WebADS export; input dates are validated.",
+        "method": "source",
+        "result": "PASS: slug match, ALLOWED_ROLES, ISO date validation, resident ids restricted to the tenant. The edge function's own gate is loop 13.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fcomponents%2FCasePreviewModal.tsx%23fetchCase::Approvals%20case%20preview%20PHI::apps%2Fweb::Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "apps/web/components/CasePreviewModal.tsx#fetchCase",
+      "boundary": "Approvals case preview PHI",
+      "subsystem": "apps/web",
+      "attack_class": "Feature abuse and data leakage"
+    },
+    "surface": "apps/web/components/CasePreviewModal.tsx#fetchCase",
+    "boundary": "Approvals case preview PHI",
+    "subsystem": "apps/web",
+    "attack_class": "Feature abuse and data leakage",
+    "starting_paths": [
+      "apps/web/components/CasePreviewModal.tsx",
+      "apps/web/components/approvals/ApprovalsDashboard.tsx",
+      "apps/web/app/(authenticated)/[tenant]/approvals/page.tsx"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Derived-data and disclosure attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules",
+      "CLIENT-SIDE.md#Core discipline",
+      "CLIENT-SIDE.md#Cross-site information leak classes"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/components/CasePreviewModal.tsx",
+      "apps/web/components/approvals/ApprovalsDashboard.tsx",
+      "apps/web/app/(authenticated)/[tenant]/approvals/page.tsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/components/CasePreviewModal.tsx",
+          "apps/web/components/approvals/ApprovalsDashboard.tsx",
+          "apps/web/app/(authenticated)/[tenant]/approvals/page.tsx"
+        ],
+        "invariant": "The preview renders identifiers masked and only shows raw values through the audited reveal.",
+        "method": "source",
+        "result": "FINDING F3 (confirmed, medium): the select fetched patient_mrn/patient_dob and rendered them raw to supervisor+, including non-clinical institution_admin/admin, with no phi_view row. Fixed: fields removed from the select, hidden state plus a Reveal identifiers action that calls the audited endpoint; test red -> green.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "phi/approvals-preview/raw-identifiers"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Flib%2Fcases-csv.ts%23buildCasesCsv::CSV%20cell%20content%20and%20masking::apps%2Fweb::Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "apps/web/lib/cases-csv.ts#buildCasesCsv",
+      "boundary": "CSV cell content and masking",
+      "subsystem": "apps/web",
+      "attack_class": "Feature abuse and data leakage"
+    },
+    "surface": "apps/web/lib/cases-csv.ts#buildCasesCsv",
+    "boundary": "CSV cell content and masking",
+    "subsystem": "apps/web",
+    "attack_class": "Feature abuse and data leakage",
+    "starting_paths": [
+      "apps/web/lib/cases-csv.ts",
+      "apps/web/lib/csv.ts",
+      "apps/web/lib/phi-mask.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/lib/cases-csv.ts",
+      "apps/web/lib/csv.ts",
+      "apps/web/lib/phi-mask.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/lib/cases-csv.ts",
+          "apps/web/lib/csv.ts",
+          "apps/web/lib/phi-mask.ts"
+        ],
+        "invariant": "Every exported cell is escaped and patient identifiers use the display mask.",
+        "method": "source",
+        "result": "PASS after F2: cells go through escapeCsvCell (quotes doubled, formula prefixes neutralised) and MRN through maskMrn.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fwebads-export%23invoke::WebADS%20edge%20function%20authorization::apps%2Fweb::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/functions/webads-export#invoke",
+      "boundary": "WebADS edge function authorization",
+      "subsystem": "apps/web",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/functions/webads-export#invoke",
+    "boundary": "WebADS edge function authorization",
+    "subsystem": "apps/web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/functions/webads-export/index.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "out_of_scope",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "Edge function internals are outside loop 17; loop 13 covered the shared edge auth."
+    ]
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00013_audit_phi_redaction.sql%23audit_case_entry::Case%20audit%20metadata%20redaction::apps%2Fweb::DATA-ISOLATION-AND-LIFECYCLE.md",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00013_audit_phi_redaction.sql#audit_case_entry",
+      "boundary": "Case audit metadata redaction",
+      "subsystem": "apps/web",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md"
+    },
+    "surface": "supabase/migrations/00013_audit_phi_redaction.sql#audit_case_entry",
+    "boundary": "Case audit metadata redaction",
+    "subsystem": "apps/web",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md",
+    "starting_paths": [
+      "supabase/migrations/00013_audit_phi_redaction.sql",
+      "supabase/migrations/00003_triggers.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#DATA-ISOLATION-AND-LIFECYCLE.md",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Derived-data and disclosure attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00013_audit_phi_redaction.sql",
+      "supabase/migrations/00003_triggers.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00013_audit_phi_redaction.sql",
+          "supabase/migrations/00003_triggers.sql"
+        ],
+        "invariant": "Case audit rows never contain patient_mrn or patient_dob, on insert, update or delete.",
+        "method": "source",
+        "result": "PASS for the named identifier columns (stripped in all three branches). Hardening note: field_values JSON is copied, so free text that an author puts there lands in audit_logs; readers of audit_logs can already read the case row, so no cross-principal disclosure. See rejected R2.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00014_audit_logs_select_policy.sql%23select-policies::Audit%20log%20read%20scope::apps%2Fweb::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00014_audit_logs_select_policy.sql#select-policies",
+      "boundary": "Audit log read scope",
+      "subsystem": "apps/web",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/00014_audit_logs_select_policy.sql#select-policies",
+    "boundary": "Audit log read scope",
+    "subsystem": "apps/web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/00014_audit_logs_select_policy.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00014_audit_logs_select_policy.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00014_audit_logs_select_policy.sql"
+        ],
+        "invariant": "Audit rows are readable only within the tenant and only by the roles the policy names.",
+        "method": "source",
+        "result": "PASS: every policy carries tenant_id = get_tenant_id(); residents only their own uid; supervisors and director+ tenant-wide. This is the intended grant, recorded here because the audit page and export depend on it.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00051_audit_logs_append_only.sql%23append-only::Audit%20log%20immutability::apps%2Fweb::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00051_audit_logs_append_only.sql#append-only",
+      "boundary": "Audit log immutability",
+      "subsystem": "apps/web",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/00051_audit_logs_append_only.sql#append-only",
+    "boundary": "Audit log immutability",
+    "subsystem": "apps/web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/00051_audit_logs_append_only.sql",
+      "supabase/migrations/00012_rls_security_fixes.sql",
+      "supabase/migrations/20260824110000_audit_logs_trigger_depth_insert.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00051_audit_logs_append_only.sql",
+      "supabase/migrations/00012_rls_security_fixes.sql",
+      "supabase/migrations/20260824110000_audit_logs_trigger_depth_insert.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00051_audit_logs_append_only.sql",
+          "supabase/migrations/00012_rls_security_fixes.sql",
+          "supabase/migrations/20260824110000_audit_logs_trigger_depth_insert.sql"
+        ],
+        "invariant": "No application role can UPDATE or DELETE audit rows, and clients cannot forge INSERTs.",
+        "method": "source",
+        "result": "PASS: UPDATE/DELETE revoked from every app role, BEFORE UPDATE/DELETE triggers raise, and the INSERT policy admits only trigger-depth writes.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00056_audit_triggers_and_cron.sql%23audit_table_change::Generic%20audit%20trigger%20metadata::apps%2Fweb::DATA-ISOLATION-AND-LIFECYCLE.md",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00056_audit_triggers_and_cron.sql#audit_table_change",
+      "boundary": "Generic audit trigger metadata",
+      "subsystem": "apps/web",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md"
+    },
+    "surface": "supabase/migrations/00056_audit_triggers_and_cron.sql#audit_table_change",
+    "boundary": "Generic audit trigger metadata",
+    "subsystem": "apps/web",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md",
+    "starting_paths": [
+      "supabase/migrations/00056_audit_triggers_and_cron.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#DATA-ISOLATION-AND-LIFECYCLE.md",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Derived-data and disclosure attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00056_audit_triggers_and_cron.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00056_audit_triggers_and_cron.sql"
+        ],
+        "invariant": "Generic audit rows contain only the changed row for tables without patient identifiers, with secret columns excluded.",
+        "method": "source",
+        "result": "PASS: applies to profiles/tenants/subscriptions/payments/consent/templates/goals, excludes password and key columns; no patient identifier table is attached to it.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20260812180000_analytics_rpcs.sql%23get_report_counts::Tenant%20report%20aggregate%20RPC::apps%2Fweb::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20260812180000_analytics_rpcs.sql#get_report_counts",
+      "boundary": "Tenant report aggregate RPC",
+      "subsystem": "apps/web",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/20260812180000_analytics_rpcs.sql#get_report_counts",
+    "boundary": "Tenant report aggregate RPC",
+    "subsystem": "apps/web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/20260812180000_analytics_rpcs.sql",
+      "apps/web/app/(authenticated)/[tenant]/reports/page.tsx"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20260812180000_analytics_rpcs.sql",
+      "apps/web/app/(authenticated)/[tenant]/reports/page.tsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20260812180000_analytics_rpcs.sql",
+          "apps/web/app/(authenticated)/[tenant]/reports/page.tsx"
+        ],
+        "invariant": "The RPC returns aggregates only for the caller's own tenant and cannot be called cross-tenant.",
+        "method": "source",
+        "result": "PASS: SECURITY DEFINER with search_path pinned, p_tenant_id checked against get_tenant_id() for authenticated callers, execute revoked from anon. Residents receive tenant aggregates (no individual record). See rejected R1 for the evaluation-average question.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261028000000_restore_public_table_grants.sql%23case_entries-columns::Raw%20PHI%20columns%20reachable%20through%20PostgREST::apps%2Fweb::Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261028000000_restore_public_table_grants.sql#case_entries-columns",
+      "boundary": "Raw PHI columns reachable through PostgREST",
+      "subsystem": "apps/web",
+      "attack_class": "Feature abuse and data leakage"
+    },
+    "surface": "supabase/migrations/20261028000000_restore_public_table_grants.sql#case_entries-columns",
+    "boundary": "Raw PHI columns reachable through PostgREST",
+    "subsystem": "apps/web",
+    "attack_class": "Feature abuse and data leakage",
+    "starting_paths": [
+      "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+      "supabase/migrations/00012_rls_security_fixes.sql",
+      "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Derived-data and disclosure attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Deployment and provider settings are outside this loop; the source-visible route and RLS controls are the audited surface."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is in this scope."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+      "supabase/migrations/00012_rls_security_fixes.sql",
+      "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+          "supabase/migrations/00012_rls_security_fixes.sql",
+          "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts"
+        ],
+        "invariant": "Raw patient_mrn/patient_dob leave the database only through the audited reveal path.",
+        "method": "source",
+        "result": "FINDING F4 (confirmed, high): authenticated holds table-level SELECT on case_entries and RLS only limits rows, so supervisor+/institution_admin/admin can request the raw identifier columns directly through PostgREST with no phi_view row. The mask and the reveal endpoint govern the UI, not the table. Owner decision required: column privileges or a definer view; not applied in this loop because every select-* reader and the mobile client would change.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "phi/case-entries/raw-columns"
+    ],
+    "unresolved": []
+  }
+]
