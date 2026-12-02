@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit-redis';
 import { assertNotLastTenantAdmin } from '@/lib/supabase/tenant-admins';
 import { validateOrigin, defaultTrustedOrigins } from '@/lib/csrf';
+import { mergeAppMetadata } from '@/lib/app-metadata';
 
 export async function POST(
   request: Request,
@@ -84,8 +85,16 @@ export async function POST(
   }
 
   if (targetProfile.user_id) {
+    // GoTrue replaces app_metadata. Writing only user_role would drop
+    // tenant_id (RLS and edge-function tenancy) and auth_epoch (session
+    // revocation), locking the promoted user out on their next token.
+    const { data: targetUser } = await adminClient.auth.admin.getUserById(targetProfile.user_id);
+    const appMetadata = mergeAppMetadata(
+      (targetUser?.user?.app_metadata as Record<string, unknown> | null | undefined) ?? null,
+      { user_role: role },
+    );
     await adminClient.auth.admin.updateUserById(targetProfile.user_id, {
-      app_metadata: { user_role: role },
+      app_metadata: appMetadata,
     });
   }
 
