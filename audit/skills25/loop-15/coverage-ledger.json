@@ -1,0 +1,794 @@
+[
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fwebhooks%2Froute.ts::Tenant%20webhook%20registration::apps%2Fweb::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/admin/webhooks/route.ts",
+      "boundary": "Tenant webhook registration",
+      "subsystem": "apps/web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/admin/webhooks/route.ts",
+    "boundary": "Tenant webhook registration",
+    "subsystem": "apps/web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/[tenant]/admin/webhooks/route.ts",
+      "apps/web/app/api/[tenant]/admin/webhooks/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Stripe/Supabase settings and DNS are provider-side; the code, policies and the URL guard are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is outside this loop; only the function deploy list is noted."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/[tenant]/admin/webhooks/route.ts",
+      "apps/web/app/api/[tenant]/admin/webhooks/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/[tenant]/admin/webhooks/route.ts",
+          "apps/web/app/api/[tenant]/admin/webhooks/route.ts"
+        ],
+        "invariant": "Only a tenant admin on a plan with webhooks can list/create/update/delete, with URL, event and secret validation.",
+        "method": "source",
+        "result": "PASS: requireTenantAdmin, plan gate, 64KB body cap, ALLOWED_EVENTS, URL guard at save, 10-webhook cap, secrets stored via the encrypting RPC, audit rows.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fwebhooks%2Ftest%2Froute.ts::Webhook%20test%20endpoint::apps%2Fweb::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/admin/webhooks/test/route.ts",
+      "boundary": "Webhook test endpoint",
+      "subsystem": "apps/web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/admin/webhooks/test/route.ts",
+    "boundary": "Webhook test endpoint",
+    "subsystem": "apps/web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/admin/webhooks/test/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Stripe/Supabase settings and DNS are provider-side; the code, policies and the URL guard are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is outside this loop; only the function deploy list is noted."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/admin/webhooks/test/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/admin/webhooks/test/route.ts"
+        ],
+        "invariant": "The test button can only be invoked by a tenant admin and uses the supplied secret as a signed test, not a stored one.",
+        "method": "source",
+        "result": "PASS: requireTenantAdmin, bounded input, URL guard, no delivery row for an unsent test.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Flib%2Fwebhook-url-guard.ts::SSRF%20guard%20for%20tenant%20URLs::apps%2Fweb::Resource%20and%20file%20handling",
+    "canonical_refs": {
+      "surface": "apps/web/lib/webhook-url-guard.ts",
+      "boundary": "SSRF guard for tenant URLs",
+      "subsystem": "apps/web",
+      "attack_class": "Resource and file handling"
+    },
+    "surface": "apps/web/lib/webhook-url-guard.ts",
+    "boundary": "SSRF guard for tenant URLs",
+    "subsystem": "apps/web",
+    "attack_class": "Resource and file handling",
+    "starting_paths": [
+      "apps/web/lib/webhook-url-guard.ts",
+      "apps/web/lib/__tests__/webhook-url-guard.test.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Resource and file handling",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Stripe/Supabase settings and DNS are provider-side; the code, policies and the URL guard are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is outside this loop; only the function deploy list is noted."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/lib/webhook-url-guard.ts",
+      "apps/web/lib/__tests__/webhook-url-guard.test.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/lib/webhook-url-guard.ts",
+          "apps/web/lib/__tests__/webhook-url-guard.test.ts"
+        ],
+        "invariant": "A tenant URL cannot resolve to loopback, private, link-local, CGNAT, metadata or IPv4-mapped/NAT64 ranges; redirects are not followed.",
+        "method": "source",
+        "result": "PASS for direct and resolved addresses (unit tests); the DNS is resolved again by fetch, so a short-TTL rebind window remains (F3 needs validation).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Flib%2Fwebhooks.ts::Outbound%20delivery%20and%20signing::apps%2Fweb::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "apps/web/lib/webhooks.ts",
+      "boundary": "Outbound delivery and signing",
+      "subsystem": "apps/web",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": "apps/web/lib/webhooks.ts",
+    "boundary": "Outbound delivery and signing",
+    "subsystem": "apps/web",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      "apps/web/lib/webhooks.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Stripe/Supabase settings and DNS are provider-side; the code, policies and the URL guard are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is outside this loop; only the function deploy list is noted."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/lib/webhooks.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/lib/webhooks.ts"
+        ],
+        "invariant": "Each delivery is signed with the tenant's own decrypted secret over the exact body, redirects are disabled and delivery attempts are recorded.",
+        "method": "source",
+        "result": "FINDING F1 (confirmed, medium): the worker read the placeholder 'encrypted' column, so every tenant shared one signable constant. Fixed with the service-role secret RPC; client test red -> green.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "webhooks/delivery/signature-placeholder"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2F_shared%2Fbilling.ts::Duplicate%20vs%20crashed%20delivery%20decision::apps%2Fweb::Business%20logic",
+    "canonical_refs": {
+      "surface": "supabase/functions/_shared/billing.ts",
+      "boundary": "Duplicate vs crashed delivery decision",
+      "subsystem": "apps/web",
+      "attack_class": "Business logic"
+    },
+    "surface": "supabase/functions/_shared/billing.ts",
+    "boundary": "Duplicate vs crashed delivery decision",
+    "subsystem": "apps/web",
+    "attack_class": "Business logic",
+    "starting_paths": [
+      "supabase/functions/_shared/billing.ts",
+      "supabase/functions/_shared/billing.test.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Stripe/Supabase settings and DNS are provider-side; the code, policies and the URL guard are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is outside this loop; only the function deploy list is noted."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/_shared/billing.ts",
+      "supabase/functions/_shared/billing.test.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/_shared/billing.ts",
+          "supabase/functions/_shared/billing.test.ts"
+        ],
+        "invariant": "A finished event is skipped; an unfinished row is reprocessed because Stripe must retry a crash.",
+        "method": "source",
+        "result": "PASS: decideDelivery unit-tested; used by the webhook claim path.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fcreate-checkout%2Findex.ts::Checkout%20metadata%20and%20customer%20binding::apps%2Fweb::Business%20logic",
+    "canonical_refs": {
+      "surface": "supabase/functions/create-checkout/index.ts",
+      "boundary": "Checkout metadata and customer binding",
+      "subsystem": "apps/web",
+      "attack_class": "Business logic"
+    },
+    "surface": "supabase/functions/create-checkout/index.ts",
+    "boundary": "Checkout metadata and customer binding",
+    "subsystem": "apps/web",
+    "attack_class": "Business logic",
+    "starting_paths": [
+      "supabase/functions/create-checkout/index.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Stripe/Supabase settings and DNS are provider-side; the code, policies and the URL guard are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is outside this loop; only the function deploy list is noted."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/create-checkout/index.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/create-checkout/index.ts"
+        ],
+        "invariant": "The checkout session's tenant_id/plan_id metadata is server-set from the authenticated tenant and a validated plan; that metadata is what the webhook later trusts.",
+        "method": "source",
+        "result": "PASS (loop 7 overlap): tenant from the caller, plan validated, gateway config read server-side; no client-supplied tenant reaches metadata.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fmanifest.json::Webhook%20function%20deployment%20policy::supabase%2Ffunctions::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/functions/manifest.json",
+      "boundary": "Webhook function deployment policy",
+      "subsystem": "supabase/functions",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/functions/manifest.json",
+    "boundary": "Webhook function deployment policy",
+    "subsystem": "supabase/functions",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/functions/manifest.json",
+      ".github/workflows/cd.yml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Stripe/Supabase settings and DNS are provider-side; the code, policies and the URL guard are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is outside this loop; only the function deploy list is noted."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/manifest.json",
+      ".github/workflows/cd.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/manifest.json",
+          ".github/workflows/cd.yml"
+        ],
+        "invariant": "The payment webhook is the only public webhook function; the tenant dispatcher is the Next helper (no HTTP dispatch function in the tree).",
+        "method": "source",
+        "result": "PASS: payment-webhook public with jwt none (Stripe signature is the auth), secrets from CI; the manifest's dispatch-webhook entry has no function directory and no caller (noted in the report).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fpayment-webhook%2Findex.ts::Stripe%20webhook%20verification%20and%20event%20claim::supabase%2Ffunctions::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/functions/payment-webhook/index.ts",
+      "boundary": "Stripe webhook verification and event claim",
+      "subsystem": "supabase/functions",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/functions/payment-webhook/index.ts",
+    "boundary": "Stripe webhook verification and event claim",
+    "subsystem": "supabase/functions",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/functions/payment-webhook/index.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Stripe/Supabase settings and DNS are provider-side; the code, policies and the URL guard are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is outside this loop; only the function deploy list is noted."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/payment-webhook/index.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/payment-webhook/index.ts"
+        ],
+        "invariant": "Only a Stripe-signed event in the configured live/test mode is processed, once per event id, and a failed attempt is released for Stripe's retry.",
+        "method": "source",
+        "result": "PASS: constructEventAsync with the per-tenant secret, livemode comparison, stripe_events claim with a unique event id, the crash/failed row is deleted so a retry reprocesses; the failure path is recorded then released (see REPORT residual).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00057_stripe_events_failure_recording.sql::stripe_events%20failure%20recording::apps%2Fweb::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00057_stripe_events_failure_recording.sql",
+      "boundary": "stripe_events failure recording",
+      "subsystem": "apps/web",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/00057_stripe_events_failure_recording.sql",
+    "boundary": "stripe_events failure recording",
+    "subsystem": "apps/web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/00057_stripe_events_failure_recording.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Stripe/Supabase settings and DNS are provider-side; the code, policies and the URL guard are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is outside this loop; only the function deploy list is noted."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00057_stripe_events_failure_recording.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00057_stripe_events_failure_recording.sql"
+        ],
+        "invariant": "Only the service role can mark an event failed; the failure reason is internal.",
+        "method": "source",
+        "result": "PASS: SECURITY DEFINER with locked search_path, revoked from PUBLIC/anon, granted to service_role.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00063_tenant_webhooks.sql::tenant_webhooks%20and%20deliveries%20RLS::apps%2Fweb::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00063_tenant_webhooks.sql",
+      "boundary": "tenant_webhooks and deliveries RLS",
+      "subsystem": "apps/web",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/00063_tenant_webhooks.sql",
+    "boundary": "tenant_webhooks and deliveries RLS",
+    "subsystem": "apps/web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/00063_tenant_webhooks.sql",
+      "supabase/migrations/00086_security_hardening.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Stripe/Supabase settings and DNS are provider-side; the code, policies and the URL guard are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is outside this loop; only the function deploy list is noted."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00063_tenant_webhooks.sql",
+      "supabase/migrations/00086_security_hardening.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00063_tenant_webhooks.sql",
+          "supabase/migrations/00086_security_hardening.sql"
+        ],
+        "invariant": "Webhook rows and deliveries are scoped to the tenant; only the service role writes deliveries and retries.",
+        "method": "source",
+        "result": "PASS: FORCE RLS on tenant_webhooks and delivery tables; the retry queue is service-role only; tenant admins manage their own rows.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00074_tenant_webhooks_encrypt.sql::Encrypted%20webhook%20secret%20storage::apps%2Fweb::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00074_tenant_webhooks_encrypt.sql",
+      "boundary": "Encrypted webhook secret storage",
+      "subsystem": "apps/web",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": "supabase/migrations/00074_tenant_webhooks_encrypt.sql",
+    "boundary": "Encrypted webhook secret storage",
+    "subsystem": "apps/web",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      "supabase/migrations/00074_tenant_webhooks_encrypt.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Stripe/Supabase settings and DNS are provider-side; the code, policies and the URL guard are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is outside this loop; only the function deploy list is noted."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00074_tenant_webhooks_encrypt.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00074_tenant_webhooks_encrypt.sql"
+        ],
+        "invariant": "The secret is encrypted in secret_enc by the store RPC and the plaintext column holds only a placeholder in production.",
+        "method": "source",
+        "result": "PASS on write; the read bug that followed from the placeholder is F1.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20260812100000_fix_secret_views.sql::Decrypting%20webhook%20secret%20view::apps%2Fweb::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20260812100000_fix_secret_views.sql",
+      "boundary": "Decrypting webhook secret view",
+      "subsystem": "apps/web",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/20260812100000_fix_secret_views.sql",
+    "boundary": "Decrypting webhook secret view",
+    "subsystem": "apps/web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/20260812100000_fix_secret_views.sql",
+      "supabase/migrations/20261028000000_restore_public_table_grants.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Stripe/Supabase settings and DNS are provider-side; the code, policies and the URL guard are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is outside this loop; only the function deploy list is noted."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20260812100000_fix_secret_views.sql",
+      "supabase/migrations/20261028000000_restore_public_table_grants.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20260812100000_fix_secret_views.sql",
+          "supabase/migrations/20261028000000_restore_public_table_grants.sql"
+        ],
+        "invariant": "Only a tenant institution_admin (or a global admin) can read the decrypted webhook secret; anon holds no grant.",
+        "method": "source",
+        "result": "FINDING F2 (confirmed, low): the 20261028 broad grant gave anon SELECT on the view; the view's WHERE blocks rows but the grant is unnecessary. Revoked in 20261202000900; SQL test red -> green.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "webhooks/secret-view/anon-grant"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261202000900_webhook_secret_scope.sql::Service-role%20webhook%20secret%20read::apps%2Fweb::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261202000900_webhook_secret_scope.sql",
+      "boundary": "Service-role webhook secret read",
+      "subsystem": "apps/web",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": "supabase/migrations/20261202000900_webhook_secret_scope.sql",
+    "boundary": "Service-role webhook secret read",
+    "subsystem": "apps/web",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      "supabase/migrations/20261202000900_webhook_secret_scope.sql",
+      "supabase/tests/p3_07_webhook_secret_scope.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Stripe/Supabase settings and DNS are provider-side; the code, policies and the URL guard are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is outside this loop; only the function deploy list is noted."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261202000900_webhook_secret_scope.sql",
+      "supabase/tests/p3_07_webhook_secret_scope.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261202000900_webhook_secret_scope.sql",
+          "supabase/tests/p3_07_webhook_secret_scope.sql"
+        ],
+        "invariant": "The delivery worker can decrypt the tenant's secret only through a service-role-only function; no tenant user can execute it.",
+        "method": "source",
+        "result": "FIX for F1/F2: auth.role() service_role check, decrypt secret_enc with the database key, EXECUTE only service_role, anon revoked from the view; p3_07 covers both.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  }
+]

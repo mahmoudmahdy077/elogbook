@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import { DownloadGlyph, SpinnerGlyph } from './ExportGlyph';
 
 interface AuditExportUIProps {
   tenantSlug: string;
@@ -8,12 +9,9 @@ interface AuditExportUIProps {
   dateTo: string;
 }
 
-type ExportFormat = 'csv';
-
 export default function AuditExportUI({ tenantSlug, dateFrom, dateTo }: AuditExportUIProps) {
   const [startDate, setStartDate] = useState(dateFrom || '');
   const [endDate, setEndDate] = useState(dateTo || '');
-  const [format] = useState<ExportFormat>('csv');
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,11 +23,11 @@ export default function AuditExportUI({ tenantSlug, dateFrom, dateTo }: AuditExp
       const params = new URLSearchParams();
       if (startDate) params.set('startDate', startDate);
       if (endDate) params.set('endDate', endDate);
-      params.set('format', format);
+      params.set('format', 'csv');
 
       const res = await fetch(`/api/${tenantSlug}/audit/export?${params.toString()}`, {
         method: 'GET',
-        headers: { 'Accept': 'text/csv' },
+        headers: { Accept: 'text/csv' },
       });
 
       if (!res.ok) {
@@ -41,7 +39,6 @@ export default function AuditExportUI({ tenantSlug, dateFrom, dateTo }: AuditExp
       const disposition = res.headers.get('Content-Disposition') || '';
 
       if (contentType.includes('text/csv') || disposition.includes('.csv')) {
-        // Download CSV
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -61,82 +58,60 @@ export default function AuditExportUI({ tenantSlug, dateFrom, dateTo }: AuditExp
     } finally {
       setExporting(false);
     }
-  }, [tenantSlug, startDate, endDate, format]);
+  }, [tenantSlug, startDate, endDate]);
 
   return (
-    <div className="rounded-xl bg-surface-solid border border-border p-5 mb-6">
-      <h2 className="text-base font-semibold text-text-primary mb-4">Export Audit Logs</h2>
+    <section className="ex-slip" aria-labelledby="audit-export-title">
+      <div className="ex-slip__head">
+        <h2 id="audit-export-title" className="ex-slip__title">
+          Export audit log
+        </h2>
+        <p className="ex-slip__note">
+          Prefilled from the filters above; the range here applies to the export only. Writes up to
+          10,000 of the most recent entries as CSV.
+        </p>
+      </div>
 
-      {/* Date range row */}
-      <div className="flex flex-wrap gap-3 items-end mb-4">
-        <div className="flex-1 min-w-[140px]">
-          <label htmlFor="export-date-from" className="block text-xs font-medium text-text-muted mb-1.5 uppercase tracking-wide">
-            From
-          </label>
+      <div className="ex-slip__fields">
+        <div className="ex-field">
+          <label htmlFor="export-date-from">From</label>
           <input
             id="export-date-from"
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            className="w-full px-3 py-2 rounded-lg bg-backdrop border border-border text-sm text-text-primary focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30 transition-colors"
+            className="br-field"
           />
         </div>
-        <div className="flex-1 min-w-[140px]">
-          <label htmlFor="export-date-to" className="block text-xs font-medium text-text-muted mb-1.5 uppercase tracking-wide">
-            To
-          </label>
+        <div className="ex-field">
+          <label htmlFor="export-date-to">To</label>
           <input
             id="export-date-to"
             type="date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
-            className="w-full px-3 py-2 rounded-lg bg-backdrop border border-border text-sm text-text-primary focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30 transition-colors"
+            className="br-field"
           />
         </div>
       </div>
 
-
-
-      {/* Export button */}
-      <div className="flex items-center gap-3">
+      <div className="ex-slip__action">
         <button
           type="button"
-          onClick={handleExport}
+          onClick={() => void handleExport()}
           disabled={exporting}
-          className={
-            'inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium transition-all ' +
-            (exporting
-              ? 'bg-primary/50 text-white cursor-not-allowed'
-              : 'bg-primary text-white hover:bg-primary/80 active:bg-primary/60')
-          }
+          aria-busy={exporting}
+          className="ex-btn ex-btn--primary"
         >
-          {exporting ? (
-            <>
-              <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-              Exporting…
-            </>
-          ) : (
-            <>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
-              Export CSV
-            </>
-          )}
+          {exporting ? <SpinnerGlyph /> : <DownloadGlyph />}
+          {exporting ? 'Exporting…' : 'Export CSV'}
         </button>
         {error && (
-          <span className="text-sm text-fg-danger">{error}</span>
+          <p className="ex-note ex-note--error" role="alert">
+            {error}
+          </p>
         )}
       </div>
-
-      <p className="mt-3 text-xs text-text-muted">
-        Exports up to 10,000 most recent audit log entries for the selected date range.
-      </p>
-    </div>
+    </section>
   );
 }
