@@ -1,0 +1,248 @@
+[
+  {
+    "verdict": "confirmed",
+    "fingerprint": "export/audit/resource-id-join",
+    "title": "No audit row was written for multi-case PDF or multi-resident WebADS exports",
+    "description": "audit_logs.resource_id is UUID NOT NULL. Both PHI export functions inserted a joined id list ('id1,id2') into it with a service-role client and never checked the returned error. One id is a valid uuid, so a single-row export looked audited; every real export (the web route sends up to 100 case ids, WebADS always sends a resident array) failed the insert silently, and no pdf_export or webads_export row existed. The audit trail for PHI leaving the system was therefore empty for exactly the exports that matter.",
+    "root_cause": "generate-pdf/index.ts and webads-export/index.ts build `resource_id: ids.join(',')` for a uuid column and `await ...insert()` without inspecting `{ error }`. The 2026-12-02 architecture kept the audit write best-effort.",
+    "intended_behavior": "Every export that returns clinical rows writes one audit row per exported resource, and the export fails if it cannot be audited.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "apps/web/app/api/[tenant]/export-pdf/route.ts",
+        "line": 62,
+        "scope": "GET /api/[tenant]/export-pdf",
+        "description": "The route sends up to 100 approved case ids to the edge function."
+      },
+      {
+        "kind": "propagation",
+        "file": "supabase/functions/generate-pdf/index.ts",
+        "line": 219,
+        "scope": "resource_id: case_ids.join(',')",
+        "description": "A multi-id string is not a uuid; the insert fails on type."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/functions/generate-pdf/index.ts",
+        "line": 221,
+        "scope": "await serviceSupabase.from('audit_logs').insert({...})",
+        "description": "The error is discarded, so the PDF still returns and the failure is invisible."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/00001_schema.sql",
+        "line": 99,
+        "description": "resource_id UUID NOT NULL \u2014 the column cannot hold a joined list."
+      },
+      {
+        "file": "supabase/functions/webads-export/index.ts",
+        "line": 219,
+        "description": "The WebADS export repeats the same joined-id insert for resident ids."
+      },
+      {
+        "file": "supabase/functions/_shared/export-audit.test.ts",
+        "line": 10,
+        "description": "The new Deno test requires one row per case, each with a uuid; it failed 4/4 before the fix."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "data_state",
+        "description": "Any export containing two or more ids \u2014 the normal path for both functions."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Not an attacker step: an operator reading audit_logs after a PHI export.",
+      "payloads": [
+        "buildExportAuditRows(tenant, user, ['<case-1>', '<case-2>'], 'Mariam')"
+      ],
+      "instructions": [
+        "Run `deno test supabase/functions/_shared/export-audit.test.ts` at the base commit; the helper reproduces the function's insert shape."
+      ],
+      "observed_result": "Before the fix the helper returns one row whose resource_id is 'id1,id2' (not a uuid) and the test fails; after the fix it returns two rows, one per case."
+    },
+    "remediation": {
+      "strategy": "Build one audit row per exported resource id and fail the export with 500 when the insert errors.",
+      "code_changes": [
+        {
+          "file_name": "supabase/functions/_shared/export-audit.ts",
+          "fixed_code": "export function buildResourceAuditRows(input: ResourceAuditInput): ExportAuditRow[] { return input.resourceIds.map((id) => ({ tenant_id: input.tenantId, user_id: input.userId, action: input.action, resource_type: input.resourceType, resource_id: id, changes: input.changes })); }"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "Every ordinary export has multiple ids, so the audit gap applied to essentially all PHI exports."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "No data exposure, but an explicit PHI audit control was fully defeated for the export paths; compliance and incident-response impact."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The column type, the join and the ignored error are all explicit; the unit test reproduces the insert shape."
+    }
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "export/csv/formula-injection",
+    "title": "CSV exports carry spreadsheet formulas",
+    "description": "Report rows include user-controlled text (comments, specialty, resident ids) in CSV cells, which is a classic formula-injection surface.",
+    "claimed_root_cause": "Values beginning with =, +, - or @ are written to cells unescaped.",
+    "trace": [
+      {
+        "kind": "sink",
+        "file": "apps/web/lib/csv.ts",
+        "line": 8,
+        "scope": "if (/^[=+\\-@\\t\\r]/.test(s)) s = \"'\" + s",
+        "description": "Every cell goes through escapeCsvCell, which prefixes a quote before quoting."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "apps/web/app/api/[tenant]/reports/evaluations.csv/route.ts",
+        "line": 54,
+        "description": "The most text-heavy export maps every column through escapeCsvCell, including comments."
+      }
+    ],
+    "reason": "The helper neutralises the leading character before testing for commas and quotes, and all four CSV routes use it. No route builds cells by hand."
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "export/pdf/cross-resident-cases",
+    "title": "A resident exports another resident's cases through the edge function",
+    "description": "The PDF function filters case ids by tenant and approved but not by resident, which reads like a same-tenant cross-resident read.",
+    "claimed_root_cause": "The query lacks a resident predicate, so a resident could pass a colleague's approved case ids.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/functions/generate-pdf/index.ts",
+        "line": 110,
+        "scope": ".in('id', case_ids).eq('tenant_id', tenantId)",
+        "description": "No resident_id predicate in the query."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/functions/_shared/auth.ts",
+        "line": 62,
+        "description": "The function builds its client with the caller's bearer token, so the query runs as the caller."
+      },
+      {
+        "file": "supabase/migrations/00002_core_schema.sql",
+        "line": 425,
+        "description": "case_entries SELECT for a resident is tenant + resident_id = own profile + not deleted, so a foreign id returns no row."
+      }
+    ],
+    "reason": "The row filter is RLS on the user-scoped client; a resident passing another resident's id gets an empty result (404). A supervisor+ may export tenant cases by design. The missing predicate is redundant, not a hole; the tenant filter is the explicit second layer."
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "export/pdf/identity-from-body",
+    "title": "The PDF header names whoever the request says",
+    "description": "generate-pdf printed `Resident: ${resident_name}` and `Tenant: ${tenant}` from the POST body. The edge function is callable directly by any authenticated user with the anon key and their token, so the caller could produce a case report labelled with another person's name or another institution, while the case rows stayed their own (RLS). The Next route passes the profile values, so the web path looked correct; the trust decision was still in the request.",
+    "root_cause": "The function validated that resident_name and tenant were present, then used them as facts instead of deriving them from the authenticated profile.",
+    "intended_behavior": "The exported document's identity comes from the caller's profile row; request fields never choose whose report this is.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/functions/generate-pdf/index.ts",
+        "line": 58,
+        "scope": "const { case_ids, resident_name, tenant } = payload",
+        "description": "Identity fields are read from the untrusted body."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/functions/generate-pdf/index.ts",
+        "line": 175,
+        "scope": "page.drawText(`Resident: ${escapeHtml(resident_name)}`)",
+        "description": "The body value is printed as the report's author."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/functions/_shared/export-audit.test.ts",
+        "line": 26,
+        "description": "The test passes a forged body identity with a real profile and expects the profile to win."
+      },
+      {
+        "file": "supabase/functions/generate-pdf/index.ts",
+        "line": 98,
+        "description": "The fix reads full_name and tenants!inner(slug) from profiles for the authenticated user."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authorization_role",
+        "description": "Any authenticated user, calling the edge function directly rather than through the web route."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "A resident with their own cases calling the function with a forged resident_name.",
+      "payloads": [
+        "{\"case_ids\":[\"<own case>\"],\"resident_name\":\"Another Resident\",\"tenant\":\"other-hospital\"}"
+      ],
+      "instructions": [
+        "Run the export-audit test: resolveExportIdentity(profile, forgedPayload)."
+      ],
+      "observed_result": "Before the fix the header took the forged values; after it returns the profile's full_name and tenant slug."
+    },
+    "remediation": {
+      "strategy": "Resolve the identity from the caller's profile row and ignore the body fields.",
+      "code_changes": [
+        {
+          "file_name": "supabase/functions/_shared/export-audit.ts",
+          "fixed_code": "export function resolveExportIdentity(profile: ExportProfile | null, _payload: ExportPayloadIdentity) { const tenants = Array.isArray(profile?.tenants) ? profile?.tenants[0] : profile?.tenants; return { residentName: profile?.full_name ?? '', tenantLabel: tenants?.slug ?? '' }; }"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "medium",
+        "reason": "Requires calling the function directly; the web route already passes the profile values."
+      },
+      "impact": {
+        "score": "low",
+        "reason": "A forged self-generated document; no cross-tenant read or write."
+      },
+      "overall_severity": "low"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The body-to-header flow is explicit and the unit test pins the corrected behaviour."
+    }
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "storage/signed-url/cross-tenant",
+    "title": "A signed URL can be minted for another tenant's object",
+    "description": "createSignedUrl is called from the browser with a path taken from a row, which could point at another tenant.",
+    "claimed_root_cause": "The client supplies the path and the bucket is shared, so signing might not re-check the object ACL.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "apps/web/components/CaseAttachments.tsx",
+        "line": 130,
+        "scope": "createSignedUrl(a.file_path, 60)",
+        "description": "The path comes from the attachment row, which RLS already scopes."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "scripts/verify-storage-signed-url.mjs",
+        "line": 186,
+        "description": "The CI script signs an own object and a tenant B path with a real user JWT; the foreign path is refused."
+      },
+      {
+        "file": ".github/workflows/ci.yml",
+        "line": 147,
+        "description": "The script is a db-tests step and ran green in the loop 3 run."
+      }
+    ],
+    "reason": "Storage evaluates the SELECT policy at signing time, and the CI script proves the refusal at the API. Closing E1 loop 8's residual 3: createSignedUrl is exercised end to end."
+  }
+]

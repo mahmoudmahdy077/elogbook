@@ -1,6 +1,7 @@
 import { authenticate, corsHeaders, escapeHtml } from '../_shared/auth.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { PDFDocument, StandardFonts, rgb } from 'https://esm.sh/pdf-lib@1.17.1';
+import { buildExportAuditRows, resolveExportIdentity, type ExportProfile } from '../_shared/export-audit.ts';
 
 interface CaseData {
   case_date: string;
@@ -27,7 +28,7 @@ Deno.serve(async (req: Request) => {
 
   const authResult = await authenticate(req);
   if (authResult instanceof Response) return authResult;
-  const { supabase, tenantId } = authResult;
+  const { supabase, tenantId, user } = authResult;
 
   // Audit rows must be written with a client that can bypass the
   // authenticated INSERT block on audit_logs (RLS WITH CHECK false).
@@ -94,15 +95,29 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  // Supervisors requesting bulk export must scope to a single resident.
-  // The body must include `resident_filter` (a profile id) when the
-  // caller is supervisor+ but NOT the resident whose cases they are.
-  // Resident callers can only export their own cases (enforced via
-  // the inner query's resident_id IN filter below).
+  // The document header is the caller's own identity, read from the profile
+  // row; a request field must never choose whose report this is.
+  const callerId = user?.id;
+  if (!callerId) {
+    return new Response(
+      JSON.stringify({ error: 'Unauthorized' }),
+      { status: 401, headers: { ...headers, 'Content-Type': 'application/json' } },
+    );
+  }
+  const { data: profileRow } = await supabase
+    .from('profiles')
+    .select('full_name, tenants!inner(slug)')
+    .eq('user_id', callerId)
+    .single();
+  const identity = resolveExportIdentity(profileRow as ExportProfile | null, payload);
 
+  // RLS scopes these rows to the caller: a resident sees only their own
+  // approved cases, a supervisor+ sees the tenant's. The tenant filter is
+  // repeated so a token whose claim drifted cannot read across institutions.
   const { data: cases, error: casesError } = await supabase
     .from('case_entries')
     .select(`
+      id,
       case_date,
       field_values,
       template_id,
@@ -164,9 +179,9 @@ Deno.serve(async (req: Request) => {
   page.drawText('E-Logbook Case Report', { x: marginLeft, y, size: 22, font: fontBold, color: darkGray });
   y -= 28;
 
-  page.drawText(`Resident: ${escapeHtml(resident_name)}`, { x: marginLeft, y, size: 11, font, color: darkGray });
+  page.drawText(`Resident: ${escapeHtml(identity.residentName)}`, { x: marginLeft, y, size: 11, font, color: darkGray });
   y -= 16;
-  page.drawText(`Tenant: ${escapeHtml(tenant)}`, { x: marginLeft, y, size: 11, font, color: darkGray });
+  page.drawText(`Tenant: ${escapeHtml(identity.tenantLabel)}`, { x: marginLeft, y, size: 11, font, color: darkGray });
   y -= 16;
   page.drawText(`Generated: ${now}`, { x: marginLeft, y, size: 11, font, color: mediumGray });
   y -= 14;
@@ -207,19 +222,20 @@ Deno.serve(async (req: Request) => {
 
   const pdfBytes = await pdfDoc.save();
 
-  // P2.10: write an audit log entry for every PDF export.
-  await serviceSupabase.from('audit_logs').insert({
-    tenant_id: tenantId,
-    user_id: userId,
-    action: 'pdf_export',
-    resource_type: 'case_entries',
-    resource_id: case_ids.join(','),
-    changes: {
-      case_count: case_ids.length,
-      resident_name,
-      format: 'pdf',
-    },
-  });
+  // P2.10: one audit row per exported case. resource_id is a uuid column, so a
+  // joined id list used to fail the insert silently and no export was logged.
+  const exportedIds = (cases as Array<{ id?: string }>)
+    .map((c) => c.id)
+    .filter((id): id is string => typeof id === 'string');
+  const auditRows = buildExportAuditRows(tenantId, userId ?? null, exportedIds, identity.residentName);
+  const { error: auditError } = await serviceSupabase.from('audit_logs').insert(auditRows);
+  if (auditError) {
+    console.error('Failed to write pdf_export audit rows', { error: auditError.message });
+    return new Response(
+      JSON.stringify({ error: 'Export could not be audited' }),
+      { status: 500, headers: { ...headers, 'Content-Type': 'application/json' } },
+    );
+  }
 
   return new Response(pdfBytes, {
     headers: { ...headers, 'Content-Type': 'application/pdf', 'Content-Disposition': 'inline; filename="case-report.pdf"' },
