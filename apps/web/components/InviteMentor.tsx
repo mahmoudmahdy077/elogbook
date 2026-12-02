@@ -52,7 +52,7 @@ export default function InviteMentor({ tenantSlug }: InviteMentorProps) {
   const handleBulkImport = async () => {
     setErrors([]);
     setSuccessCount(0);
-    
+
     const emails = bulkEmails
       .split(/[\n,;]+/)
       .map(e => e.trim())
@@ -83,7 +83,7 @@ export default function InviteMentor({ tenantSlug }: InviteMentorProps) {
 
     setSuccessCount(success);
     setLoading(false);
-    
+
     if (success > 0) {
       showToast(`Successfully invited ${success} users`, 'success');
     }
@@ -102,58 +102,65 @@ export default function InviteMentor({ tenantSlug }: InviteMentorProps) {
     setInviteLink(link);
   };
 
+  const bulkCount = bulkEmails.split(/[\n,;]+/).filter(e => e.trim() && e.includes('@')).length;
+
   return (
-    <div className="panel p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold">Invite Users</h2>
-        <div className="flex gap-2">
+    <section className="ap-panel" aria-labelledby="ap-invite-title">
+      <div className="ap-panel-head ap-panel-head--split">
+        <div>
+          <h2 id="ap-invite-title">Invite people</h2>
+          <p>Send one invitation or paste a list. Each invitation creates a pending account in this institution.</p>
+        </div>
+        <div className="ap-panel-tools">
+          <div className="ap-segmented" role="group" aria-label="Invite mode">
+            <button
+              type="button"
+              aria-pressed={mode === 'single'}
+              onClick={() => setMode('single')}
+              className="ap-segmented__btn"
+            >
+              Single invite
+            </button>
+            <button
+              type="button"
+              aria-pressed={mode === 'bulk'}
+              onClick={() => setMode('bulk')}
+              className="ap-segmented__btn"
+            >
+              Bulk import
+            </button>
+          </div>
           <button
-            onClick={() => setMode('single')}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-              mode === 'single' ? 'bg-primary text-white' : 'bg-surface text-text-secondary border border-border'
-            }`}
-          >
-            Single Invite
-          </button>
-          <button
-            onClick={() => setMode('bulk')}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-              mode === 'bulk' ? 'bg-primary text-white' : 'bg-surface text-text-secondary border border-border'
-            }`}
-          >
-            Bulk Import
-          </button>
-          <button
+            type="button"
             onClick={generateRegLink}
-            className="px-3 py-1.5 rounded-lg text-sm font-medium bg-surface text-text-secondary border border-border hover:bg-neutral-dark transition-colors"
+            className="ap-btn ap-btn--quiet"
           >
-            Registration Link
+            Signup link
           </button>
         </div>
       </div>
 
       {inviteLink && (
-        <div className="mb-4 bg-success/10 border border-success/30 rounded-lg p-4">
-          <p className="text-sm text-fg-success font-medium mb-2">
-            {mode === 'single' ? 'Invite created!' : 'Registration link generated!'}
+        <div className="ap-notice ap-notice--success">
+          <p className="ap-notice__title">
+            {mode === 'single' ? 'Invite created' : 'Registration link generated'}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="ap-copy-row">
             <input
+              aria-label="Invite link"
               type="text"
               value={inviteLink}
               readOnly
-              className="flex-1 px-3 py-2 rounded-lg border border-border bg-surface text-sm text-text-primary"
+              className="ap-input ap-input--mono"
             />
-            <button
-              onClick={copyLink}
-              className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:opacity-90 transition-opacity"
-            >
+            <button type="button" onClick={copyLink} className="ap-btn ap-btn--secondary">
               Copy
             </button>
           </div>
           <button
+            type="button"
             onClick={() => { setInviteLink(''); setEmail(''); setBulkEmails(''); }}
-            className="mt-2 text-sm text-fg-primary hover:opacity-80"
+            className="ap-link-btn"
           >
             Create another
           </button>
@@ -161,38 +168,39 @@ export default function InviteMentor({ tenantSlug }: InviteMentorProps) {
       )}
 
       {errors.length > 0 && (
-        <div className="mb-4 bg-danger/10 border border-danger/30 rounded-lg p-3 text-sm text-fg-danger">
+        <div className="ap-notice ap-notice--error" role="alert">
           {errors.map((e, i) => <p key={i}>{e}</p>)}
         </div>
       )}
 
       {successCount > 0 && (
-        <div className="mb-4 bg-success/10 border border-success/30 rounded-lg p-3 text-sm text-fg-success">
+        <div className="ap-notice ap-notice--success" role="status">
           Successfully invited {successCount} users
         </div>
       )}
 
       {mode === 'single' ? (
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <label htmlFor="email" className="block text-sm font-medium text-text-primary">Email</label>
+        <div className="ap-form-grid ap-form-grid--invite">
+          <div className="ap-field">
+            <label htmlFor="email" className="ap-label">Email</label>
             <input
               id="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="user@hospital.org"
-              className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm text-text-primary"
+              aria-invalid={errors.length > 0 && !email ? true : undefined}
+              className="ap-input"
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="role" className="block text-sm font-medium text-text-primary">Role</label>
+          <div className="ap-field">
+            <label htmlFor="role" className="ap-label">Role</label>
             <select
               id="role"
               value={role}
               onChange={(e) => setRole(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm text-text-primary"
+              className="ap-select"
             >
               <option value="resident">Resident</option>
               <option value="supervisor">Supervisor</option>
@@ -201,36 +209,40 @@ export default function InviteMentor({ tenantSlug }: InviteMentorProps) {
             </select>
           </div>
 
-          <button
-            onClick={handleSingleInvite}
-            disabled={loading}
-            className="w-full py-2.5 rounded-lg bg-primary text-white text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
-          >
-            {loading ? 'Creating invite...' : 'Create Invite Link'}
-          </button>
+          <div className="ap-form-actions">
+            <button
+              type="button"
+              onClick={handleSingleInvite}
+              disabled={loading}
+              className="ap-btn ap-btn--primary"
+            >
+              {loading ? 'Sending invitation…' : 'Send invitation'}
+            </button>
+          </div>
         </div>
       ) : (
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <label htmlFor="email-list" className="block text-sm font-medium text-text-primary">
-              Email List (one per line or comma-separated)
+        <div className="ap-form-grid ap-form-grid--invite">
+          <div className="ap-field ap-field--wide">
+            <label htmlFor="email-list" className="ap-label">
+              Email list
             </label>
             <textarea
               id="email-list"
               value={bulkEmails}
               onChange={(e) => setBulkEmails(e.target.value)}
               placeholder={`resident1@hospital.org\nresident2@hospital.org\nresident3@hospital.org`}
-              className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm text-text-primary h-32 resize-y"
+              className="ap-input ap-textarea"
             />
+            <p className="ap-hint">One address per line, or separated by commas.</p>
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="role-all-users" className="block text-sm font-medium text-text-primary">Role for all users</label>
+          <div className="ap-field">
+            <label htmlFor="role-all-users" className="ap-label">Role for every address</label>
             <select
               id="role-all-users"
               value={role}
               onChange={(e) => setRole(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm text-text-primary"
+              className="ap-select"
             >
               <option value="resident">Resident</option>
               <option value="supervisor">Supervisor</option>
@@ -239,15 +251,18 @@ export default function InviteMentor({ tenantSlug }: InviteMentorProps) {
             </select>
           </div>
 
-          <button
-            onClick={handleBulkImport}
-            disabled={loading}
-            className="w-full py-2.5 rounded-lg bg-primary text-white text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
-          >
-            {loading ? 'Importing...' : `Import ${bulkEmails.split(/[\n,;]+/).filter(e => e.trim() && e.includes('@')).length} Users`}
-          </button>
+          <div className="ap-form-actions">
+            <button
+              type="button"
+              onClick={handleBulkImport}
+              disabled={loading}
+              className="ap-btn ap-btn--primary"
+            >
+              {loading ? 'Importing…' : `Import ${bulkCount} users`}
+            </button>
+          </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

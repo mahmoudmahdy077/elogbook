@@ -3,6 +3,7 @@
 @import "./dashboard.css";
 @import "./cases.css";
 @import "./case-form.css";
+@import "./admin-people.css";
 @config "../tailwind.config.ts";
 @source "../../../packages/shared/src/**/*.{js,ts,jsx,tsx}";
 

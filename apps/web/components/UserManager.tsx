@@ -20,6 +20,14 @@ interface UserManagerProps {
   currentUserRole: string;
 }
 
+const ROLE_LABEL: Record<string, string> = {
+  resident: 'Resident',
+  supervisor: 'Supervisor',
+  director: 'Director',
+  institution_admin: 'Institution admin',
+  admin: 'Admin',
+};
+
 export default function UserManager({ tenantId, users: initialUsers, currentUserRole: _currentUserRole }: UserManagerProps) {
   const [users, setUsers] = useState<User[]>(initialUsers || []);
   const [loading, setLoading] = useState(false);
@@ -72,47 +80,53 @@ export default function UserManager({ tenantId, users: initialUsers, currentUser
     }
   }
 
-  const roleColors: Record<string, string> = {
-    resident: 'bg-primary/10 text-fg-primary',
-    supervisor: 'bg-secondary/10 text-secondary',
-    director: 'bg-success/10 text-fg-success',
-    institution_admin: 'bg-warning/10 text-fg-warning',
-    admin: 'bg-danger/10 text-fg-danger',
-  };
-
   return (
-    <div className="panel p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold">User Management</h2>
-        <span className="text-sm text-text-muted">{users.length} users</span>
+    <div className="ap-roster">
+      <div className="ap-roster-head">
+        <div>
+          <h3>Quick role change</h3>
+          <p>Change a role or deactivate an account in place. The directory above adds search, filters and deletion.</p>
+        </div>
+        <div className="ap-roster-count">{users.length} users</div>
       </div>
 
       {loading ? (
-        <div className="text-center py-8 text-text-muted">Loading users...</div>
+        <div className="ap-skeleton" aria-busy="true" aria-label="Loading accounts">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="ap-skeleton__row" />
+          ))}
+        </div>
       ) : users.length === 0 ? (
-        <div className="text-center py-8 text-text-muted">No users found</div>
+        <div className="ap-empty">
+          <p className="ap-empty__title">No accounts found</p>
+          <p className="ap-empty__body">Invite the first person from the Invites page.</p>
+        </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="ap-table-wrap">
+          <table className="ap-table ap-table--roster">
             <thead>
-              <tr className="border-b border-border">
-                <th className="text-left py-2 font-medium text-text-muted">Name</th>
-                <th className="text-left py-2 font-medium text-text-muted">Email</th>
-                <th className="text-left py-2 font-medium text-text-muted">Role</th>
-                <th className="text-left py-2 font-medium text-text-muted">Specialty</th>
-                <th className="text-right py-2 font-medium text-text-muted">Actions</th>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Institution</th>
+                <th scope="col">Role</th>
+                <th scope="col">Specialty</th>
+                <th scope="col" className="ap-col-actions">Actions</th>
               </tr>
             </thead>
             <tbody>
               {users.map((user) => (
-                <tr key={user.id} className="border-b border-divider hover:bg-neutral-dark">
-                  <td className="py-3 text-text-primary font-medium">{user.full_name || 'N/A'}</td>
-                  <td className="py-3 text-text-secondary">
+                <tr key={user.id}>
+                  <td data-label="Name">
+                    <span className="ap-name">{user.full_name || 'N/A'}</span>
+                  </td>
+                  <td data-label="Institution" className="ap-cell-muted">{user.tenants?.name || 'N/A'}</td>
+                  <td data-label="Role">
                     {editingUser?.id === user.id ? (
                       <select
+                        aria-label={`Role for ${user.full_name || 'this account'}`}
                         value={newRole}
                         onChange={(e) => setNewRole(e.target.value)}
-                        className="px-2 py-1 rounded border border-border bg-surface text-sm"
+                        className="ap-select ap-select--inline"
                       >
                         <option value="resident">Resident</option>
                         <option value="supervisor">Supervisor</option>
@@ -121,40 +135,41 @@ export default function UserManager({ tenantId, users: initialUsers, currentUser
                         <option value="admin">Admin</option>
                       </select>
                     ) : (
-                      <span className={`inline-flex items-center text-xs px-2 py-0.5 rounded-full font-medium ${roleColors[user.role] || 'bg-default-100 text-text-muted'}`}>
-                        {user.role}
-                      </span>
+                      <span className="ap-chip ap-chip--role">{ROLE_LABEL[user.role] ?? user.role}</span>
                     )}
                   </td>
-                  <td className="py-3 text-text-secondary">{user.tenants?.name || 'N/A'}</td>
-                  <td className="py-3 text-text-secondary">{user.specialty || '—'}</td>
-                  <td className="py-3 text-right">
+                  <td data-label="Specialty" className="ap-cell-muted ap-cell-specialty">{user.specialty || '—'}</td>
+                  <td data-label="Actions" className="ap-col-actions">
                     {editingUser?.id === user.id ? (
-                      <div className="flex gap-2 justify-end">
+                      <div className="ap-row-actions">
                         <button
+                          type="button"
                           onClick={() => handleRoleChange(user.id, newRole)}
-                          className="px-3 py-1 rounded text-xs font-medium bg-primary text-white hover:opacity-90"
+                          className="ap-btn ap-btn--quiet ap-btn--go"
                         >
                           Save
                         </button>
                         <button
+                          type="button"
                           onClick={() => setEditingUser(null)}
-                          className="px-3 py-1 rounded text-xs font-medium border border-border text-text-secondary hover:bg-neutral-dark"
+                          className="ap-btn ap-btn--quiet"
                         >
                           Cancel
                         </button>
                       </div>
                     ) : (
-                      <div className="flex gap-2 justify-end">
+                      <div className="ap-row-actions">
                         <button
+                          type="button"
                           onClick={() => { setEditingUser(user); setNewRole(user.role); }}
-                          className="px-3 py-1 rounded text-xs font-medium border border-border text-text-secondary hover:bg-neutral-dark"
+                          className="ap-btn ap-btn--quiet"
                         >
                           Edit Role
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleDeactivate(user.id)}
-                          className="px-3 py-1 rounded text-xs font-medium border border-danger text-fg-danger hover:bg-danger/10"
+                          className="ap-btn ap-btn--quiet ap-btn--danger"
                         >
                           Deactivate
                         </button>

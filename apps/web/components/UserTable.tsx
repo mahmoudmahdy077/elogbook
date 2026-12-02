@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 
 interface User {
   id: string;
@@ -35,19 +35,12 @@ const STATUS_OPTIONS = [
   { value: 'deactivated', label: 'Deactivated' },
 ];
 
-const STATUS_COLORS: Record<string, string> = {
-  active: 'bg-success/10 text-fg-success',
-  pending: 'bg-warning/10 text-fg-warning',
-  suspended: 'bg-danger/10 text-fg-danger',
-  deactivated: 'bg-neutral-dark text-text-muted',
-};
-
-const ROLE_COLORS: Record<string, string> = {
-  resident: 'bg-primary/10 text-fg-primary',
-  supervisor: 'bg-primary/10 text-fg-primary',
-  director: 'bg-warning/10 text-fg-warning',
-  institution_admin: 'bg-danger/10 text-fg-danger',
-  admin: 'bg-success/10 text-fg-success',
+const ROLE_LABEL: Record<string, string> = {
+  resident: 'Resident',
+  supervisor: 'Supervisor',
+  director: 'Director',
+  institution_admin: 'Institution admin',
+  admin: 'Admin',
 };
 
 export default function UserTable({ tenantSlug }: UserTableProps) {
@@ -58,12 +51,15 @@ export default function UserTable({ tenantSlug }: UserTableProps) {
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const params = new URLSearchParams({ page: String(page), limit: '20' });
       if (search) params.set('search', search);
@@ -71,14 +67,25 @@ export default function UserTable({ tenantSlug }: UserTableProps) {
       if (statusFilter) params.set('status', statusFilter);
 
       const res = await fetch(`/api/${tenantSlug}/admin/users?${params}`);
-      if (!res.ok) return;
+      if (!res.ok) {
+        setLoadError(
+          res.status === 403
+            ? 'Your role can open this page but not the directory. Ask an institution admin to change the role or the listing.'
+            : 'The directory could not be loaded. Try again in a moment.',
+        );
+        return;
+      }
       const contentType = res.headers.get('content-type');
-      if (!contentType?.includes('application/json')) return;
+      if (!contentType?.includes('application/json')) {
+        setLoadError('The directory returned an unexpected response.');
+        return;
+      }
       const data = await res.json();
       setUsers(data.users ?? []);
       setTotalPages(data.pages ?? 1);
+      setTotal(data.total ?? data.users?.length ?? 0);
     } catch {
-      // ignore
+      setLoadError('The directory could not be reached. Check the connection and try again.');
     } finally {
       setLoading(false);
     }
@@ -129,131 +136,179 @@ export default function UserTable({ tenantSlug }: UserTableProps) {
     }
   }, [tenantSlug, loadUsers]);
 
+  const closeEditor = useCallback(() => setEditingUser(null), []);
+  const filtered = Boolean(search || roleFilter || statusFilter);
+
   return (
-    <div className="space-y-4">
-      {/* Search and Filters */}
-      <div className="flex gap-2 flex-wrap">
-        <input
-          type="text"
-          placeholder="Search by name or specialty..."
-          value={search}
-          onChange={e => { setSearch(e.target.value); setPage(1); }}
-          className="px-3 py-2 rounded-lg bg-neutral-dark border border-border text-sm flex-1 min-w-[200px]"
-        />
-        <select
-          value={roleFilter}
-          onChange={e => { setRoleFilter(e.target.value); setPage(1); }}
-          className="px-3 py-2 rounded-lg bg-neutral-dark border border-border text-sm"
-        >
-          {ROLE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
-        <select
-          value={statusFilter}
-          onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
-          className="px-3 py-2 rounded-lg bg-neutral-dark border border-border text-sm"
-        >
-          {STATUS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
+    <section className="ap-panel" aria-labelledby="ap-directory-title">
+      <div className="ap-panel-head">
+        <div>
+          <h3 id="ap-directory-title">Directory</h3>
+          <p>
+            {loadError
+              ? 'Directory unavailable'
+              : loading
+                ? 'Loading accounts…'
+                : `${total} ${total === 1 ? 'account' : 'accounts'}${filtered ? ' match these filters' : ' in this institution'}`}
+          </p>
+        </div>
       </div>
 
-      {/* Bulk Actions */}
+      <div className="ap-toolbar">
+        <div className="ap-field ap-field--search">
+          <label className="ap-label" htmlFor="ap-user-search">Search</label>
+          <input
+            id="ap-user-search"
+            type="search"
+            placeholder="Name or specialty"
+            value={search}
+            onChange={e => { setSearch(e.target.value); setPage(1); }}
+            className="ap-input"
+          />
+        </div>
+        <div className="ap-field">
+          <label className="ap-label" htmlFor="ap-role-filter">Role</label>
+          <select
+            id="ap-role-filter"
+            value={roleFilter}
+            onChange={e => { setRoleFilter(e.target.value); setPage(1); }}
+            className="ap-select"
+          >
+            {ROLE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        </div>
+        <div className="ap-field">
+          <label className="ap-label" htmlFor="ap-status-filter">Status</label>
+          <select
+            id="ap-status-filter"
+            value={statusFilter}
+            onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
+            className="ap-select"
+          >
+            {STATUS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        </div>
+      </div>
+
       {selectedUsers.length > 0 && (
-        <div className="flex gap-2 items-center p-2 rounded-lg bg-primary/10">
-          <span className="text-sm">{selectedUsers.length} selected</span>
-          <button onClick={() => handleBulkAction('deactivate')} className="px-2 py-1 rounded text-xs border border-border hover:bg-neutral-dark/50">Deactivate</button>
-          <button onClick={() => handleBulkAction('reactivate')} className="px-2 py-1 rounded text-xs border border-border hover:bg-neutral-dark/50">Reactivate</button>
-          <button onClick={() => setSelectedUsers([])} className="px-2 py-1 rounded text-xs border border-border hover:bg-neutral-dark/50">Clear</button>
+        <div className="ap-bulk">
+          <span className="ap-bulk__count">{selectedUsers.length} selected</span>
+          <div className="ap-bulk__actions">
+            <button type="button" onClick={() => handleBulkAction('deactivate')} className="ap-btn ap-btn--quiet">Deactivate</button>
+            <button type="button" onClick={() => handleBulkAction('reactivate')} className="ap-btn ap-btn--quiet">Reactivate</button>
+            <button type="button" onClick={() => setSelectedUsers([])} className="ap-btn ap-btn--quiet">Clear</button>
+          </div>
         </div>
       )}
 
-      {/* User Table */}
-      {loading ? (
-        <div className="text-center py-8 text-text-muted">Loading users...</div>
+      {loadError ? (
+        <div className="ap-notice ap-notice--error" role="alert">
+          <p>{loadError}</p>
+          <div className="ap-notice__actions">
+            <button type="button" onClick={loadUsers} className="ap-btn ap-btn--secondary">
+              Try again
+            </button>
+          </div>
+        </div>
+      ) : loading ? (
+        <div className="ap-skeleton" aria-busy="true" aria-label="Loading accounts">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="ap-skeleton__row" />
+          ))}
+        </div>
       ) : users.length === 0 ? (
-        <div className="text-center py-8 text-text-muted">No users found</div>
+        <div className="ap-empty">
+          <p className="ap-empty__title">No accounts found</p>
+          <p className="ap-empty__body">
+            {filtered
+              ? 'No account matches this search and filter combination. Widen the filters to see the directory.'
+              : 'This institution has no accounts yet. Invite the first person from the Invites page.'}
+          </p>
+        </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="ap-table-wrap">
+          <table className="ap-table">
             <thead>
-              <tr className="border-b border-border">
-                <th className="text-left py-2 px-3">
+              <tr>
+                <th scope="col" className="ap-col-check">
                   <input
                     type="checkbox"
+                    aria-label="Select every account on this page"
                     checked={selectedUsers.length === users.length && users.length > 0}
                     onChange={e => setSelectedUsers(e.target.checked ? users.map(u => u.id) : [])}
-                    className="rounded"
+                    className="ap-check"
                   />
                 </th>
-                <th className="text-left py-2 px-3">Name</th>
-                <th className="text-left py-2 px-3">Role</th>
-                <th className="text-left py-2 px-3">Specialty</th>
-                <th className="text-left py-2 px-3">Status</th>
-                <th className="text-left py-2 px-3">Joined</th>
-                <th className="text-right py-2 px-3">Actions</th>
+                <th scope="col">Name</th>
+                <th scope="col">Role</th>
+                <th scope="col">Specialty</th>
+                <th scope="col">Status</th>
+                <th scope="col">Joined</th>
+                <th scope="col" className="ap-col-actions">Actions</th>
               </tr>
             </thead>
             <tbody>
               {users.map(u => (
-                <tr key={u.id} className="border-b border-border hover:bg-neutral-dark/30">
-                  <td className="py-2 px-3">
+                <tr key={u.id}>
+                  <td className="ap-col-check" data-label="Select">
                     <input
                       type="checkbox"
+                      aria-label={`Select ${u.full_name}`}
                       checked={selectedUsers.includes(u.id)}
                       onChange={e => setSelectedUsers(prev => e.target.checked ? [...prev, u.id] : prev.filter(id => id !== u.id))}
-                      className="rounded"
+                      className="ap-check"
                     />
                   </td>
-                  <td className="py-2 px-3 font-medium">{u.full_name}</td>
-                  <td className="py-2 px-3">
-                    <span className={`text-xs px-2 py-0.5 rounded ${ROLE_COLORS[u.role] || ''}`}>
-                      {u.role}
-                    </span>
+                  <td data-label="Name">
+                    <span className="ap-name">{u.full_name}</span>
                   </td>
-                  <td className="py-2 px-3 text-text-muted">{u.specialty || '—'}</td>
-                  <td className="py-2 px-3">
-                    <span className={`text-xs px-2 py-0.5 rounded ${STATUS_COLORS[u.status] || ''}`}>
-                      {u.status || 'active'}
-                    </span>
+                  <td data-label="Role">
+                    <span className="ap-chip ap-chip--role">{ROLE_LABEL[u.role] ?? u.role}</span>
                   </td>
-                  <td className="py-2 px-3 text-text-muted text-xs">
+                  <td data-label="Specialty" className="ap-cell-muted ap-cell-specialty">{u.specialty || '—'}</td>
+                  <td data-label="Status">
+                    <span className={`ap-chip ap-chip--${u.status || 'active'}`}>{u.status || 'active'}</span>
+                  </td>
+                  <td data-label="Joined" className="ap-cell-muted ap-cell-date">
                     {new Date(u.created_at).toLocaleDateString()}
                   </td>
-                  <td className="py-2 px-3 text-right">
-                    <div className="flex gap-1 justify-end">
-                      <button
-                        onClick={() => setEditingUser(u)}
-                        className="px-2 py-1 rounded text-xs border border-border hover:bg-neutral-dark/50"
-                      >
+                  <td data-label="Actions" className="ap-col-actions">
+                    <div className="ap-row-actions">
+                      <button type="button" onClick={() => setEditingUser(u)} className="ap-btn ap-btn--quiet">
                         Edit
                       </button>
                       {u.status !== 'deactivated' ? (
                         <button
+                          type="button"
                           onClick={() => handleAction(u.id, 'deactivate')}
                           disabled={actionLoading === u.id}
-                          className="px-2 py-1 rounded text-xs border border-warning/30 text-fg-warning hover:bg-warning/10"
+                          className="ap-btn ap-btn--quiet ap-btn--warn"
                         >
                           Deactivate
                         </button>
                       ) : (
                         <button
+                          type="button"
                           onClick={() => handleAction(u.id, 'reactivate')}
                           disabled={actionLoading === u.id}
-                          className="px-2 py-1 rounded text-xs border border-success/30 text-fg-success hover:bg-success/10"
+                          className="ap-btn ap-btn--quiet ap-btn--go"
                         >
                           Reactivate
                         </button>
                       )}
                       <button
+                        type="button"
                         onClick={() => handleAction(u.id, 'reset-password')}
                         disabled={actionLoading === u.id}
-                        className="px-2 py-1 rounded text-xs border border-border hover:bg-neutral-dark/50"
+                        className="ap-btn ap-btn--quiet"
                       >
                         Reset PW
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleDelete(u.id)}
                         disabled={actionLoading === u.id}
-                        className="px-2 py-1 rounded text-xs border border-danger/30 text-fg-danger hover:bg-danger/10"
+                        className="ap-btn ap-btn--quiet ap-btn--danger"
                       >
                         Delete
                       </button>
@@ -266,25 +321,23 @@ export default function UserTable({ tenantSlug }: UserTableProps) {
         </div>
       )}
 
-      {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex justify-center gap-2">
-          <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="px-3 py-1 rounded border border-border text-sm disabled:opacity-50">Prev</button>
-          <span className="px-3 py-1 text-sm text-text-muted">Page {page} of {totalPages}</span>
-          <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="px-3 py-1 rounded border border-border text-sm disabled:opacity-50">Next</button>
+        <div className="ap-pager">
+          <button type="button" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="ap-btn ap-btn--quiet">Previous</button>
+          <span className="ap-pager__state">Page {page} of {totalPages}</span>
+          <button type="button" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="ap-btn ap-btn--quiet">Next</button>
         </div>
       )}
 
-      {/* Edit User Modal */}
       {editingUser && (
         <EditUserModal
           user={editingUser}
           tenantSlug={tenantSlug}
-          onClose={() => setEditingUser(null)}
+          onClose={closeEditor}
           onSave={() => { setEditingUser(null); loadUsers(); }}
         />
       )}
-    </div>
+    </section>
   );
 }
 
@@ -294,6 +347,37 @@ function EditUserModal({ user, tenantSlug, onClose, onSave }: { user: User; tena
   const [role, setRole] = useState(user.role);
   const [status, setStatus] = useState(user.status || 'active');
   const [saving, setSaving] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const node = dialogRef.current;
+    if (!node) return;
+    const focusable = () => Array.from(
+      node.querySelectorAll<HTMLElement>('input, select, button'),
+    ).filter((el) => !el.hasAttribute('disabled'));
+    focusable()[0]?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = focusable();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -315,39 +399,48 @@ function EditUserModal({ user, tenantSlug, onClose, onSave }: { user: User; tena
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="glass-panel p-6 max-w-lg w-full mx-4">
-        <h2 className="text-lg font-semibold mb-4">Edit User</h2>
-        <div className="space-y-4">
-          <div>
-            <label htmlFor="full-name" className="block text-xs mb-1 text-text-muted">Full Name</label>
-            <input id="full-name" value={fullName} onChange={e => setFullName(e.target.value)} className="w-full px-3 py-2 rounded-lg bg-neutral-dark border border-border text-sm" />
+    <div className="ap-modal-layer">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ap-edit-title"
+        className="ap-modal"
+      >
+        <div className="ap-modal-head">
+          <h2 id="ap-edit-title">Edit account</h2>
+          <p>{user.full_name}</p>
+        </div>
+        <div className="ap-form-grid">
+          <div className="ap-field">
+            <label htmlFor="full-name" className="ap-label">Full name</label>
+            <input id="full-name" value={fullName} onChange={e => setFullName(e.target.value)} className="ap-input" />
           </div>
-          <div>
-            <label htmlFor="specialty" className="block text-xs mb-1 text-text-muted">Specialty</label>
-            <input id="specialty" value={specialty} onChange={e => setSpecialty(e.target.value)} className="w-full px-3 py-2 rounded-lg bg-neutral-dark border border-border text-sm" />
+          <div className="ap-field">
+            <label htmlFor="specialty" className="ap-label">Specialty</label>
+            <input id="specialty" value={specialty} onChange={e => setSpecialty(e.target.value)} className="ap-input" />
           </div>
-          <div>
-            <label htmlFor="role" className="block text-xs mb-1 text-text-muted">Role</label>
-            <select id="role" value={role} onChange={e => setRole(e.target.value)} className="w-full px-3 py-2 rounded-lg bg-neutral-dark border border-border text-sm">
+          <div className="ap-field">
+            <label htmlFor="role" className="ap-label">Role</label>
+            <select id="role" value={role} onChange={e => setRole(e.target.value)} className="ap-select">
               {['resident', 'supervisor', 'director', 'institution_admin', 'admin'].map(r => (
-                <option key={r} value={r}>{r}</option>
+                <option key={r} value={r}>{ROLE_LABEL[r] ?? r}</option>
               ))}
             </select>
           </div>
-          <div>
-            <label htmlFor="status" className="block text-xs mb-1 text-text-muted">Status</label>
-            <select id="status" value={status} onChange={e => setStatus(e.target.value)} className="w-full px-3 py-2 rounded-lg bg-neutral-dark border border-border text-sm">
+          <div className="ap-field">
+            <label htmlFor="status" className="ap-label">Status</label>
+            <select id="status" value={status} onChange={e => setStatus(e.target.value)} className="ap-select">
               {['active', 'pending', 'suspended', 'deactivated'].map(s => (
                 <option key={s} value={s}>{s}</option>
               ))}
             </select>
           </div>
         </div>
-        <div className="flex gap-2 justify-end mt-6">
-          <button onClick={onClose} className="px-4 py-2 rounded-lg border border-border text-sm">Cancel</button>
-          <button onClick={handleSave} disabled={saving} className="px-4 py-2 rounded-lg bg-primary text-white text-sm disabled:opacity-50">
-            {saving ? 'Saving...' : 'Save'}
+        <div className="ap-modal-foot">
+          <button type="button" onClick={onClose} className="ap-btn ap-btn--quiet">Cancel</button>
+          <button type="button" onClick={handleSave} disabled={saving} className="ap-btn ap-btn--primary">
+            {saving ? 'Saving…' : 'Save changes'}
           </button>
         </div>
       </div>

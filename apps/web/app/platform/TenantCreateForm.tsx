@@ -41,63 +41,67 @@ export default function TenantCreateForm() {
     }
   }
 
-  const field =
-    'w-full rounded-lg border border-border bg-surface-solid px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
-
   return (
-    <div className="panel mb-6 p-5">
-      <h2 className="text-sm font-semibold text-text-primary">Create a tenant</h2>
-      <p className="mt-1 text-xs text-text-muted">
-        Creates an empty program. Invite its first administrator from the tenant&apos;s
-        Invites page — directors are promoted after MFA enrolment.
-      </p>
-      <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
-        <label className="text-xs text-text-muted">
-          Name
+    <section className="ap-panel" aria-labelledby="ap-create-tenant-title">
+      <div className="ap-panel-head">
+        <h2 id="ap-create-tenant-title">Create a tenant</h2>
+        <p>
+          Creates an empty programme. Invite its first administrator from the tenant&apos;s
+          Invites page. Directors are promoted after MFA enrolment.
+        </p>
+      </div>
+      <form onSubmit={submit} className="ap-form-grid ap-form-grid--tenant">
+        <div className="ap-field">
+          <label htmlFor="tenant-name" className="ap-label">Name</label>
           <input
+            id="tenant-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
             placeholder="St. Mary's Surgery"
-            className={`${field} mt-1`}
+            className="ap-input"
           />
-        </label>
-        <label className="text-xs text-text-muted">
-          Slug
+        </div>
+        <div className="ap-field">
+          <label htmlFor="tenant-slug" className="ap-label">Slug</label>
           <input
+            id="tenant-slug"
             value={slug}
             onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
             required
             placeholder="st-marys"
-            className={`${field} mt-1`}
+            className="ap-input ap-input--mono"
           />
-        </label>
-        <label className="text-xs text-text-muted">
-          Type
+        </div>
+        <div className="ap-field">
+          <label htmlFor="tenant-type" className="ap-label">Type</label>
           <select
+            id="tenant-type"
             value={type}
             onChange={(e) => setType(e.target.value as 'institution' | 'individual')}
-            className={`${field} mt-1`}
+            className="ap-select"
           >
             <option value="institution">Institution</option>
             <option value="individual">Individual</option>
           </select>
-        </label>
-        <button
-          type="submit"
-          disabled={saving}
-          className="min-h-[44px] rounded-lg bg-primary px-4 text-sm font-medium text-text-on-primary hover:bg-primary-hover disabled:opacity-50"
-        >
-          {saving ? 'Creating…' : 'Create'}
-        </button>
+        </div>
+        <div className="ap-form-actions">
+          <button
+            type="submit"
+            disabled={saving}
+            className="ap-btn ap-btn--primary"
+          >
+            {saving ? 'Creating…' : 'Create tenant'}
+          </button>
+        </div>
       </form>
-      {error ? <p role="alert" className="mt-3 text-xs text-fg-danger">{error}</p> : null}
+      {error ? <p role="alert" className="ap-notice ap-notice--error">{error}</p> : null}
       {created ? (
-        <p role="status" className="mt-3 text-xs text-fg-success">
-          Created <code className="font-mono">{created}</code>. Open{' '}
-          <a className="underline" href={`/${created}/invites`}>/{created}/invites</a> to invite its first admin.
+        <p role="status" className="ap-notice ap-notice--success">
+          Created <code className="ap-code">{created}</code>. Open{' '}
+          <a className="ap-inline-link" href={`/${created}/invites`}>/{created}/invites</a> to invite its first admin.
         </p>
       ) : null}
-    </div>
+    </section>
   );
 }

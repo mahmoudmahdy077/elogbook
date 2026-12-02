@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
 import TemplateEditor from '@/components/TemplateEditor';
 import UserManager from '@/components/UserManager';
@@ -65,15 +65,32 @@ export default function AdminTabPanel({
 }: AdminTabPanelProps) {
   const [activeTab, setActiveTab] = useState<TabId>('overview');
 
+  const onTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const current = TABS.findIndex((tab) => tab.id === activeTab);
+    let next = current;
+    if (event.key === 'ArrowRight') next = (current + 1) % TABS.length;
+    else if (event.key === 'ArrowLeft') next = (current - 1 + TABS.length) % TABS.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = TABS.length - 1;
+    else return;
+    event.preventDefault();
+    const id = TABS[next].id;
+    setActiveTab(id);
+    document.getElementById(`admin-tab-${id}`)?.focus();
+  };
+
   return (
     <div>
-      <div className="flex gap-1 border-b border-border mb-6 overflow-x-auto" role="tablist">
+      <div className="flex gap-1 border-b border-border mb-6 overflow-x-auto" role="tablist" aria-label="Admin sections" onKeyDown={onTabKeyDown}>
         {TABS.map((tab) => (
           <button
             key={tab.id}
+            id={`admin-tab-${tab.id}`}
             type="button"
             role="tab"
             aria-selected={activeTab === tab.id}
+            aria-controls={`admin-panel-${tab.id}`}
+            tabIndex={activeTab === tab.id ? 0 : -1}
             onClick={() => setActiveTab(tab.id)}
             className={`px-4 py-2.5 text-sm font-medium transition-colors rounded-t-lg whitespace-nowrap ${
               activeTab === tab.id
@@ -85,6 +102,13 @@ export default function AdminTabPanel({
           </button>
         ))}
       </div>
+
+      <div
+        role="tabpanel"
+        id={`admin-panel-${activeTab}`}
+        aria-labelledby={`admin-tab-${activeTab}`}
+        tabIndex={0}
+      >
 
       {activeTab === 'overview' && (
         <div className="panel p-5">
@@ -149,7 +173,7 @@ export default function AdminTabPanel({
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-sm hover:opacity-90 transition-opacity"
             >
               Open Template Builder
-              <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+              <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                 <path fillRule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clipRule="evenodd" />
               </svg>
             </Link>
@@ -159,19 +183,31 @@ export default function AdminTabPanel({
       )}
 
       {activeTab === 'users' && (
-        <div>
-          <div className="mb-4">
-            <h3 className="font-semibold text-sm text-text-muted mb-2">Quick Invite (Legacy)</h3>
+        <div className="ap-screen">
+          <div className="ap-head">
+            <div>
+              <h2>Users and roles</h2>
+              <p>
+                Everyone who can sign in to this institution. The role sets what they can open;
+                the status sets whether they can sign in at all.
+              </p>
+            </div>
+            {['institution_admin', 'admin'].includes(profileRole) && (
+              <Link href={`/${tenantSlug}/invites`} className="ap-btn ap-btn--primary">
+                Invite people
+              </Link>
+            )}
+          </div>
+
+          <UserTable tenantSlug={tenantSlug} />
+
+          <section className="ap-section">
             <UserManager
               tenantId={tenantId}
               users={users as never[]}
               currentUserRole={profileRole}
             />
-          </div>
-          <div className="mt-6">
-            <h3 className="font-semibold text-sm text-text-muted mb-2">User Management</h3>
-            <UserTable tenantSlug={tenantSlug} />
-          </div>
+          </section>
         </div>
       )}
 
@@ -186,6 +222,7 @@ export default function AdminTabPanel({
       {activeTab === 'accreditation' && (
         <CompetencyManager tenantId={tenantId} />
       )}
+      </div>
     </div>
   );
 }
