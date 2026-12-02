@@ -48,18 +48,13 @@ interface CaseFormProps {
 
 const STEPS = ['Template', 'Patient Info', 'Case Details', 'Review'];
 
-const stepVariants = {
-  enter: { opacity: 0, x: 24 },
-  center: { opacity: 1, x: 0 },
-  exit: { opacity: 0, x: -24 },
-};
-
 export default function CaseForm({ tenantId, tenantSlug, initialStatus, duplicateCaseId, lastEntry }: CaseFormProps) {
   const router = useRouter();
   const [supabase] = useState(() => createClient());
 
   const [step, setStep] = useState(0);
   const [templates, setTemplates] = useState<TemplateWithMeta[]>([]);
+  const [templatesLoading, setTemplatesLoading] = useState(true);
   const [templateSearch, setTemplateSearch] = useState('');
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
@@ -113,6 +108,7 @@ export default function CaseForm({ tenantId, tenantSlug, initialStatus, duplicat
           : templatesRes.error.message;
         console.error('[CaseForm] Templates error:', templatesRes.error);
         setErrors([msg]);
+        setTemplatesLoading(false);
         return;
       }
       const allTemplates = (templatesRes.data || []) as unknown as import('@elogbook/shared').CaseTemplate[];
@@ -146,6 +142,7 @@ export default function CaseForm({ tenantId, tenantSlug, initialStatus, duplicat
       setFavoriteIds(favIds);
       const sorted = sortTemplates(allTemplates, favIds, personalCounts, tenantCounts);
       setTemplates(sorted);
+      setTemplatesLoading(false);
     }
 
     loadAllData();
@@ -434,7 +431,7 @@ export default function CaseForm({ tenantId, tenantSlug, initialStatus, duplicat
   }, [step, confirmSubmit, submitted, canProceed]);
 
   return (
-    <div className="glass-panel p-6">
+    <div className="cf-sheet">
       {!submitted && <StepIndicator currentStep={step} steps={STEPS} />}
 
       {errors.length > 0 && (
@@ -448,56 +445,30 @@ export default function CaseForm({ tenantId, tenantSlug, initialStatus, duplicat
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={reduceMotion ? { duration: 0 } : { duration: 0.3, ease: 'easeOut' }}
-          className="text-center py-8 space-y-5"
+          className="cf-done"
         >
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-success-50 border border-success/20">
-            <svg className="w-8 h-8 text-fg-approved" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path fillRule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clipRule="evenodd" />
-            </svg>
-          </div>
           <div>
-            <h3 className="text-xl font-semibold text-text-primary tracking-[-0.03em] font-sans mb-1">
-              Case Logged Successfully
-            </h3>
-            <p className="text-sm text-text-muted">
-              Your case has been saved and is now visible in your logbook.
-            </p>
+            <h2>Case Logged Successfully</h2>
+            <p>Your case has been saved and is now visible in your logbook.</p>
           </div>
-          <div className="flex items-center justify-center gap-3 pt-2">
+          <div className="cf-nav__end">
             {submittedCaseId && (
-              <a
-                href={`/${tenantSlug}/cases/${submittedCaseId}`}
-                className="rounded-full bg-default-100 text-text-secondary px-4 py-2.5 text-sm font-medium hover:bg-default-200 transition-colors"
-              >
+              <a href={`/${tenantSlug}/cases/${submittedCaseId}`} className="cf-btn">
                 View Case
               </a>
             )}
-            <a
-              href={`/${tenantSlug}/cases`}
-              className="rounded-full bg-primary text-white px-4 py-2.5 text-sm font-medium hover:opacity-90 transition-opacity"
-            >
+            <a href={`/${tenantSlug}/cases`} className="cf-btn cf-btn--primary">
               Go to My Cases
             </a>
           </div>
-          <p className="text-xs text-text-muted pt-2">
-            Press{' '}
-            <kbd className="px-1.5 py-0.5 rounded-md bg-default-100 border border-border text-xs text-text-secondary font-mono">
-              Enter
-            </kbd>{' '}
-            to log another case
+          <p className="cf-context">
+            Press <kbd className="cf-kbd">Enter</kbd> to log another case
           </p>
         </motion.div>
       ) : (
         <>
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={step}
-              variants={stepVariants}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={reduceMotion ? { duration: 0 } : { duration: 0.2, ease: 'easeInOut' }}
-            >
+          <AnimatePresence mode="wait" initial={false}>
+            <div key={step}>
               {step === 0 && (
                 <>
                   {!duplicateCaseId && !lastEntry && (
@@ -505,14 +476,15 @@ export default function CaseForm({ tenantId, tenantSlug, initialStatus, duplicat
                       <button
                         type="button"
                         onClick={() => router.push(`/${tenantSlug}/cases/new?repeatLast=true`)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 text-fg-primary text-xs font-medium hover:bg-primary/20 transition-colors"
+                        className="cf-btn"
                         aria-label="Log same as last entry"
                       >
-                        ↻ Log same as last
+                        Log same as last
                       </button>
                     </div>
                   )}
                   <TemplateStep
+                    loading={templatesLoading}
                     templates={templates}
                     selectedTemplateId={selectedTemplateId}
                     onSelect={(id) => { setSelectedTemplateId(id); setFieldValues({}); }}
@@ -555,26 +527,26 @@ export default function CaseForm({ tenantId, tenantSlug, initialStatus, duplicat
                   getFieldKey={getFieldKey}
                 />
               )}
-            </motion.div>
+            </div>
           </AnimatePresence>
 
           {/* Navigation */}
-          <div className="flex justify-between mt-6 pt-4 border-t border-border">
+          <div className="cf-nav">
             <button
               type="button"
               onClick={handleBack}
               disabled={step === 0}
-              className="rounded-full bg-default-100 text-text-secondary px-4 py-2.5 text-sm font-medium hover:bg-default-200 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+              className="cf-btn"
             >
               Back
             </button>
-            <div className="flex gap-3">
+            <div className="cf-nav__end">
               {step >= 2 && selectedTemplateId && !submitted && (
                 <button
                   type="button"
                   onClick={handleSaveDraft}
                   disabled={savingDraft}
-                  className="rounded-full bg-default-100 text-text-secondary px-4 py-2.5 text-sm font-medium hover:bg-default-200 transition-colors disabled:opacity-50"
+                  className="cf-btn"
                 >
                   {savingDraft ? 'Saving...' : 'Save Draft'}
                 </button>
@@ -584,7 +556,7 @@ export default function CaseForm({ tenantId, tenantSlug, initialStatus, duplicat
                   type="button"
                   onClick={handleNext}
                   disabled={!canProceed(step)}
-                  className="rounded-full bg-primary text-white px-4 py-2.5 text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="cf-btn cf-btn--primary"
                 >
                   Continue
                 </button>
@@ -593,7 +565,7 @@ export default function CaseForm({ tenantId, tenantSlug, initialStatus, duplicat
                   type="button"
                   onClick={() => setConfirmSubmit(true)}
                   disabled={loading}
-                  className="rounded-full bg-primary text-white px-4 py-2.5 text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+                  className="cf-btn cf-btn--primary"
                 >
                   {loading ? 'Submitting...' : 'Submit Case'}
                 </button>
