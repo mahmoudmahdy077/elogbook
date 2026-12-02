@@ -12,10 +12,14 @@ export interface DeliveryRecord {
 
 export type DeliveryDecision = 'process' | 'skip';
 
-/** Current behaviour: any existing row is treated as a duplicate. */
+/**
+ * The row is written before processing. A row that never reached
+ * processed=true is a crashed or failed attempt, and Stripe's retry with the
+ * same event id must reprocess it; only a finished row is a real duplicate.
+ */
 export function decideDelivery(existing: DeliveryRecord | null): DeliveryDecision {
   if (!existing) return 'process';
-  return 'skip';
+  return existing.processed ? 'skip' : 'process';
 }
 
 export interface PlanRow {
@@ -23,7 +27,8 @@ export interface PlanRow {
   tenant_type?: string | null;
 }
 
-/** Current behaviour: any plan is eligible for any tenant. */
-export function isPlanEligible(_plan: PlanRow | null, _tenantType: string | null | undefined): boolean {
-  return true;
+/** A plan may only be bought by a tenant of its own type. */
+export function isPlanEligible(plan: PlanRow | null, tenantType: string | null | undefined): boolean {
+  if (!plan || !tenantType) return false;
+  return plan.tenant_type === tenantType;
 }
