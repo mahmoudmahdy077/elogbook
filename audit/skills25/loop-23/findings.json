@@ -1,0 +1,362 @@
+[
+  {
+    "verdict": "confirmed",
+    "fingerprint": "backup/local-only",
+    "title": "The nightly database backup is written to the ephemeral CI runner and never stored or restored",
+    "description": "backup.yml runs scripts/backup-db.sh on ubuntu-latest. The script writes an unencrypted full pg_dump to BACKUP_DIR (default /var/elogbook/backups, or /tmp when unwritable) and prunes old local files; the workflow then ends. The runner is destroyed, so no backup survives the job, nothing is uploaded to durable storage, and there is no restore step or drill. Storage objects (case attachments) are not in a Postgres dump, so even a surviving dump could not restore them.",
+    "root_cause": "The backup workflow performs a local dump and treats a logged file size as success, with no off-host destination, encryption, retention lifecycle or restore test.",
+    "intended_behavior": "Each run produces an encrypted, durable, access-controlled copy (database plus storage objects) and a documented, periodically tested restore.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": ".github/workflows/backup.yml",
+        "line": 45,
+        "scope": "Run backup via pooler",
+        "description": "The scheduled job runs the backup script on the ephemeral runner."
+      },
+      {
+        "kind": "propagation",
+        "file": "scripts/backup-db.sh",
+        "line": 124,
+        "scope": "pg_dump -f DUMP_FILE",
+        "description": "The full dump is written to the runner's local disk."
+      },
+      {
+        "kind": "sink",
+        "file": "scripts/backup-db.sh",
+        "line": 139,
+        "scope": "local file retained",
+        "description": "Only a local file and a log line remain; the job ends and the runner is discarded."
+      }
+    ],
+    "evidence": [
+      {
+        "file": ".github/workflows/backup.yml",
+        "line": 74,
+        "description": "The workflow's last backup step is the script run; there is no upload-artifact or object-store step."
+      },
+      {
+        "file": "scripts/backup-db.sh",
+        "line": 124,
+        "description": "pg_dump writes to the local BACKUP_DIR; the retention block only deletes local files older than RETENTION_DAYS."
+      },
+      {
+        "file": "scripts/backup-db.sh",
+        "line": 18,
+        "description": "The header documents local paths only; no remote target exists."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "system_configuration",
+        "description": "The backup workflow runs on a GitHub-hosted ephemeral runner."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Not attacker-driven; the failure is discovered when a restore is needed.",
+      "payloads": [
+        "workflow_dispatch Backup DB"
+      ],
+      "instructions": [
+        "Run the Backup DB workflow.",
+        "Look for the dump after the job: it was written under the runner's BACKUP_DIR and removed with the runner.",
+        "Check any artifact or storage destination: none is configured."
+      ],
+      "observed_result": "Source: the only sink is a local file; the workflow has no upload step and no remote credentials. A completed run leaves no recoverable copy. No production backup was run."
+    },
+    "remediation": {
+      "strategy": "OWNER DECISION: choose a durable, encrypted destination (private Supabase Storage bucket with lifecycle, or an S3-compatible bucket with SSE and versioning), add an upload step that fails the job when the copy is not durable, include storage objects in the backup set, and add a quarterly restore drill. This needs a bucket and credentials only the owner can create; it is not applied in this loop."
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "Every nightly run is lost; the control is absent by construction."
+      },
+      "impact": {
+        "score": "high",
+        "reason": "A medical logbook with no recoverable backup cannot restore after data loss or corruption; storage attachments are not covered at all."
+      },
+      "overall_severity": "high"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The workflow and script are explicit; there is no upload or remote target."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "backup/pitr-unverified",
+    "title": "The hosted project's point-in-time recovery and daily backup setting is not visible in the repository",
+    "description": "Supabase hosted projects can have daily backups and PITR; the repository's config.toml does not state either. The nightly workflow backup is local-only (F1); whether the platform itself provides recoverability is decisive for the lifecycle posture.",
+    "claimed_root_cause": "The repository cannot show the hosted backup/PITR configuration or a tested restore.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/config.toml",
+        "line": 1,
+        "scope": "project config",
+        "description": "The local config has no backup/PITR keys."
+      },
+      {
+        "kind": "sink",
+        "file": ".github/workflows/backup.yml",
+        "line": 45,
+        "scope": "nightly job",
+        "description": "The repository's own backup path is local-only."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/config.toml",
+        "line": 1,
+        "description": "No backup or PITR configuration is present."
+      },
+      {
+        "file": "scripts/backup-db.sh",
+        "line": 18,
+        "description": "The script documents local backup paths only."
+      }
+    ],
+    "blockers": [
+      "Whether the hosted project has PITR or daily backups enabled, and when a restore was last tested, is a dashboard fact."
+    ],
+    "validation_plan": {
+      "deployment": "Owner checks the Supabase project's Database \u2192 Backups/PITR setting and runs one restore into a staging project; record the RPO/RTO and the drill date."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "export/pdf-unlogged",
+    "title": "The PDF export of the caller's PHI left no audit record",
+    "description": "GET /api/[tenant]/export-pdf collects the caller's approved cases, calls the generate-pdf edge function and returned the PDF. Unlike the audit and phi-reveal paths, it wrote no audit row, so a PHI export left no record of who exported what.",
+    "root_cause": "The route released the file without an accountability write.",
+    "intended_behavior": "A PHI export writes its own audit row before releasing the file and fails closed if it cannot.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "apps/web/app/api/[tenant]/export-pdf/route.ts",
+        "line": 14,
+        "scope": "GET export-pdf",
+        "description": "The caller requests the PDF of their approved cases."
+      },
+      {
+        "kind": "propagation",
+        "file": "apps/web/app/api/[tenant]/export-pdf/route.ts",
+        "line": 103,
+        "scope": "adminClient.from('audit_logs').insert",
+        "description": "The fixed path writes the export_pdf row."
+      },
+      {
+        "kind": "sink",
+        "file": "apps/web/app/api/[tenant]/export-pdf/route.ts",
+        "line": 108,
+        "scope": "NextResponse PDF",
+        "description": "The PDF is only returned after the audit write succeeds."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "apps/web/app/api/[tenant]/export-pdf/route.ts",
+        "line": 103,
+        "description": "Fixed: service-role audit_logs insert with action export_pdf, case count and format."
+      },
+      {
+        "file": "apps/web/app/api/[tenant]/export-pdf/__tests__/route.test.ts",
+        "line": 75,
+        "description": "Red before: no audit call and 200 on audit failure. Green: both tests pass."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "user_interaction",
+        "description": "The user requests the PDF export with at least one approved case."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "An authorized resident exporting their own logbook.",
+      "payloads": [
+        "GET /api/demo/export-pdf"
+      ],
+      "instructions": [
+        "Request the export.",
+        "Check audit_logs: the base had no export_pdf row; the fixed head writes one before the file."
+      ],
+      "observed_result": "Test-level: on the base the route returned 200 with no audit insert and stayed 200 when the insert failed; on the fixed head the insert is called and a failure returns 500 with no PDF."
+    },
+    "remediation": {
+      "strategy": "Insert the export_pdf audit row with the service-role client after the tenant/ownership checks, and return 500 without the file if that write fails.",
+      "code_changes": [
+        {
+          "file_name": "apps/web/app/api/[tenant]/export-pdf/route.ts",
+          "fixed_code": "const adminClient = createServiceRoleClient();\nconst { error: auditError } = await adminClient.from('audit_logs').insert({ tenant_id: profile.tenant_id, user_id: user.id, action: 'export_pdf', resource_type: 'case_entries', resource_id: null, changes: { case_count: cases.length, format: 'pdf' } });\nif (auditError) return NextResponse.json({ error: 'Failed to record the export' }, { status: 500 });"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "Every PDF export takes this path."
+      },
+      "impact": {
+        "score": "low",
+        "reason": "The caller is already authorized to the cases; the loss is the accountability record, not a new disclosure."
+      },
+      "overall_severity": "low"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The route and the new test are explicit."
+    }
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "retention/audit-delete",
+    "title": "The retention job deletes or rewrites audit rows",
+    "description": "A candidate claimed enforce_data_retention removes audit rows, breaking the trail.",
+    "claimed_root_cause": "The retention function deletes from audit_logs.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/20260812140000_retention_v4.sql",
+        "line": 9,
+        "scope": "enforce_data_retention",
+        "description": "The function body."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/20260812140000_retention_v4.sql",
+        "line": 62,
+        "scope": "audit insert",
+        "description": "It only inserts a data_retention_purge row."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/20260812140000_retention_v4.sql",
+        "line": 62,
+        "description": "The only audit statement is an INSERT; there is no DELETE or UPDATE."
+      }
+    ],
+    "reason": "The function deletes ai_query_logs, consent_records, case_attachments and cache rows, and inserts one audit row; audit_logs is never deleted or updated. The audit copy of case field_values is a retention gap (F2), not a trail deletion."
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "retention/soft-delete-only",
+    "title": "Retention only soft-deletes old cases; the rows, PHI and storage objects persist indefinitely",
+    "description": "enforce_data_retention sets deleted_at on case_entries older than the tenant's retention window. It never deletes the row, so patient_mrn, patient_dob and field_values remain in the table (hidden from RLS reads but present for a DB reader or a backup), and the storage object for an attachment is never removed when its row is deleted. Attachments are only removed when the case was soft-deleted before the cutoff, so a case soft-deleted now keeps its attachments for another full retention window. Audit rows copy field_values and are append-only, so the audit copy outlives every retention period.",
+    "root_cause": "The retention job implements visibility expiry (deleted_at) rather than data expiry, and has no storage-object or audit-metadata step.",
+    "intended_behavior": "After the retention window the record and its PHI are erased or irreversibly de-identified across the table, storage and audit metadata, or a documented legal-hold exception applies.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/20260812140000_retention_v4.sql",
+        "line": 30,
+        "scope": "UPDATE case_entries SET deleted_at",
+        "description": "Retention marks the case deleted instead of deleting it."
+      },
+      {
+        "kind": "propagation",
+        "file": "supabase/migrations/20260812140000_retention_v4.sql",
+        "line": 47,
+        "scope": "DELETE case_attachments",
+        "description": "Attachment rows are only removed when the case was already deleted before the cutoff."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/00013_audit_phi_redaction.sql",
+        "line": 28,
+        "scope": "audit row copy",
+        "description": "The audit trail keeps the non-identifier row content, including free-text field_values, forever."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/20260812140000_retention_v4.sql",
+        "line": 30,
+        "description": "The only case action is a soft delete."
+      },
+      {
+        "file": "supabase/migrations/20260812140000_retention_v4.sql",
+        "line": 47,
+        "description": "Attachments are removed by row, with no storage.objects deletion."
+      },
+      {
+        "file": "supabase/migrations/00051_audit_logs_append_only.sql",
+        "line": 62,
+        "description": "Audit rows cannot be deleted or rewritten by any application role."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "timing_dependency",
+        "description": "A case or attachment passes the tenant's data_retention_days window."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Not attacker-driven; a data-retention/compliance failure.",
+      "payloads": [
+        "SELECT count(*) FROM case_entries WHERE deleted_at IS NOT NULL"
+      ],
+      "instructions": [
+        "Run enforce_data_retention as service_role.",
+        "Inspect the rows older than the cutoff: they are still present with patient_mrn/dob.",
+        "Inspect storage.objects for the deleted case: the files remain."
+      ],
+      "observed_result": "Source: the function only writes deleted_at and never deletes case rows; storage objects are untouched. No production data was queried."
+    },
+    "remediation": {
+      "strategy": "OWNER DECISION + PLAN: (1) after the retention window, purge or irreversibly de-identify case rows (null identifiers, clear field_values) through a definer RPC with correct FK order; (2) delete the storage objects through the Storage API before the rows; (3) decide the audit policy (redact field_values on retention or hold a documented exception); (4) add a db test that a row past the window has no identifiers. Needs the audit/compliance decision and the storage API credentials, so it is not applied here."
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "Every tenant hits the window daily."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "PHI outlives its stated retention in the table, storage and audit; the data is hidden from the app but present at rest and in backups."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The function body and the append-only trigger are explicit."
+    }
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "tenant/erasure-blocked",
+    "title": "Tenant erasure is impossible because the audit trail blocks the cascade",
+    "description": "A candidate argued that DELETE FROM tenants cannot complete because audit_logs cascades and the append-only trigger raises.",
+    "claimed_root_cause": "The audit delete trigger blocks the tenant cascade.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/00001_schema.sql",
+        "line": 95,
+        "scope": "audit_logs tenant FK",
+        "description": "ON DELETE CASCADE from tenants."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/00051_audit_logs_append_only.sql",
+        "line": 71,
+        "scope": "BEFORE DELETE trigger",
+        "description": "Raises for application roles."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/00051_audit_logs_append_only.sql",
+        "line": 71,
+        "description": "The trigger raises; the migration owner (superuser) bypasses triggers, as the file documents."
+      },
+      {
+        "file": "apps/web",
+        "line": 1,
+        "description": "No application route hard-deletes a tenant; lifecycle is soft status."
+      }
+    ],
+    "reason": "No client path deletes a tenant; the only hard-delete is operator maintenance running as the superuser, which bypasses the trigger by design. There is no demonstrated erasure request that fails. The audit-immutability policy for erasure is an owner decision, not a broken path."
+  }
+]

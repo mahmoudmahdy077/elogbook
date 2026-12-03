@@ -2,6 +2,7 @@ import { createServerSupabase } from '@/lib/supabase/server';
 import { enforceSessionEpoch } from '@/lib/supabase/session-guard';
 import { NextResponse } from 'next/server';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit-redis';
+import { createServiceRoleClient } from '@/lib/supabase/admin';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -94,6 +95,22 @@ export async function GET(
 
     const contentType = res.headers.get('content-type') ?? 'application/pdf';
     const arrayBuffer = await res.arrayBuffer();
+
+    // A PHI export must leave its own audit row before the file is released.
+    // audit_logs blocks client INSERTs (trigger-depth policy), so this uses
+    // the service-role client after the caller's tenant and ownership checks.
+    const adminClient = createServiceRoleClient();
+    const { error: auditError } = await adminClient.from('audit_logs').insert({
+      tenant_id: profile.tenant_id,
+      user_id: user.id,
+      action: 'export_pdf',
+      resource_type: 'case_entries',
+      resource_id: null,
+      changes: { case_count: cases.length, format: 'pdf' },
+    });
+    if (auditError) {
+      return NextResponse.json({ error: 'Failed to record the export' }, { status: 500 });
+    }
 
     return new NextResponse(arrayBuffer, {
       headers: {
