@@ -125,14 +125,12 @@ WITH upd AS (
 SELECT is((SELECT count(*) FROM upd), 0::bigint,
   'another resident cannot edit a rejected case');
 
--- A pending case is not editable by the resident.
-WITH upd AS (
+-- A pending case is not editable by the resident. The write-once trigger is
+-- the authority here (RLS lets the row through), so it must raise 42501.
+SELECT throws_ok($$
   UPDATE public.case_entries SET field_values = '{}'::jsonb
    WHERE id = '00000000-0000-0000-0000-00000000d503'
-   RETURNING 1
-)
-SELECT is((SELECT count(*) FROM upd), 0::bigint,
-  'a pending case is read-only for the resident');
+$$, '42501', NULL, 'a pending case is read-only for the resident');
 
 -- ---------------------------------------------------------------------------
 -- Resubmit through the RPC (draft -> pending).
