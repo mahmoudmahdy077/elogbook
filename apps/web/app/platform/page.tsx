@@ -42,56 +42,79 @@ export default async function PlatformHomePage() {
     error = 'Could not load tenants.';
   }
 
-  return (
-    <div>
-      <h1 className="text-2xl font-bold mb-2">Tenants</h1>
-      <p className="text-sm text-text-muted mb-6">
-        {tenants.length} tenant(s).
-      </p>
+  const suspended = tenants.filter((t) => t.status === 'suspended').length;
 
-      <PlatformMobilePanel initialConfig={mobileConfig} />
+  return (
+    <div className="pf-page">
+      <div className="pf-head">
+        <div>
+          <h1>Tenants</h1>
+          <p>
+            {tenants.length} {tenants.length === 1 ? 'tenant' : 'tenants'} on this installation.
+            Opening a tenant here manages its metadata only; clinical records stay behind its own access rules.
+          </p>
+        </div>
+        <div className="pf-head__meta" aria-label="Tenant counts">
+          <span>{tenants.length} tenant{tenants.length === 1 ? '' : 's'}</span>
+          <span>{suspended} suspended</span>
+        </div>
+      </div>
+
+      {error && <p className="pf-notice pf-notice--error" role="alert">{error}</p>}
+
+      <section className="pf-sheet" aria-labelledby="pf-tenants-title">
+        <div className="pf-panel-head">
+          <h2 id="pf-tenants-title">All tenants</h2>
+          <p>Newest first. Status decides whether the tenant can operate in the product.</p>
+        </div>
+        <div className="pf-table-wrap">
+          <table className="pf-table pf-table--tenants">
+            <caption className="sr-only">Tenants on this installation</caption>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Slug</th>
+                <th scope="col">Type</th>
+                <th scope="col">Status</th>
+                <th scope="col">Created</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tenants.map((t) => (
+                <tr key={t.id}>
+                  <td data-label="Name">
+                    <span className="pf-name">{t.name}</span>
+                  </td>
+                  <td data-label="Slug" className="pf-cell-muted pf-cell-code">{t.slug}</td>
+                  <td data-label="Type" className="pf-cell-muted">{t.tenant_type}</td>
+                  <td data-label="Status">
+                    <span className={`pf-chip pf-chip--${t.status === 'active' || !t.status ? 'active' : t.status === 'suspended' ? 'suspended' : 'archived'}`}>
+                      {t.status ?? 'active'}
+                    </span>
+                  </td>
+                  <td data-label="Created" className="pf-cell-muted pf-cell-date">
+                    {new Date(t.created_at).toLocaleDateString()}
+                  </td>
+                </tr>
+              ))}
+              {tenants.length === 0 && !error && (
+                <tr>
+                  <td colSpan={5}>
+                    <div className="pf-empty">
+                      <p className="pf-empty__title">No tenants yet</p>
+                      <p className="pf-empty__body">Create the first tenant below.</p>
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <TenantCreateForm />
-      {error && <p className="text-fg-danger text-sm mb-4">{error}</p>}
-      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-        <table className="w-full min-w-[640px] text-sm">
-          <thead>
-              <tr className="border-b border-divider text-left text-text-muted">
-                <th className="px-4 py-3 font-medium">Name</th>
-                <th className="px-4 py-3 font-medium">Slug</th>
-                <th className="px-4 py-3 font-medium">Type</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Created</th>
-              </tr>
-          </thead>
-          <tbody>
-            {tenants.map((t) => (
-              <tr key={t.id} className="border-b border-divider last:border-0">
-                <td className="px-4 py-3 text-text-primary">{t.name}</td>
-                <td className="px-4 py-3 font-mono text-xs">{t.slug}</td>
-                <td className="px-4 py-3">{t.tenant_type}</td>
-                <td className="px-4 py-3">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span
-                      aria-hidden
-                      className={`inline-block h-2 w-2 rounded-full ${t.status && t.status !== 'active' ? 'bg-warning' : 'bg-success'}`}
-                    />
-                    {t.status ?? 'active'}
-                  </span>
-                </td>
-                <td className="px-4 py-3 text-text-muted">{new Date(t.created_at).toLocaleDateString()}</td>
-              </tr>
-            ))}
-            {tenants.length === 0 && !error && (
-              <tr>
-                <td className="px-4 py-6 text-center text-text-muted" colSpan={5}>
-                  No tenants found.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+
+      <PlatformMobilePanel initialConfig={mobileConfig} />
     </div>
   );
 }

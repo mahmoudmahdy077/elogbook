@@ -1,4 +1,6 @@
 import { cache } from 'react';
+import { isTokenEpochCurrent } from './auth-epoch';
+import { isMfaBypassAllowed } from './mfa-policy';
 import { createServerSupabase } from './server';
 
 export type UserRole = 'resident' | 'supervisor' | 'director' | 'institution_admin' | 'admin';
@@ -33,7 +35,11 @@ export interface AuthResult {
   } | null;
   aal: 'aal1' | 'aal2';
   mfaRequired: boolean;
+  /** A verified TOTP factor exists for this user. */
+  mfaEnrolled: boolean;
 }
+
+let warnedDisableMfa = false;
 
 export const getAuthContext = cache(async (): Promise<AuthResult> => {
   const supabase = await createServerSupabase();
@@ -45,12 +51,30 @@ export const getAuthContext = cache(async (): Promise<AuthResult> => {
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('id, tenant_id, role, full_name, specialty, onboarding_completed')
+    .select('id, tenant_id, role, full_name, specialty, onboarding_completed, auth_epoch, status')
     .eq('user_id', user.id)
     .single();
 
   if (profileError || !profile) {
     throw new Error(`Profile not found: ${profileError?.message ?? 'unknown error'}`);
+  }
+
+  // CORE loop 4: deactivation must block reads too. A status change normally
+  // bumps auth_epoch (E2), but accounts deactivated before the epoch existed
+  // still present a matching claim, so check the account state explicitly.
+  const profileStatus = (profile as { status?: string | null }).status;
+  if (profileStatus != null && profileStatus !== 'active') {
+    try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* best effort */ }
+    throw new Error('Account is not active');
+  }
+
+  // A role, tenant or status change bumps profiles.auth_epoch. A token minted
+  // before that change carries the old app_metadata.auth_epoch and is
+  // rejected here even though its signature is still valid.
+  const { data: { session: epochSession } } = await supabase.auth.getSession();
+  if (!isTokenEpochCurrent(epochSession?.access_token, profile)) {
+    try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* best effort */ }
+    throw new Error('Session is no longer valid');
   }
 
   const [tenantResult, subscriptionResult, aalResult] = await Promise.all([
@@ -75,6 +99,27 @@ export const getAuthContext = cache(async (): Promise<AuthResult> => {
   const subscription = subscriptionResult.data;
   const role = profile.role as UserRole;
   const aal = (aalResult.data?.currentLevel === 'aal2' ? 'aal2' : 'aal1') as 'aal1' | 'aal2';
+  if (isMfaBypassAllowed() && !warnedDisableMfa) {
+    warnedDisableMfa = true;
+    console.warn('[auth] DISABLE_MFA=true: privileged MFA is bypassed in this non-production environment.');
+  }
+
+  const mfaRequired =
+    !isMfaBypassAllowed() &&
+    isMfaRequiredForRole(role) &&
+    aal !== 'aal2';
+
+  // Only privileged users at AAL1 pay for this extra GoTrue call; pages need
+  // to send them to enroll (no factor) or verify (factor exists).
+  let mfaEnrolled = true;
+  if (mfaRequired) {
+    try {
+      const { data: mfaData } = await supabase.auth.mfa.listFactors();
+      mfaEnrolled = (mfaData?.all ?? []).some((f) => f.status === 'verified');
+    } catch {
+      mfaEnrolled = false;
+    }
+  }
 
   return {
     user: { id: user.id, email: user.email },
@@ -99,11 +144,10 @@ export const getAuthContext = cache(async (): Promise<AuthResult> => {
     aal,
     // P6.1 MFA enforcement can be disabled per-deployment (DISABLE_MFA=true)
     // for auth servers where GoTrue MFA endpoints are unavailable — otherwise
-    // director+ roles are permanently locked out at /mfa/enroll.
-    mfaRequired:
-      process.env.DISABLE_MFA !== 'true' &&
-      isMfaRequiredForRole(role) &&
-      aal !== 'aal2',
+    // director+ roles are permanently locked out at /mfa/enroll. Production
+    // boot rejects this flag (packages/env).
+    mfaRequired,
+    mfaEnrolled,
   };
 });
 

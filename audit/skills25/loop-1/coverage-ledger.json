@@ -1,0 +1,1044 @@
+[
+  {
+    "coverage_id": "HTTP%20request::AAL1%20to%20AAL2::MFA%20enrollment::MFA%20bypass",
+    "canonical_refs": {
+      "surface": "HTTP request",
+      "boundary": "AAL1 to AAL2",
+      "subsystem": "MFA enrollment",
+      "attack_class": "MFA bypass"
+    },
+    "surface": "HTTP request",
+    "boundary": "AAL1 to AAL2",
+    "subsystem": "MFA enrollment",
+    "attack_class": "MFA bypass",
+    "starting_paths": [
+      "apps/web/app/mfa/enroll/page.tsx",
+      "apps/web/lib/supabase/auth.ts"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "apps/web/app/mfa/enroll/page.tsx",
+      "apps/web/lib/supabase/auth.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "apps/web/app/mfa/enroll/page.tsx",
+          "apps/web/lib/supabase/auth.ts"
+        ],
+        "invariant": "Enrollment requires a verified TOTP challenge and issues recovery codes once.",
+        "method": "source",
+        "result": "Verified challenge then issue; codes shown once.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "HTTP%20request::AAL1%20to%20AAL2::MFA%20verification::MFA%20bypass",
+    "canonical_refs": {
+      "surface": "HTTP request",
+      "boundary": "AAL1 to AAL2",
+      "subsystem": "MFA verification",
+      "attack_class": "MFA bypass"
+    },
+    "surface": "HTTP request",
+    "boundary": "AAL1 to AAL2",
+    "subsystem": "MFA verification",
+    "attack_class": "MFA bypass",
+    "starting_paths": [
+      "apps/web/app/mfa/verify/page.tsx",
+      "apps/web/lib/supabase/middleware.ts"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "apps/web/app/mfa/verify/page.tsx",
+      "apps/web/lib/supabase/middleware.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "apps/web/app/mfa/verify/page.tsx",
+          "apps/web/lib/supabase/middleware.ts"
+        ],
+        "invariant": "Privileged sessions must reach AAL2 before guarded APIs.",
+        "method": "source",
+        "result": "Guard uses getAuthenticatorAssuranceLevel and fails closed; middleware/route tests green.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "HTTP%20request::AAL1%20to%20factor%20removal::MFA%20recovery::MFA%20bypass",
+    "canonical_refs": {
+      "surface": "HTTP request",
+      "boundary": "AAL1 to factor removal",
+      "subsystem": "MFA recovery",
+      "attack_class": "MFA bypass"
+    },
+    "surface": "HTTP request",
+    "boundary": "AAL1 to factor removal",
+    "subsystem": "MFA recovery",
+    "attack_class": "MFA bypass",
+    "starting_paths": [
+      "apps/web/app/api/auth/mfa/recovery/route.ts"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "apps/web/app/api/auth/mfa/recovery/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "apps/web/app/api/auth/mfa/recovery/route.ts"
+        ],
+        "invariant": "Recovery requires a valid single-use code, removes the factor and forces re-enrollment.",
+        "method": "source",
+        "result": "Route uses requireMfa:false by design; code single-use and rate-limited; confirmed issuance defect F-1 fixed.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "HTTP%20request::bearer%20token%20to%20API::mobile%20bearer%20auth::token%20replay",
+    "canonical_refs": {
+      "surface": "HTTP request",
+      "boundary": "bearer token to API",
+      "subsystem": "mobile bearer auth",
+      "attack_class": "token replay"
+    },
+    "surface": "HTTP request",
+    "boundary": "bearer token to API",
+    "subsystem": "mobile bearer auth",
+    "attack_class": "token replay",
+    "starting_paths": [
+      "apps/web/lib/supabase/mobile-auth.ts",
+      "apps/web/app/api/mobile/v1/cases/[id]/submit/route.ts"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "apps/web/lib/supabase/mobile-auth.ts",
+      "apps/web/app/api/mobile/v1/cases/[id]/submit/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "apps/web/lib/supabase/mobile-auth.ts",
+          "apps/web/app/api/mobile/v1/cases/[id]/submit/route.ts"
+        ],
+        "invariant": "Bearer tokens are validated with GoTrue and a deleted member is rejected.",
+        "method": "source",
+        "result": "401 for missing/stale profile; epoch checked.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "HTTP%20request::cross-origin%20to%20state%20change::CSRF%20guard::CSRF",
+    "canonical_refs": {
+      "surface": "HTTP request",
+      "boundary": "cross-origin to state change",
+      "subsystem": "CSRF guard",
+      "attack_class": "CSRF"
+    },
+    "surface": "HTTP request",
+    "boundary": "cross-origin to state change",
+    "subsystem": "CSRF guard",
+    "attack_class": "CSRF",
+    "starting_paths": [
+      "apps/web/lib/csrf.ts",
+      "apps/web/lib/supabase/middleware.ts"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "apps/web/lib/csrf.ts",
+      "apps/web/lib/supabase/middleware.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "apps/web/lib/csrf.ts",
+          "apps/web/lib/supabase/middleware.ts"
+        ],
+        "invariant": "State-changing cookie requests require a matching Origin and SameSite=Lax.",
+        "method": "source",
+        "result": "Middleware + route checks; bearable mobile routes exempt by design.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "HTTP%20request::email%20link%20to%20session::auth%20callback::open%20redirect",
+    "canonical_refs": {
+      "surface": "HTTP request",
+      "boundary": "email link to session",
+      "subsystem": "auth callback",
+      "attack_class": "open redirect"
+    },
+    "surface": "HTTP request",
+    "boundary": "email link to session",
+    "subsystem": "auth callback",
+    "attack_class": "open redirect",
+    "starting_paths": [
+      "apps/web/app/auth/callback/route.ts",
+      "apps/web/lib/safe-redirect.ts"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "apps/web/app/auth/callback/route.ts",
+      "apps/web/lib/safe-redirect.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "apps/web/app/auth/callback/route.ts",
+          "apps/web/lib/safe-redirect.ts"
+        ],
+        "invariant": "The next parameter and recovery redirect must stay same-origin.",
+        "method": "source",
+        "result": "safeRelativePath rejects absolute and scheme-relative targets.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "HTTP%20request::invited%20email%20to%20tenant%20membership::invite%20flow::invite%20replay",
+    "canonical_refs": {
+      "surface": "HTTP request",
+      "boundary": "invited email to tenant membership",
+      "subsystem": "invite flow",
+      "attack_class": "invite replay"
+    },
+    "surface": "HTTP request",
+    "boundary": "invited email to tenant membership",
+    "subsystem": "invite flow",
+    "attack_class": "invite replay",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/admin/invite/route.ts",
+      "supabase/migrations/20260818150000_fix_handle_new_user_global_tenant.sql",
+      "supabase/migrations/20260818160000_create_tenant_invites.sql"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/admin/invite/route.ts",
+      "supabase/migrations/20260818150000_fix_handle_new_user_global_tenant.sql",
+      "supabase/migrations/20260818160000_create_tenant_invites.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/admin/invite/route.ts",
+          "supabase/migrations/20260818150000_fix_handle_new_user_global_tenant.sql",
+          "supabase/migrations/20260818160000_create_tenant_invites.sql"
+        ],
+        "invariant": "Invite binds tenant and role only to the invited confirmed email.",
+        "method": "source",
+        "result": "Invite row read by handle_new_user with pending status; role restricted to resident/supervisor at invite creation.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "HTTP%20request::platform%20operator%20to%20console::platform%20admin%20guard::privilege%20escalation",
+    "canonical_refs": {
+      "surface": "HTTP request",
+      "boundary": "platform operator to console",
+      "subsystem": "platform admin guard",
+      "attack_class": "privilege escalation"
+    },
+    "surface": "HTTP request",
+    "boundary": "platform operator to console",
+    "subsystem": "platform admin guard",
+    "attack_class": "privilege escalation",
+    "starting_paths": [
+      "apps/web/lib/supabase/require-platform-admin.ts",
+      "apps/web/app/platform/layout.tsx",
+      "apps/web/app/api/platform/users/[id]/mfa-reset/route.ts"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "apps/web/lib/supabase/require-platform-admin.ts",
+      "apps/web/app/platform/layout.tsx",
+      "apps/web/app/api/platform/users/[id]/mfa-reset/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "apps/web/lib/supabase/require-platform-admin.ts",
+          "apps/web/app/platform/layout.tsx",
+          "apps/web/app/api/platform/users/[id]/mfa-reset/route.ts"
+        ],
+        "invariant": "Platform authority comes only from the registry with an active profile, AAL2 and epoch.",
+        "method": "source",
+        "result": "Registry + AAL2 + epoch; factor reset audited.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "HTTP%20request::repeated%20authentication%20attempts::rate%20limits::brute%20force",
+    "canonical_refs": {
+      "surface": "HTTP request",
+      "boundary": "repeated authentication attempts",
+      "subsystem": "rate limits",
+      "attack_class": "brute force"
+    },
+    "surface": "HTTP request",
+    "boundary": "repeated authentication attempts",
+    "subsystem": "rate limits",
+    "attack_class": "brute force",
+    "starting_paths": [
+      "apps/web/lib/rate-limit-redis.ts",
+      "apps/web/app/api/auth/mfa/recovery/route.ts",
+      "apps/web/app/login/actions.ts"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "apps/web/lib/rate-limit-redis.ts",
+      "apps/web/app/api/auth/mfa/recovery/route.ts",
+      "apps/web/app/login/actions.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "apps/web/lib/rate-limit-redis.ts",
+          "apps/web/app/api/auth/mfa/recovery/route.ts",
+          "apps/web/app/login/actions.ts"
+        ],
+        "invariant": "Credential and recovery keys are throttled and fail closed in distributed mode.",
+        "method": "source",
+        "result": "5/min credential budget in single-instance; per-account lockout absent (NV-2).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "HTTP%20request::request%20to%20routed%20handler::middleware%20gate::auth%20bypass",
+    "canonical_refs": {
+      "surface": "HTTP request",
+      "boundary": "request to routed handler",
+      "subsystem": "middleware gate",
+      "attack_class": "auth bypass"
+    },
+    "surface": "HTTP request",
+    "boundary": "request to routed handler",
+    "subsystem": "middleware gate",
+    "attack_class": "auth bypass",
+    "starting_paths": [
+      "apps/web/lib/supabase/middleware.ts"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "apps/web/lib/supabase/middleware.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "apps/web/lib/supabase/middleware.ts"
+        ],
+        "invariant": "Non-public routes redirect unauthenticated users; privileged admin/PHI APIs require AAL2.",
+        "method": "source",
+        "result": "Tenant/API split verified; role-aware MFA check added; fail-closed defaults.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "HTTP%20request::session%20to%20no%20session::signout::session%20fixation",
+    "canonical_refs": {
+      "surface": "HTTP request",
+      "boundary": "session to no session",
+      "subsystem": "signout",
+      "attack_class": "session fixation"
+    },
+    "surface": "HTTP request",
+    "boundary": "session to no session",
+    "subsystem": "signout",
+    "attack_class": "session fixation",
+    "starting_paths": [
+      "apps/web/app/auth/signout/route.ts",
+      "apps/web/app/auth/callback/route.ts"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "apps/web/app/auth/signout/route.ts",
+      "apps/web/app/auth/callback/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "apps/web/app/auth/signout/route.ts",
+          "apps/web/app/auth/callback/route.ts"
+        ],
+        "invariant": "Sign-out must revoke the session and clear cookies.",
+        "method": "source",
+        "result": "signOut then redirect; middleware CSRF covers the POST.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "HTTP%20request::session%20token%20to%20server%20context::session%20guard::stale%20privilege",
+    "canonical_refs": {
+      "surface": "HTTP request",
+      "boundary": "session token to server context",
+      "subsystem": "session guard",
+      "attack_class": "stale privilege"
+    },
+    "surface": "HTTP request",
+    "boundary": "session token to server context",
+    "subsystem": "session guard",
+    "attack_class": "stale privilege",
+    "starting_paths": [
+      "apps/web/lib/supabase/session-guard.ts",
+      "apps/web/lib/supabase/auth-epoch.ts"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "apps/web/lib/supabase/session-guard.ts",
+      "apps/web/lib/supabase/auth-epoch.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "apps/web/lib/supabase/session-guard.ts",
+          "apps/web/lib/supabase/auth-epoch.ts"
+        ],
+        "invariant": "Profile existence, active status and JWT auth_epoch must match before any guarded API.",
+        "method": "source",
+        "result": "Guard checks the JWT payload epoch, fails closed on AAL errors.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "HTTP%20request::tenant%20admin%20to%20target%20user::admin%20password%20reset::privilege%20abuse",
+    "canonical_refs": {
+      "surface": "HTTP request",
+      "boundary": "tenant admin to target user",
+      "subsystem": "admin password reset",
+      "attack_class": "privilege abuse"
+    },
+    "surface": "HTTP request",
+    "boundary": "tenant admin to target user",
+    "subsystem": "admin password reset",
+    "attack_class": "privilege abuse",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/admin/users/[id]/action/route.ts",
+      "apps/web/lib/supabase/require-admin.ts"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/admin/users/[id]/action/route.ts",
+      "apps/web/lib/supabase/require-admin.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/admin/users/[id]/action/route.ts",
+          "apps/web/lib/supabase/require-admin.ts"
+        ],
+        "invariant": "Only a tenant admin may reset a member and existing sessions must be revoked.",
+        "method": "source",
+        "result": "requireTenantAdmin + epoch bump before mail.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "HTTP%20request::unauthenticated%20to%20authenticated::login::credential%20stuffing",
+    "canonical_refs": {
+      "surface": "HTTP request",
+      "boundary": "unauthenticated to authenticated",
+      "subsystem": "login",
+      "attack_class": "credential stuffing"
+    },
+    "surface": "HTTP request",
+    "boundary": "unauthenticated to authenticated",
+    "subsystem": "login",
+    "attack_class": "credential stuffing",
+    "starting_paths": [
+      "apps/web/app/login/page.tsx",
+      "apps/web/app/login/actions.ts",
+      "apps/web/lib/rate-limit-redis.ts"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "apps/web/app/login/page.tsx",
+      "apps/web/app/login/actions.ts",
+      "apps/web/lib/rate-limit-redis.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "apps/web/app/login/page.tsx",
+          "apps/web/app/login/actions.ts",
+          "apps/web/lib/rate-limit-redis.ts"
+        ],
+        "invariant": "Password login must not reveal account existence and must be throttled.",
+        "method": "source",
+        "result": "Generic error and per-IP limit verified; no per-account lockout (finding NV-2).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "HTTP%20request::unauthenticated%20to%20reset%20link::self%20password%20reset::token%20replay",
+    "canonical_refs": {
+      "surface": "HTTP request",
+      "boundary": "unauthenticated to reset link",
+      "subsystem": "self password reset",
+      "attack_class": "token replay"
+    },
+    "surface": "HTTP request",
+    "boundary": "unauthenticated to reset link",
+    "subsystem": "self password reset",
+    "attack_class": "token replay",
+    "starting_paths": [
+      "apps/web/app/login/page.tsx",
+      "apps/web/app/reset-password/page.tsx"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "apps/web/app/login/page.tsx",
+      "apps/web/app/reset-password/page.tsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "apps/web/app/login/page.tsx",
+          "apps/web/app/reset-password/page.tsx"
+        ],
+        "invariant": "Reset links are single-use, redirect to the fixed recovery page and revoke old tokens.",
+        "method": "source",
+        "result": "GoTrue token single-use assumed; reset page bumps epoch before updateUser (verified in code).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "HTTP%20request::unauthenticated%20to%20unconfirmed%20account::signup::account%20enumeration",
+    "canonical_refs": {
+      "surface": "HTTP request",
+      "boundary": "unauthenticated to unconfirmed account",
+      "subsystem": "signup",
+      "attack_class": "account enumeration"
+    },
+    "surface": "HTTP request",
+    "boundary": "unauthenticated to unconfirmed account",
+    "subsystem": "signup",
+    "attack_class": "account enumeration",
+    "starting_paths": [
+      "apps/web/app/signup/page.tsx",
+      "apps/web/app/signup/SignupForm.tsx"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "apps/web/app/signup/page.tsx",
+      "apps/web/app/signup/SignupForm.tsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "apps/web/app/signup/page.tsx",
+          "apps/web/app/signup/SignupForm.tsx"
+        ],
+        "invariant": "Signup must not reveal whether an email already exists.",
+        "method": "source",
+        "result": "GoTrue fake-success behaviour; no distinct response in the form.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "HTTP%20response::browser%20session::session%20cookies::session%20theft",
+    "canonical_refs": {
+      "surface": "HTTP response",
+      "boundary": "browser session",
+      "subsystem": "session cookies",
+      "attack_class": "session theft"
+    },
+    "surface": "HTTP response",
+    "boundary": "browser session",
+    "subsystem": "session cookies",
+    "attack_class": "session theft",
+    "starting_paths": [
+      "apps/web/lib/supabase/cookie-options.ts",
+      "apps/web/lib/supabase/server.ts",
+      "apps/web/lib/supabase/client.ts"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "apps/web/lib/supabase/cookie-options.ts",
+      "apps/web/lib/supabase/server.ts",
+      "apps/web/lib/supabase/client.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "apps/web/lib/supabase/cookie-options.ts",
+          "apps/web/lib/supabase/server.ts",
+          "apps/web/lib/supabase/client.ts"
+        ],
+        "invariant": "Cookies are Secure in production HTTPS, SameSite=Lax, 12h and HttpOnly false by documented contract.",
+        "method": "source",
+        "result": "Flags enforced; Secure depends on deployed site URL (NV-1).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "configuration::deployment%20to%20auth%20policy::auth%20configuration::weak%20policy",
+    "canonical_refs": {
+      "surface": "configuration",
+      "boundary": "deployment to auth policy",
+      "subsystem": "auth configuration",
+      "attack_class": "weak policy"
+    },
+    "surface": "configuration",
+    "boundary": "deployment to auth policy",
+    "subsystem": "auth configuration",
+    "attack_class": "weak policy",
+    "starting_paths": [
+      "supabase/config.toml",
+      "packages/env/src/index.ts",
+      "scripts/verify-auth-config.mjs",
+      ".github/workflows/gates.yml"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "supabase/config.toml",
+      "packages/env/src/index.ts",
+      "scripts/verify-auth-config.mjs",
+      ".github/workflows/gates.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "supabase/config.toml",
+          "packages/env/src/index.ts",
+          "scripts/verify-auth-config.mjs",
+          ".github/workflows/gates.yml"
+        ],
+        "invariant": "JWT 3600s, rotation on, reuse 10s, password 12; DISABLE_MFA impossible in production.",
+        "method": "source",
+        "result": "Gate J green; env rejects DISABLE_MFA in production; hosted values unverified (NV-1).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "database%20function::authenticated%20to%20recovery%20codes::MFA%20recovery%20codes::credential%20minting",
+    "canonical_refs": {
+      "surface": "database function",
+      "boundary": "authenticated to recovery codes",
+      "subsystem": "MFA recovery codes",
+      "attack_class": "credential minting"
+    },
+    "surface": "database function",
+    "boundary": "authenticated to recovery codes",
+    "subsystem": "MFA recovery codes",
+    "attack_class": "credential minting",
+    "starting_paths": [
+      "supabase/migrations/20261202000300_e2_mfa_recovery.sql",
+      "supabase/migrations/20261202000400_e2_recovery_aal2.sql",
+      "supabase/tests/e2_03_mfa_recovery.sql",
+      "supabase/tests/e2_04_recovery_aal2.sql"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "supabase/migrations/20261202000300_e2_mfa_recovery.sql",
+      "supabase/migrations/20261202000400_e2_recovery_aal2.sql",
+      "supabase/tests/e2_03_mfa_recovery.sql",
+      "supabase/tests/e2_04_recovery_aal2.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "supabase/migrations/20261202000300_e2_mfa_recovery.sql",
+          "supabase/migrations/20261202000400_e2_recovery_aal2.sql",
+          "supabase/tests/e2_03_mfa_recovery.sql",
+          "supabase/tests/e2_04_recovery_aal2.sql"
+        ],
+        "invariant": "Recovery codes may only be minted at AAL2 with a verified factor.",
+        "method": "source",
+        "result": "Confirmed defect F-1: issuance accepted AAL1; fixed to require aal2 and a factor. Consumption remains AAL1.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "database%20trigger::role%20or%20status%20change%20to%20token::auth%20epoch::stale%20token",
+    "canonical_refs": {
+      "surface": "database trigger",
+      "boundary": "role or status change to token",
+      "subsystem": "auth epoch",
+      "attack_class": "stale token"
+    },
+    "surface": "database trigger",
+    "boundary": "role or status change to token",
+    "subsystem": "auth epoch",
+    "attack_class": "stale token",
+    "starting_paths": [
+      "supabase/migrations/20261202000100_e2_auth_epoch.sql",
+      "supabase/migrations/20261202000200_e2_self_epoch_bump.sql",
+      "supabase/tests/e2_01_auth_epoch.sql"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "supabase/migrations/20261202000100_e2_auth_epoch.sql",
+      "supabase/migrations/20261202000200_e2_self_epoch_bump.sql",
+      "supabase/tests/e2_01_auth_epoch.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "supabase/migrations/20261202000100_e2_auth_epoch.sql",
+          "supabase/migrations/20261202000200_e2_self_epoch_bump.sql",
+          "supabase/tests/e2_01_auth_epoch.sql"
+        ],
+        "invariant": "Role/tenant/status and password changes invalidate old tokens.",
+        "method": "source",
+        "result": "Epoch mirrored to app_metadata; self bump takes no target; tests green.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "database%20trigger::signup%20to%20profile%20and%20claims::handle_new_user::role%20escalation",
+    "canonical_refs": {
+      "surface": "database trigger",
+      "boundary": "signup to profile and claims",
+      "subsystem": "handle_new_user",
+      "attack_class": "role escalation"
+    },
+    "surface": "database trigger",
+    "boundary": "signup to profile and claims",
+    "subsystem": "handle_new_user",
+    "attack_class": "role escalation",
+    "starting_paths": [
+      "supabase/migrations/20260818150000_fix_handle_new_user_global_tenant.sql",
+      "supabase/migrations/00012_rls_security_fixes.sql"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "supabase/migrations/20260818150000_fix_handle_new_user_global_tenant.sql",
+      "supabase/migrations/00012_rls_security_fixes.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "supabase/migrations/20260818150000_fix_handle_new_user_global_tenant.sql",
+          "supabase/migrations/00012_rls_security_fixes.sql"
+        ],
+        "invariant": "Signup metadata cannot grant a privileged role.",
+        "method": "source",
+        "result": "Metadata role clamped to resident/supervisor; invite role is the only other source.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "edge%20function::public%20to%20SSO%20or%20SCIM::SSO%20and%20SCIM%20stubs::unimplemented%20auth",
+    "canonical_refs": {
+      "surface": "edge function",
+      "boundary": "public to SSO or SCIM",
+      "subsystem": "SSO and SCIM stubs",
+      "attack_class": "unimplemented auth"
+    },
+    "surface": "edge function",
+    "boundary": "public to SSO or SCIM",
+    "subsystem": "SSO and SCIM stubs",
+    "attack_class": "unimplemented auth",
+    "starting_paths": [
+      "supabase/functions/sso-callback/index.ts",
+      "supabase/functions/scim/index.ts",
+      "apps/web/app/api/sso/check/route.ts"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "supabase/functions/sso-callback/index.ts",
+      "supabase/functions/scim/index.ts",
+      "apps/web/app/api/sso/check/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "supabase/functions/sso-callback/index.ts",
+          "supabase/functions/scim/index.ts",
+          "apps/web/app/api/sso/check/route.ts"
+        ],
+        "invariant": "Disabled federation endpoints must fail closed and not accept credentials.",
+        "method": "source",
+        "result": "503 stubs; admin config surface exists and is a product gap (E2).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "mobile%20app::device%20storage::mobile%20session%20storage::token%20theft",
+    "canonical_refs": {
+      "surface": "mobile app",
+      "boundary": "device storage",
+      "subsystem": "mobile session storage",
+      "attack_class": "token theft"
+    },
+    "surface": "mobile app",
+    "boundary": "device storage",
+    "subsystem": "mobile session storage",
+    "attack_class": "token theft",
+    "starting_paths": [
+      "apps/mobile/lib/supabase.ts",
+      "apps/mobile/app/(tabs)/profile.tsx",
+      "apps/mobile/app/_layout.tsx"
+    ],
+    "ordinary_attack_class_block": "Authentication and session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "audit-parent",
+    "reviewed_paths": [
+      "apps/mobile/lib/supabase.ts",
+      "apps/mobile/app/(tabs)/profile.tsx",
+      "apps/mobile/app/_layout.tsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "audit-parent",
+        "reviewed_paths": [
+          "apps/mobile/lib/supabase.ts",
+          "apps/mobile/app/(tabs)/profile.tsx",
+          "apps/mobile/app/_layout.tsx"
+        ],
+        "invariant": "Mobile sessions persist in SecureStore and sign-out clears them.",
+        "method": "source",
+        "result": "SecureStore adapter; signOut paths present.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  }
+]

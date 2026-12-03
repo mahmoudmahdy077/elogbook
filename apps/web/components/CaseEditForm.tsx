@@ -77,6 +77,14 @@ export default function CaseEditForm({ entry, tenantSlug }: CaseEditFormProps) {
       is_deidentified: entry.is_deidentified,
     };
 
+    // CORE loop 2: the correction path is rejected -> draft on edit, then
+    // draft -> pending on submit. RLS allows the resident to update a rejected
+    // row and the status guard allows rejected -> draft; writing it here means
+    // the saved case is clearly a draft the resident can submit again.
+    if (entry.status === 'rejected') {
+      updateData.status = 'draft';
+    }
+
     if (entry.is_deidentified) {
       updateData.patient_mrn = null;
       updateData.patient_dob = null;
@@ -107,7 +115,11 @@ export default function CaseEditForm({ entry, tenantSlug }: CaseEditFormProps) {
           <h1 className="text-xl font-bold">
             Edit Case — {entry.case_templates?.specialty} — {entry.case_templates?.name}
           </h1>
-          <p className="text-sm text-text-muted mt-1">Edit your draft case details</p>
+          <p className="text-sm text-text-muted mt-1">
+            {entry.status === 'rejected'
+              ? 'Correct the case and save it as a draft, then submit it again.'
+              : 'Edit your draft case details'}
+          </p>
         </div>
 
         <div className="pt-4 space-y-4">

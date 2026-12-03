@@ -79,6 +79,37 @@ export async function migrateLegacyQueueOnce(): Promise<number> {
   return migrated;
 }
 
+export interface BootMigrationResult {
+  queue: number;
+  draftCleared: boolean;
+  auditMoved: number;
+  auditQuarantined: number;
+}
+
+/**
+ * Boot entry point. Both the plaintext draft and the global audit buffer used
+ * to be migrated only from a screen or a test, so an upgraded install could
+ * keep `case_form_draft` (plaintext PHI) or an unscoped audit buffer forever.
+ * Sync init calls this once per launch; every step is idempotent.
+ */
+export async function runLegacyMigrationsOnce(): Promise<BootMigrationResult> {
+  const queue = await migrateLegacyQueueOnce().catch(() => 0);
+  let draftCleared = false;
+  try {
+    await migrateLegacyDraftOnce();
+    draftCleared = true;
+  } catch {
+    draftCleared = false;
+  }
+  const audit = await migrateAuditBufferOnce().catch(() => ({ moved: 0, quarantined: 0 }));
+  return {
+    queue,
+    draftCleared,
+    auditMoved: audit.moved,
+    auditQuarantined: audit.quarantined,
+  };
+}
+
 export async function migrateLegacyDraftOnce(): Promise<void> {
   try {
     await AsyncStorage.removeItem(LEGACY_DRAFT_KEY);

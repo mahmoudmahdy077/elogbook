@@ -1,0 +1,1058 @@
+[
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2F%28authenticated%29%2F%5Btenant%5D%2Fbilling%2Fpage.tsx%23BILLING_ROLES::apps%2Fweb%2Fapp%2F%28authenticated%29%2F%5Btenant%5D%2Fbilling%2Fpage.tsx%23BILLING_ROLES::apps%2Fweb::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/(authenticated)/[tenant]/billing/page.tsx#BILLING_ROLES",
+      "boundary": "apps/web/app/(authenticated)/[tenant]/billing/page.tsx#BILLING_ROLES",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "apps/web/app/(authenticated)/[tenant]/billing/page.tsx#BILLING_ROLES",
+    "boundary": "apps/web/app/(authenticated)/[tenant]/billing/page.tsx#BILLING_ROLES",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "apps/web/app/(authenticated)/[tenant]/billing/page.tsx"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Stripe's own dashboard configuration and API behaviour are provider-side; the repository controls are the edge functions and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Session and token hardening is loop 1; this loop starts after the caller is authenticated."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/(authenticated)/[tenant]/billing/page.tsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/(authenticated)/[tenant]/billing/page.tsx"
+        ],
+        "invariant": "The billing page renders only for institution_admin/admin of the tenant.",
+        "method": "source",
+        "result": "PASS: slug check then redirect for other roles; plan list filtered to the tenant type.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fbilling%2Finvoices%2Froute.ts%23GET::apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fbilling%2Finvoices%2Froute.ts%23Insufficient%20permissions::apps%2Fweb::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/billing/invoices/route.ts#GET",
+      "boundary": "apps/web/app/api/[tenant]/billing/invoices/route.ts#Insufficient permissions",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/billing/invoices/route.ts#GET",
+    "boundary": "apps/web/app/api/[tenant]/billing/invoices/route.ts#Insufficient permissions",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/billing/invoices/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Stripe's own dashboard configuration and API behaviour are provider-side; the repository controls are the edge functions and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Session and token hardening is loop 1; this loop starts after the caller is authenticated."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/billing/invoices/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/billing/invoices/route.ts"
+        ],
+        "invariant": "Invoice history is admin-only for the caller's own tenant.",
+        "method": "source",
+        "result": "PASS: epoch, IP rate limit, slug comparison, institution_admin/admin gate, customer from the tenant subscription.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fai-insights%2Findex.ts%23planFeatures.ai::supabase%2Ffunctions%2Fai-insights%2Findex.ts%23AI%20features%20not%20available%20on%20your%20plan::supabase%2Ffunctions::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "supabase/functions/ai-insights/index.ts#planFeatures.ai",
+      "boundary": "supabase/functions/ai-insights/index.ts#AI features not available on your plan",
+      "subsystem": "supabase/functions",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "supabase/functions/ai-insights/index.ts#planFeatures.ai",
+    "boundary": "supabase/functions/ai-insights/index.ts#AI features not available on your plan",
+    "subsystem": "supabase/functions",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "supabase/functions/ai-insights/index.ts",
+      "apps/web/app/api/[tenant]/admin/webhooks/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Stripe's own dashboard configuration and API behaviour are provider-side; the repository controls are the edge functions and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Session and token hardening is loop 1; this loop starts after the caller is authenticated."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/ai-insights/index.ts",
+      "apps/web/app/api/[tenant]/admin/webhooks/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/ai-insights/index.ts",
+          "apps/web/app/api/[tenant]/admin/webhooks/route.ts"
+        ],
+        "invariant": "Paid features are gated server-side from the plan's features, not by hiding UI.",
+        "method": "source",
+        "result": "PASS: ai-insights refuses without features.ai; the admin SSO, AI-config and webhook routes check their feature flags.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fcreate-checkout%2Findex.ts%23AUTHORIZED_ROLES::supabase%2Ffunctions%2Fcreate-checkout%2Findex.ts%23checkCheckoutRateLimit::supabase%2Ffunctions::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/functions/create-checkout/index.ts#AUTHORIZED_ROLES",
+      "boundary": "supabase/functions/create-checkout/index.ts#checkCheckoutRateLimit",
+      "subsystem": "supabase/functions",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "supabase/functions/create-checkout/index.ts#AUTHORIZED_ROLES",
+    "boundary": "supabase/functions/create-checkout/index.ts#checkCheckoutRateLimit",
+    "subsystem": "supabase/functions",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "supabase/functions/create-checkout/index.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Stripe's own dashboard configuration and API behaviour are provider-side; the repository controls are the edge functions and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Session and token hardening is loop 1; this loop starts after the caller is authenticated."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/create-checkout/index.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/create-checkout/index.ts"
+        ],
+        "invariant": "Only director+ of the tenant can start a checkout, at a bounded rate.",
+        "method": "source",
+        "result": "PASS: role gate from the JWT app_metadata and a per-tenant five-per-minute limiter.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fcreate-checkout%2Findex.ts%23metadata::supabase%2Ffunctions%2Fcreate-checkout%2Findex.ts%23metadata%3A%20%7B%20tenant_id%3A%20tenantId%2C%20plan_id%20%7D::supabase%2Ffunctions::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "supabase/functions/create-checkout/index.ts#metadata",
+      "boundary": "supabase/functions/create-checkout/index.ts#metadata: { tenant_id: tenantId, plan_id }",
+      "subsystem": "supabase/functions",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "supabase/functions/create-checkout/index.ts#metadata",
+    "boundary": "supabase/functions/create-checkout/index.ts#metadata: { tenant_id: tenantId, plan_id }",
+    "subsystem": "supabase/functions",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "supabase/functions/create-checkout/index.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Stripe's own dashboard configuration and API behaviour are provider-side; the repository controls are the edge functions and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Session and token hardening is loop 1; this loop starts after the caller is authenticated."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/create-checkout/index.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/create-checkout/index.ts"
+        ],
+        "invariant": "The session metadata carries the caller's tenant, which the webhook later trusts.",
+        "method": "source",
+        "result": "PASS: tenant_id is the JWT claim, never a body field.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fcreate-checkout%2Findex.ts%23plan_id::supabase%2Ffunctions%2Fcreate-checkout%2Findex.ts%23isPlanEligible::supabase%2Ffunctions::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "supabase/functions/create-checkout/index.ts#plan_id",
+      "boundary": "supabase/functions/create-checkout/index.ts#isPlanEligible",
+      "subsystem": "supabase/functions",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "supabase/functions/create-checkout/index.ts#plan_id",
+    "boundary": "supabase/functions/create-checkout/index.ts#isPlanEligible",
+    "subsystem": "supabase/functions",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "supabase/functions/create-checkout/index.ts",
+      "supabase/functions/_shared/billing.ts",
+      "supabase/functions/_shared/billing.test.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Stripe's own dashboard configuration and API behaviour are provider-side; the repository controls are the edge functions and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Session and token hardening is loop 1; this loop starts after the caller is authenticated."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/create-checkout/index.ts",
+      "supabase/functions/_shared/billing.ts",
+      "supabase/functions/_shared/billing.test.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/create-checkout/index.ts",
+          "supabase/functions/_shared/billing.ts",
+          "supabase/functions/_shared/billing.test.ts"
+        ],
+        "invariant": "A checkout can only buy a plan of the tenant's own type, at the price configured for that plan.",
+        "method": "source",
+        "result": "FAIL at e52413d: any plan id was accepted, so an individual account could buy an institution plan. Fixed in b7be43a; the price always came from the plan row, not the body.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fcreate-portal-session%2Findex.ts%23return_url::supabase%2Ffunctions%2Fcreate-portal-session%2Findex.ts%23returnUrl::supabase%2Ffunctions::ATTACK-CLASSES.md%23Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "supabase/functions/create-portal-session/index.ts#return_url",
+      "boundary": "supabase/functions/create-portal-session/index.ts#returnUrl",
+      "subsystem": "supabase/functions",
+      "attack_class": "ATTACK-CLASSES.md#Feature abuse and data leakage"
+    },
+    "surface": "supabase/functions/create-portal-session/index.ts#return_url",
+    "boundary": "supabase/functions/create-portal-session/index.ts#returnUrl",
+    "subsystem": "supabase/functions",
+    "attack_class": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "starting_paths": [
+      "supabase/functions/create-portal-session/index.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Stripe's own dashboard configuration and API behaviour are provider-side; the repository controls are the edge functions and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Session and token hardening is loop 1; this loop starts after the caller is authenticated."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/create-portal-session/index.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/create-portal-session/index.ts"
+        ],
+        "invariant": "The portal's return_url is not an open redirect for other users.",
+        "method": "source",
+        "result": "PASS with a note: the caller chooses their own return_url, which Stripe shows only to that caller; no other principal is redirected. Recorded as rejected.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fcreate-portal-session%2Findex.ts%23stripe_customer_id::supabase%2Ffunctions%2Fcreate-portal-session%2Findex.ts%23tenant_id::supabase%2Ffunctions::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/functions/create-portal-session/index.ts#stripe_customer_id",
+      "boundary": "supabase/functions/create-portal-session/index.ts#tenant_id",
+      "subsystem": "supabase/functions",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "supabase/functions/create-portal-session/index.ts#stripe_customer_id",
+    "boundary": "supabase/functions/create-portal-session/index.ts#tenant_id",
+    "subsystem": "supabase/functions",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "supabase/functions/create-portal-session/index.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Stripe's own dashboard configuration and API behaviour are provider-side; the repository controls are the edge functions and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Session and token hardening is loop 1; this loop starts after the caller is authenticated."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/create-portal-session/index.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/create-portal-session/index.ts"
+        ],
+        "invariant": "A portal session opens only for the caller tenant's active subscription customer.",
+        "method": "source",
+        "result": "PASS: role gate (director+), customer id read from the tenant's subscription through the user client.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Flist-invoices%2Findex.ts%23customer::supabase%2Ffunctions%2Flist-invoices%2Findex.ts%23stripe_customer_id::supabase%2Ffunctions::DATA-ISOLATION-AND-LIFECYCLE.md%23Export%20and%20backup%20scope%20expansion",
+    "canonical_refs": {
+      "surface": "supabase/functions/list-invoices/index.ts#customer",
+      "boundary": "supabase/functions/list-invoices/index.ts#stripe_customer_id",
+      "subsystem": "supabase/functions",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion"
+    },
+    "surface": "supabase/functions/list-invoices/index.ts#customer",
+    "boundary": "supabase/functions/list-invoices/index.ts#stripe_customer_id",
+    "subsystem": "supabase/functions",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion",
+    "starting_paths": [
+      "supabase/functions/list-invoices/index.ts"
+    ],
+    "ordinary_attack_class_block": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Stripe's own dashboard configuration and API behaviour are provider-side; the repository controls are the edge functions and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Session and token hardening is loop 1; this loop starts after the caller is authenticated."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/list-invoices/index.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/list-invoices/index.ts"
+        ],
+        "invariant": "An invoice list is only for the tenant's own Stripe customer.",
+        "method": "source",
+        "result": "PASS: the edge function requires the requested customer to equal the subscription's stripe_customer_id; the route is admin-only and tenant-matched.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fpayment-webhook%2Findex.ts%23checkout.session.completed::supabase%2Ffunctions%2Fpayment-webhook%2Findex.ts%23validTenant::supabase%2Ffunctions::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "supabase/functions/payment-webhook/index.ts#checkout.session.completed",
+      "boundary": "supabase/functions/payment-webhook/index.ts#validTenant",
+      "subsystem": "supabase/functions",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "supabase/functions/payment-webhook/index.ts#checkout.session.completed",
+    "boundary": "supabase/functions/payment-webhook/index.ts#validTenant",
+    "subsystem": "supabase/functions",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "supabase/functions/payment-webhook/index.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Stripe's own dashboard configuration and API behaviour are provider-side; the repository controls are the edge functions and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Session and token hardening is loop 1; this loop starts after the caller is authenticated."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/payment-webhook/index.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/payment-webhook/index.ts"
+        ],
+        "invariant": "The checkout session's tenant and plan are real rows before a subscription is written.",
+        "method": "source",
+        "result": "PASS: tenant and plan ids from metadata are checked against the tables; the session's subscription/customer ids come from Stripe.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fpayment-webhook%2Findex.ts%23constructEventAsync::supabase%2Ffunctions%2Fpayment-webhook%2Findex.ts%23resolveTenantConfig::supabase%2Ffunctions::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "supabase/functions/payment-webhook/index.ts#constructEventAsync",
+      "boundary": "supabase/functions/payment-webhook/index.ts#resolveTenantConfig",
+      "subsystem": "supabase/functions",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "supabase/functions/payment-webhook/index.ts#constructEventAsync",
+    "boundary": "supabase/functions/payment-webhook/index.ts#resolveTenantConfig",
+    "subsystem": "supabase/functions",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "supabase/functions/payment-webhook/index.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Stripe's own dashboard configuration and API behaviour are provider-side; the repository controls are the edge functions and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Session and token hardening is loop 1; this loop starts after the caller is authenticated."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/payment-webhook/index.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/payment-webhook/index.ts"
+        ],
+        "invariant": "An event is accepted only when its signature verifies with the resolved tenant's webhook secret.",
+        "method": "source",
+        "result": "PASS: constructEventAsync with the tenant secret resolved from the body tenant; an invalid signature is 400, before any write.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fpayment-webhook%2Findex.ts%23customer.subscription.updated::supabase%2Ffunctions%2Fpayment-webhook%2Findex.ts%23stripe_price_id::supabase%2Ffunctions::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "supabase/functions/payment-webhook/index.ts#customer.subscription.updated",
+      "boundary": "supabase/functions/payment-webhook/index.ts#stripe_price_id",
+      "subsystem": "supabase/functions",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "supabase/functions/payment-webhook/index.ts#customer.subscription.updated",
+    "boundary": "supabase/functions/payment-webhook/index.ts#stripe_price_id",
+    "subsystem": "supabase/functions",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "supabase/functions/payment-webhook/index.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Stripe's own dashboard configuration and API behaviour are provider-side; the repository controls are the edge functions and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Session and token hardening is loop 1; this loop starts after the caller is authenticated."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/payment-webhook/index.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/payment-webhook/index.ts"
+        ],
+        "invariant": "A plan change is derived from the Stripe price mapped to a plan row, not from client input.",
+        "method": "source",
+        "result": "PASS: price id to subscription_plans.stripe_price_id; unknown price keeps the current plan.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fpayment-webhook%2Findex.ts%23event.livemode::supabase%2Ffunctions%2Fpayment-webhook%2Findex.ts%23expectedLive::supabase%2Ffunctions::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "supabase/functions/payment-webhook/index.ts#event.livemode",
+      "boundary": "supabase/functions/payment-webhook/index.ts#expectedLive",
+      "subsystem": "supabase/functions",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "supabase/functions/payment-webhook/index.ts#event.livemode",
+    "boundary": "supabase/functions/payment-webhook/index.ts#expectedLive",
+    "subsystem": "supabase/functions",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "supabase/functions/payment-webhook/index.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Stripe's own dashboard configuration and API behaviour are provider-side; the repository controls are the edge functions and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Session and token hardening is loop 1; this loop starts after the caller is authenticated."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/payment-webhook/index.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/payment-webhook/index.ts"
+        ],
+        "invariant": "A test-mode event cannot apply to a live gateway configuration.",
+        "method": "source",
+        "result": "PASS: livemode must equal the config's mode, else 400.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fpayment-webhook%2Findex.ts%23invoice.paid::supabase%2Fmigrations%2F20261202000600_s5_payment_intent_unique.sql%23uniq_payments_tenant_intent::supabase%2Ffunctions::DATA-ISOLATION-AND-LIFECYCLE.md%23Export%20and%20backup%20scope%20expansion",
+    "canonical_refs": {
+      "surface": "supabase/functions/payment-webhook/index.ts#invoice.paid",
+      "boundary": "supabase/migrations/20261202000600_s5_payment_intent_unique.sql#uniq_payments_tenant_intent",
+      "subsystem": "supabase/functions",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion"
+    },
+    "surface": "supabase/functions/payment-webhook/index.ts#invoice.paid",
+    "boundary": "supabase/migrations/20261202000600_s5_payment_intent_unique.sql#uniq_payments_tenant_intent",
+    "subsystem": "supabase/functions",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion",
+    "starting_paths": [
+      "supabase/functions/payment-webhook/index.ts",
+      "supabase/migrations/20261202000600_s5_payment_intent_unique.sql",
+      "supabase/tests/s5_01_payment_intent_unique.sql"
+    ],
+    "ordinary_attack_class_block": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Stripe's own dashboard configuration and API behaviour are provider-side; the repository controls are the edge functions and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Session and token hardening is loop 1; this loop starts after the caller is authenticated."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/payment-webhook/index.ts",
+      "supabase/migrations/20261202000600_s5_payment_intent_unique.sql",
+      "supabase/tests/s5_01_payment_intent_unique.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/payment-webhook/index.ts",
+          "supabase/migrations/20261202000600_s5_payment_intent_unique.sql",
+          "supabase/tests/s5_01_payment_intent_unique.sql"
+        ],
+        "invariant": "A reprocessed invoice cannot insert the same payment twice.",
+        "method": "source",
+        "result": "FAIL at e52413d: the insert had no uniqueness, so a retry duplicated the payment. Fixed with a partial unique index and an ignored 23505.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fpayment-webhook%2Findex.ts%23stripe_events::supabase%2Ffunctions%2Fpayment-webhook%2Findex.ts%23decideDelivery::supabase%2Ffunctions::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "supabase/functions/payment-webhook/index.ts#stripe_events",
+      "boundary": "supabase/functions/payment-webhook/index.ts#decideDelivery",
+      "subsystem": "supabase/functions",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "supabase/functions/payment-webhook/index.ts#stripe_events",
+    "boundary": "supabase/functions/payment-webhook/index.ts#decideDelivery",
+    "subsystem": "supabase/functions",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "supabase/functions/payment-webhook/index.ts",
+      "supabase/functions/_shared/billing.ts",
+      "supabase/functions/_shared/billing.test.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Stripe's own dashboard configuration and API behaviour are provider-side; the repository controls are the edge functions and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Session and token hardening is loop 1; this loop starts after the caller is authenticated."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/payment-webhook/index.ts",
+      "supabase/functions/_shared/billing.ts",
+      "supabase/functions/_shared/billing.test.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/payment-webhook/index.ts",
+          "supabase/functions/_shared/billing.ts",
+          "supabase/functions/_shared/billing.test.ts"
+        ],
+        "invariant": "A retried event is processed exactly once, and an unfinished attempt is not treated as done.",
+        "method": "source",
+        "result": "FAIL at e52413d: the claim was written before processing and kept on failure, so every retry was answered duplicate. Fixed in b7be43a.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00001_schema.sql%23public.one_time_purchases::supabase%2Fmigrations%2F00020_one_time_purchases_rls.sql%23consumed::supabase%2Fmigrations::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00001_schema.sql#public.one_time_purchases",
+      "boundary": "supabase/migrations/00020_one_time_purchases_rls.sql#consumed",
+      "subsystem": "supabase/migrations",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "supabase/migrations/00001_schema.sql#public.one_time_purchases",
+    "boundary": "supabase/migrations/00020_one_time_purchases_rls.sql#consumed",
+    "subsystem": "supabase/migrations",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "supabase/migrations/00001_schema.sql",
+      "apps/web/app/(authenticated)/[tenant]/billing/page.tsx"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Stripe's own dashboard configuration and API behaviour are provider-side; the repository controls are the edge functions and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Session and token hardening is loop 1; this loop starts after the caller is authenticated."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00001_schema.sql",
+      "apps/web/app/(authenticated)/[tenant]/billing/page.tsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00001_schema.sql",
+          "apps/web/app/(authenticated)/[tenant]/billing/page.tsx"
+        ],
+        "invariant": "A one-time purchase is consumed once and scoped to its resident.",
+        "method": "source",
+        "result": "PASS: `consumed` flag and resident-scoped policies; the billing page lists them read-only.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00002_core_schema.sql%23public.subscriptions::supabase%2Fmigrations%2F00002_core_schema.sql%23Tenant%20members%20can%20read%20own%20subscription::supabase%2Fmigrations::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00002_core_schema.sql#public.subscriptions",
+      "boundary": "supabase/migrations/00002_core_schema.sql#Tenant members can read own subscription",
+      "subsystem": "supabase/migrations",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "supabase/migrations/00002_core_schema.sql#public.subscriptions",
+    "boundary": "supabase/migrations/00002_core_schema.sql#Tenant members can read own subscription",
+    "subsystem": "supabase/migrations",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "supabase/migrations/00002_core_schema.sql",
+      "apps/web/app/(authenticated)/[tenant]/dashboard/page.tsx"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Stripe's own dashboard configuration and API behaviour are provider-side; the repository controls are the edge functions and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Session and token hardening is loop 1; this loop starts after the caller is authenticated."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00002_core_schema.sql",
+      "apps/web/app/(authenticated)/[tenant]/dashboard/page.tsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00002_core_schema.sql",
+          "apps/web/app/(authenticated)/[tenant]/dashboard/page.tsx"
+        ],
+        "invariant": "Residents read only the plan status they need; the customer id is not used as a credential by them.",
+        "method": "source",
+        "result": "PASS (carry-in verified): tenant-readable by design, resident code selects status/plan only, the portal route is director+ and reads the customer server-side.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20260721210000_case_quota_rpc.sql%23trg_enforce_case_quota::supabase%2Fmigrations%2F20260721210000_case_quota_rpc.sql%23check_case_quota::supabase%2Fmigrations::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20260721210000_case_quota_rpc.sql#trg_enforce_case_quota",
+      "boundary": "supabase/migrations/20260721210000_case_quota_rpc.sql#check_case_quota",
+      "subsystem": "supabase/migrations",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "supabase/migrations/20260721210000_case_quota_rpc.sql#trg_enforce_case_quota",
+    "boundary": "supabase/migrations/20260721210000_case_quota_rpc.sql#check_case_quota",
+    "subsystem": "supabase/migrations",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "supabase/migrations/20260721210000_case_quota_rpc.sql",
+      "supabase/migrations/20260824080000_quota_trigger_allow_sync_updates.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Stripe's own dashboard configuration and API behaviour are provider-side; the repository controls are the edge functions and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Session and token hardening is loop 1; this loop starts after the caller is authenticated."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20260721210000_case_quota_rpc.sql",
+      "supabase/migrations/20260824080000_quota_trigger_allow_sync_updates.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20260721210000_case_quota_rpc.sql",
+          "supabase/migrations/20260824080000_quota_trigger_allow_sync_updates.sql"
+        ],
+        "invariant": "The plan's case cap is enforced on insert in the database, not only in the page.",
+        "method": "source",
+        "result": "PASS: BEFORE INSERT trigger calls check_case_quota; a direct PostgREST insert over the cap is refused.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261201000200_e1_payments_read_scope.sql%23public.payments::supabase%2Fmigrations%2F20261201000200_e1_payments_read_scope.sql%23Admins%20read%20tenant%20payment%20history::supabase%2Fmigrations::DATA-ISOLATION-AND-LIFECYCLE.md%23Export%20and%20backup%20scope%20expansion",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261201000200_e1_payments_read_scope.sql#public.payments",
+      "boundary": "supabase/migrations/20261201000200_e1_payments_read_scope.sql#Admins read tenant payment history",
+      "subsystem": "supabase/migrations",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion"
+    },
+    "surface": "supabase/migrations/20261201000200_e1_payments_read_scope.sql#public.payments",
+    "boundary": "supabase/migrations/20261201000200_e1_payments_read_scope.sql#Admins read tenant payment history",
+    "subsystem": "supabase/migrations",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion",
+    "starting_paths": [
+      "supabase/migrations/20261201000200_e1_payments_read_scope.sql"
+    ],
+    "ordinary_attack_class_block": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Stripe's own dashboard configuration and API behaviour are provider-side; the repository controls are the edge functions and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Session and token hardening is loop 1; this loop starts after the caller is authenticated."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261201000200_e1_payments_read_scope.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261201000200_e1_payments_read_scope.sql"
+        ],
+        "invariant": "Payment amounts are read only by institution admins of the tenant.",
+        "method": "source",
+        "result": "PASS (carry-in verified): the tenant-wide SELECT policy is replaced; the live project is behind until the E1 stack deploys.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  }
+]

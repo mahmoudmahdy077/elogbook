@@ -1,0 +1,998 @@
+[
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fai-config%2Froute.ts%23POST::apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fstore_ai_config::apps%2Fweb::ATTACK-CLASSES.md%23Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/admin/ai-config/route.ts#POST",
+      "boundary": "apps/web/app/api/[tenant]/admin/store_ai_config",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Cryptography and secrets"
+    },
+    "surface": "apps/web/app/api/[tenant]/admin/ai-config/route.ts#POST",
+    "boundary": "apps/web/app/api/[tenant]/admin/store_ai_config",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/admin/ai-config/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted dashboard settings and provider IAM are not in the repository; the controls here are the Next routes, the guards and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie and token hardening is loop 1; this loop starts from an authenticated admin session."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/admin/ai-config/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/admin/ai-config/route.ts"
+        ],
+        "invariant": "AI provider keys are encrypted and feature-gated.",
+        "method": "source",
+        "result": "PASS: features.ai plan gate, institution_admin/admin, store_ai_config encrypts; secret view is role- and tenant-filtered.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fassign-role%2Froute.ts%23POST::apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fassign-role%2Froute.ts%23admin.updateUserById::apps%2Fweb::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/admin/assign-role/route.ts#POST",
+      "boundary": "apps/web/app/api/[tenant]/admin/assign-role/route.ts#admin.updateUserById",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/admin/assign-role/route.ts#POST",
+    "boundary": "apps/web/app/api/[tenant]/admin/assign-role/route.ts#admin.updateUserById",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/admin/assign-role/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted dashboard settings and provider IAM are not in the repository; the controls here are the Next routes, the guards and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie and token hardening is loop 1; this loop starts from an authenticated admin session."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/admin/assign-role/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/admin/assign-role/route.ts"
+        ],
+        "invariant": "A role change writes only user_role and keeps tenant_id, auth_epoch and provider in app_metadata.",
+        "method": "source",
+        "result": "PASS after checking GoTrue's source: UpdateAppMetaData (supabase/auth v2.50.0 internal/models/user.go:189; master user.go:246) merges top-level keys and adminUserUpdate (master internal/api/admin.go:364) calls it, so the partial write preserves the other claims. The earlier F1 (claimed lockout) is rejected and no code change stands.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fassign-role%2Froute.ts%23role%20%3D%3D%3D%20%27admin%27::apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fassign-role%2Froute.ts%23validRoles::apps%2Fweb::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/admin/assign-role/route.ts#role === 'admin'",
+      "boundary": "apps/web/app/api/[tenant]/admin/assign-role/route.ts#validRoles",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/admin/assign-role/route.ts#role === 'admin'",
+    "boundary": "apps/web/app/api/[tenant]/admin/assign-role/route.ts#validRoles",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/admin/assign-role/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted dashboard settings and provider IAM are not in the repository; the controls here are the Next routes, the guards and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie and token hardening is loop 1; this loop starts from an authenticated admin session."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/admin/assign-role/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/admin/assign-role/route.ts"
+        ],
+        "invariant": "A tenant admin cannot grant a role above their own, and the target is in their tenant.",
+        "method": "source",
+        "result": "PASS: institution_admin cannot assign admin; target filtered by tenant_id; last-admin guard; audit row.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fbranding%2Froute.ts%23POST::apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fbranding%2Froute.ts%23requiredRoles::apps%2Fweb::ATTACK-CLASSES.md%23Injection",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/admin/branding/route.ts#POST",
+      "boundary": "apps/web/app/api/[tenant]/admin/branding/route.ts#requiredRoles",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Injection"
+    },
+    "surface": "apps/web/app/api/[tenant]/admin/branding/route.ts#POST",
+    "boundary": "apps/web/app/api/[tenant]/admin/branding/route.ts#requiredRoles",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Injection",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/admin/branding/route.ts",
+      "apps/web/lib/tenant-branding.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Injection",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted dashboard settings and provider IAM are not in the repository; the controls here are the Next routes, the guards and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie and token hardening is loop 1; this loop starts from an authenticated admin session."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/admin/branding/route.ts",
+      "apps/web/lib/tenant-branding.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/admin/branding/route.ts",
+          "apps/web/lib/tenant-branding.ts"
+        ],
+        "invariant": "Branding values are validated and scoped to the tenant.",
+        "method": "source",
+        "result": "PASS: director+ gate; parseBranding validates colours/URLs; the CSS variables are emitted on the tenant's own pages only.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Finvite%2Froute.ts%23POST::apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Finvite%2Froute.ts%23validRoles::apps%2Fweb::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/admin/invite/route.ts#POST",
+      "boundary": "apps/web/app/api/[tenant]/admin/invite/route.ts#validRoles",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/admin/invite/route.ts#POST",
+    "boundary": "apps/web/app/api/[tenant]/admin/invite/route.ts#validRoles",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/admin/invite/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted dashboard settings and provider IAM are not in the repository; the controls here are the Next routes, the guards and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie and token hardening is loop 1; this loop starts from an authenticated admin session."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/admin/invite/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/admin/invite/route.ts"
+        ],
+        "invariant": "An invite cannot create a director+ account directly and is bound to the caller's tenant.",
+        "method": "source",
+        "result": "PASS: resident/supervisor only, tenant from the profile, row rolled back on send failure, audit row with the invited id.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fpayment-gateway%2Froute.ts%23POST::apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fstore_payment_gateway_secret::apps%2Fweb::ATTACK-CLASSES.md%23Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/admin/payment-gateway/route.ts#POST",
+      "boundary": "apps/web/app/api/[tenant]/admin/store_payment_gateway_secret",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Cryptography and secrets"
+    },
+    "surface": "apps/web/app/api/[tenant]/admin/payment-gateway/route.ts#POST",
+    "boundary": "apps/web/app/api/[tenant]/admin/store_payment_gateway_secret",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/admin/payment-gateway/route.ts",
+      "supabase/migrations/00053_encrypt_secrets.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted dashboard settings and provider IAM are not in the repository; the controls here are the Next routes, the guards and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie and token hardening is loop 1; this loop starts from an authenticated admin session."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/admin/payment-gateway/route.ts",
+      "supabase/migrations/00053_encrypt_secrets.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/admin/payment-gateway/route.ts",
+          "supabase/migrations/00053_encrypt_secrets.sql"
+        ],
+        "invariant": "Gateway secrets are written through the encrypting RPC by an institution admin of the tenant.",
+        "method": "source",
+        "result": "PASS: role gate, store_payment_gateway_secret takes the tenant from get_tenant_id and encrypts; the base table is not client-readable.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fplans%2Froute.ts%23POST::apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fplans%2Froute.ts%23custom_plan_features::apps%2Fweb::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/admin/plans/route.ts#POST",
+      "boundary": "apps/web/app/api/[tenant]/admin/plans/route.ts#custom_plan_features",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "apps/web/app/api/[tenant]/admin/plans/route.ts#POST",
+    "boundary": "apps/web/app/api/[tenant]/admin/plans/route.ts#custom_plan_features",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/admin/plans/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted dashboard settings and provider IAM are not in the repository; the controls here are the Next routes, the guards and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie and token hardening is loop 1; this loop starts from an authenticated admin session."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/admin/plans/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/admin/plans/route.ts"
+        ],
+        "invariant": "Only the platform admin can change the plan catalogue.",
+        "method": "source",
+        "result": "PASS: the route's ADMIN_ROLES includes institution_admin, but the subscription_plans write policy requires get_user_role()='admin', so a tenant admin is refused at the database.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fscim%2Froute.ts%23POST::apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fscim%2Froute.ts%23allowed::apps%2Fweb::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/admin/scim/route.ts#POST",
+      "boundary": "apps/web/app/api/[tenant]/admin/scim/route.ts#allowed",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/admin/scim/route.ts#POST",
+    "boundary": "apps/web/app/api/[tenant]/admin/scim/route.ts#allowed",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/admin/scim/route.ts",
+      "supabase/migrations/00098_scim_tokens.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted dashboard settings and provider IAM are not in the repository; the controls here are the Next routes, the guards and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie and token hardening is loop 1; this loop starts from an authenticated admin session."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/admin/scim/route.ts",
+      "supabase/migrations/00098_scim_tokens.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/admin/scim/route.ts",
+          "supabase/migrations/00098_scim_tokens.sql"
+        ],
+        "invariant": "SCIM token management is tenant-admin only and token values are shown once.",
+        "method": "source",
+        "result": "PASS: requireTenantAdmin with the route's allowed roles; scim_tokens is a deny-all table read through service role; the SCIM endpoint itself is a stub (503).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fsso%2Froute.ts%23POST::apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fstore_sso_config::apps%2Fweb::ATTACK-CLASSES.md%23Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/admin/sso/route.ts#POST",
+      "boundary": "apps/web/app/api/[tenant]/admin/store_sso_config",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Cryptography and secrets"
+    },
+    "surface": "apps/web/app/api/[tenant]/admin/sso/route.ts#POST",
+    "boundary": "apps/web/app/api/[tenant]/admin/store_sso_config",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/admin/sso/route.ts",
+      "supabase/migrations/20261120000100_fix_sso_config_encrypt.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted dashboard settings and provider IAM are not in the repository; the controls here are the Next routes, the guards and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie and token hardening is loop 1; this loop starts from an authenticated admin session."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/admin/sso/route.ts",
+      "supabase/migrations/20261120000100_fix_sso_config_encrypt.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/admin/sso/route.ts",
+          "supabase/migrations/20261120000100_fix_sso_config_encrypt.sql"
+        ],
+        "invariant": "SSO configuration and its client secret stay inside the tenant and are encrypted.",
+        "method": "source",
+        "result": "PASS: director+ read, institution_admin write, store_sso_config encrypts; protocol is validated; the provider itself is a documented stub.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fsubscription%2Froute.ts%23ADMIN_ROLES::apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fsubscription%2Fcancel%2Froute.ts%23POST::apps%2Fweb::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/admin/subscription/route.ts#ADMIN_ROLES",
+      "boundary": "apps/web/app/api/[tenant]/admin/subscription/cancel/route.ts#POST",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/admin/subscription/route.ts#ADMIN_ROLES",
+    "boundary": "apps/web/app/api/[tenant]/admin/subscription/cancel/route.ts#POST",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/admin/subscription/route.ts",
+      "apps/web/app/api/[tenant]/admin/subscription/cancel/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted dashboard settings and provider IAM are not in the repository; the controls here are the Next routes, the guards and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie and token hardening is loop 1; this loop starts from an authenticated admin session."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/admin/subscription/route.ts",
+      "apps/web/app/api/[tenant]/admin/subscription/cancel/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/admin/subscription/route.ts",
+          "apps/web/app/api/[tenant]/admin/subscription/cancel/route.ts"
+        ],
+        "invariant": "A tenant admin manages only their own subscription.",
+        "method": "source",
+        "result": "PASS: slug + role gate, tenant_id from the profile, no client-supplied tenant.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fusers%2Froute.ts%23ADMIN_ROLES::apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fusers%2Froute.ts%23tenants%21inner%28slug%29::apps%2Fweb::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/admin/users/route.ts#ADMIN_ROLES",
+      "boundary": "apps/web/app/api/[tenant]/admin/users/route.ts#tenants!inner(slug)",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/admin/users/route.ts#ADMIN_ROLES",
+    "boundary": "apps/web/app/api/[tenant]/admin/users/route.ts#tenants!inner(slug)",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/admin/users/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted dashboard settings and provider IAM are not in the repository; the controls here are the Next routes, the guards and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie and token hardening is loop 1; this loop starts from an authenticated admin session."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/admin/users/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/admin/users/route.ts"
+        ],
+        "invariant": "The admin user list is tenant-matched and admin-only.",
+        "method": "source",
+        "result": "PASS: slug comparison plus ADMIN_ROLES; RLS on profiles backs the read.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fwebhooks%2Froute.ts%23POST::apps%2Fweb%2Flib%2Fwebhook-url-guard.ts%23assertSafeWebhookUrl::apps%2Fweb::ATTACK-CLASSES.md%23Resource%20and%20file%20handling",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/admin/webhooks/route.ts#POST",
+      "boundary": "apps/web/lib/webhook-url-guard.ts#assertSafeWebhookUrl",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Resource and file handling"
+    },
+    "surface": "apps/web/app/api/[tenant]/admin/webhooks/route.ts#POST",
+    "boundary": "apps/web/lib/webhook-url-guard.ts#assertSafeWebhookUrl",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Resource and file handling",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/admin/webhooks/route.ts",
+      "apps/web/lib/webhook-url-guard.ts",
+      "supabase/migrations/00074_tenant_webhooks_encrypt.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Resource and file handling",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted dashboard settings and provider IAM are not in the repository; the controls here are the Next routes, the guards and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie and token hardening is loop 1; this loop starts from an authenticated admin session."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/admin/webhooks/route.ts",
+      "apps/web/lib/webhook-url-guard.ts",
+      "supabase/migrations/00074_tenant_webhooks_encrypt.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/admin/webhooks/route.ts",
+          "apps/web/lib/webhook-url-guard.ts",
+          "supabase/migrations/00074_tenant_webhooks_encrypt.sql"
+        ],
+        "invariant": "A tenant webhook URL cannot reach loopback, private, metadata or credential-bearing addresses.",
+        "method": "source",
+        "result": "PASS: scheme/host/IP checks in assertSafeWebhookUrl with DNS resolution, redirects disabled at delivery, secret encrypted, events allow-listed, feature-gated.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2Fplatform%2Fmobile%2Froute.ts%23PUT::apps%2Fweb%2Fapp%2Fapi%2Fplatform%2Fmobile%2Froute.ts%23requirePlatformAdmin::apps%2Fweb::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/platform/mobile/route.ts#PUT",
+      "boundary": "apps/web/app/api/platform/mobile/route.ts#requirePlatformAdmin",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "apps/web/app/api/platform/mobile/route.ts#PUT",
+    "boundary": "apps/web/app/api/platform/mobile/route.ts#requirePlatformAdmin",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "apps/web/app/api/platform/mobile/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted dashboard settings and provider IAM are not in the repository; the controls here are the Next routes, the guards and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie and token hardening is loop 1; this loop starts from an authenticated admin session."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/platform/mobile/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/platform/mobile/route.ts"
+        ],
+        "invariant": "Platform mobile configuration is operator-only.",
+        "method": "source",
+        "result": "PASS: requirePlatformAdmin on every verb; the tenant-level mobile config is separately admin-gated.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2Fplatform%2Fpages%2F%5Bid%5D%2Fpublish%2Froute.ts%23requirePlatformAdmin::apps%2Fweb%2Fapp%2Fapi%2Fplatform%2Fpages%2F%5Bid%5D%2Fpublish%2Froute.ts%23publish_site_page::apps%2Fweb::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/platform/pages/[id]/publish/route.ts#requirePlatformAdmin",
+      "boundary": "apps/web/app/api/platform/pages/[id]/publish/route.ts#publish_site_page",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "apps/web/app/api/platform/pages/[id]/publish/route.ts#requirePlatformAdmin",
+    "boundary": "apps/web/app/api/platform/pages/[id]/publish/route.ts#publish_site_page",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "apps/web/app/api/platform/pages/[id]/publish/route.ts",
+      "supabase/migrations/00099_site_pages.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted dashboard settings and provider IAM are not in the repository; the controls here are the Next routes, the guards and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie and token hardening is loop 1; this loop starts from an authenticated admin session."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/platform/pages/[id]/publish/route.ts",
+      "supabase/migrations/00099_site_pages.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/platform/pages/[id]/publish/route.ts",
+          "supabase/migrations/00099_site_pages.sql"
+        ],
+        "invariant": "Only a platform operator publishes site pages, with a compare-and-set pointer.",
+        "method": "source",
+        "result": "PASS: requirePlatformAdmin; publish_site_page is service-role only with an expected-pointer argument against lost updates.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2Fplatform%2Ftenants%2F%5Bid%5D%2Fstatus%2Froute.ts%23POST::apps%2Fweb%2Fapp%2Fapi%2Fplatform%2Ftenants%2F%5Bid%5D%2Fstatus%2Froute.ts%23requirePlatformAdmin::apps%2Fweb::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/platform/tenants/[id]/status/route.ts#POST",
+      "boundary": "apps/web/app/api/platform/tenants/[id]/status/route.ts#requirePlatformAdmin",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "apps/web/app/api/platform/tenants/[id]/status/route.ts#POST",
+    "boundary": "apps/web/app/api/platform/tenants/[id]/status/route.ts#requirePlatformAdmin",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "apps/web/app/api/platform/tenants/[id]/status/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted dashboard settings and provider IAM are not in the repository; the controls here are the Next routes, the guards and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie and token hardening is loop 1; this loop starts from an authenticated admin session."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/platform/tenants/[id]/status/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/platform/tenants/[id]/status/route.ts"
+        ],
+        "invariant": "Suspending or archiving a tenant is a platform action with an audit trail.",
+        "method": "source",
+        "result": "PASS: requirePlatformAdmin; audit_logs insert; the tenant status then gates requireTenantAdmin.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2Fplatform%2Fusers%2F%5Bid%5D%2Fmfa-reset%2Froute.ts%23POST::apps%2Fweb%2Fapp%2Fapi%2Fplatform%2Fusers%2F%5Bid%5D%2Fmfa-reset%2Froute.ts%23reason::apps%2Fweb::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/platform/users/[id]/mfa-reset/route.ts#POST",
+      "boundary": "apps/web/app/api/platform/users/[id]/mfa-reset/route.ts#reason",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "apps/web/app/api/platform/users/[id]/mfa-reset/route.ts#POST",
+    "boundary": "apps/web/app/api/platform/users/[id]/mfa-reset/route.ts#reason",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "apps/web/app/api/platform/users/[id]/mfa-reset/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted dashboard settings and provider IAM are not in the repository; the controls here are the Next routes, the guards and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie and token hardening is loop 1; this loop starts from an authenticated admin session."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/platform/users/[id]/mfa-reset/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/platform/users/[id]/mfa-reset/route.ts"
+        ],
+        "invariant": "A lost-factor reset is platform-only, requires a reason, removes the factor and audits it.",
+        "method": "source",
+        "result": "PASS: requirePlatformAdmin, reason required, factor removal plus mfa_factor_reset audit; never a bypass.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Flib%2Fsupabase%2Frequire-admin.ts%23requireTenantAdmin::apps%2Fweb%2Flib%2Fsupabase%2Frequire-admin.ts%23status%20%21%3D%3D%20%27active%27::apps%2Fweb::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/lib/supabase/require-admin.ts#requireTenantAdmin",
+      "boundary": "apps/web/lib/supabase/require-admin.ts#status !== 'active'",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "apps/web/lib/supabase/require-admin.ts#requireTenantAdmin",
+    "boundary": "apps/web/lib/supabase/require-admin.ts#status !== 'active'",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "apps/web/lib/supabase/require-admin.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted dashboard settings and provider IAM are not in the repository; the controls here are the Next routes, the guards and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie and token hardening is loop 1; this loop starts from an authenticated admin session."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/lib/supabase/require-admin.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/lib/supabase/require-admin.ts"
+        ],
+        "invariant": "The tenant admin guard checks session, active account, epoch, tenant slug, tenant status and role.",
+        "method": "source",
+        "result": "PASS: all six checks in order, fail closed; used by every admin route except the platform-only ones.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Flib%2Fsupabase%2Frequire-platform-admin.ts%23requirePlatformAdmin::apps%2Fweb%2Flib%2Fsupabase%2Frequire-platform-admin.ts%23platform_admins::apps%2Fweb::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/lib/supabase/require-platform-admin.ts#requirePlatformAdmin",
+      "boundary": "apps/web/lib/supabase/require-platform-admin.ts#platform_admins",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "apps/web/lib/supabase/require-platform-admin.ts#requirePlatformAdmin",
+    "boundary": "apps/web/lib/supabase/require-platform-admin.ts#platform_admins",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "apps/web/lib/supabase/require-platform-admin.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted dashboard settings and provider IAM are not in the repository; the controls here are the Next routes, the guards and RLS."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie and token hardening is loop 1; this loop starts from an authenticated admin session."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/lib/supabase/require-platform-admin.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/lib/supabase/require-platform-admin.ts"
+        ],
+        "invariant": "Platform authority comes only from the platform_admins registry, with AAL2.",
+        "method": "source",
+        "result": "PASS: registry row via service role, active status, epoch, verified factor and aal2 (fail closed); a tenant admin label confers nothing.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  }
+]

@@ -1,0 +1,851 @@
+[
+  {
+    "coverage_id": ".github%2Fworkflows%2Fcd.yml::Edge%20function%20deployment%20list::supabase%2Ffunctions::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": ".github/workflows/cd.yml",
+      "boundary": "Edge function deployment list",
+      "subsystem": "supabase/functions",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": ".github/workflows/cd.yml",
+    "boundary": "Edge function deployment list",
+    "subsystem": "supabase/functions",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      ".github/workflows/cd.yml",
+      "supabase/functions/manifest.json"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase project settings, dashboard JWT verification and provider secrets are not in the repository; the code and the deploy manifest are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency review is outside the edge-function boundary; the deploy list is audited only for secret handling."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/cd.yml",
+      "supabase/functions/manifest.json"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/cd.yml",
+          "supabase/functions/manifest.json"
+        ],
+        "invariant": "Deployment uses repository secrets, never committed keys, and deploys only the listed functions.",
+        "method": "source",
+        "result": "PASS: secrets come from `${{ secrets.* }}`; no key literals; the manifest is the expected-function inventory.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fexport-pdf%2Froute.ts::Web%20proxy%20into%20generate-pdf::supabase%2Ffunctions::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/export-pdf/route.ts",
+      "boundary": "Web proxy into generate-pdf",
+      "subsystem": "supabase/functions",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/export-pdf/route.ts",
+    "boundary": "Web proxy into generate-pdf",
+    "subsystem": "supabase/functions",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/export-pdf/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase project settings, dashboard JWT verification and provider secrets are not in the repository; the code and the deploy manifest are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency review is outside the edge-function boundary; the deploy list is audited only for secret handling."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/export-pdf/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/export-pdf/route.ts"
+        ],
+        "invariant": "The proxy verifies session, epoch, tenant slug and rate limit before forwarding the user's own JWT.",
+        "method": "source",
+        "result": "PASS: enforceSessionEpoch, tenant slug check, profile-scoped approved-case list, 30s timeout, upstream errors mapped.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Freports%2Fgap-analysis%2Froute.ts::Web%20proxy%20into%20ai-gap-analysis::supabase%2Ffunctions::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/reports/gap-analysis/route.ts",
+      "boundary": "Web proxy into ai-gap-analysis",
+      "subsystem": "supabase/functions",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/reports/gap-analysis/route.ts",
+    "boundary": "Web proxy into ai-gap-analysis",
+    "subsystem": "supabase/functions",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/reports/gap-analysis/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase project settings, dashboard JWT verification and provider secrets are not in the repository; the code and the deploy manifest are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency review is outside the edge-function boundary; the deploy list is audited only for secret handling."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/reports/gap-analysis/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/reports/gap-analysis/route.ts"
+        ],
+        "invariant": "The proxy verifies session, epoch, tenant, UUID input and target-resident tenant before forwarding the JWT.",
+        "method": "source",
+        "result": "PASS: epoch, tenant slug, UUID regex, profile tenant check on the target; the edge repeats role/tenant.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2F_shared%2Fauth.ts::Shared%20edge%20bearer%20authentication::supabase%2Ffunctions::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/functions/_shared/auth.ts",
+      "boundary": "Shared edge bearer authentication",
+      "subsystem": "supabase/functions",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/functions/_shared/auth.ts",
+    "boundary": "Shared edge bearer authentication",
+    "subsystem": "supabase/functions",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/functions/_shared/auth.ts",
+      "supabase/functions/_shared/auth.test.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase project settings, dashboard JWT verification and provider secrets are not in the repository; the code and the deploy manifest are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency review is outside the edge-function boundary; the deploy list is audited only for secret handling."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/_shared/auth.ts",
+      "supabase/functions/_shared/auth.test.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/_shared/auth.ts",
+          "supabase/functions/_shared/auth.test.ts"
+        ],
+        "invariant": "A token is accepted only for an active profile in the token's tenant, with the token's epoch matching the profile.",
+        "method": "source",
+        "result": "FINDING F1 (confirmed, medium): the helper trusted getUser()'s token and app_metadata and never read profiles.status/auth_epoch. Fixed in this PR; red 3 failed -> green 6 passed.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "edge/auth/profile-status-epoch"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2F_shared%2Fexport-audit.ts::Export%20audit%20rows%20and%20document%20identity::supabase%2Ffunctions::Business%20logic",
+    "canonical_refs": {
+      "surface": "supabase/functions/_shared/export-audit.ts",
+      "boundary": "Export audit rows and document identity",
+      "subsystem": "supabase/functions",
+      "attack_class": "Business logic"
+    },
+    "surface": "supabase/functions/_shared/export-audit.ts",
+    "boundary": "Export audit rows and document identity",
+    "subsystem": "supabase/functions",
+    "attack_class": "Business logic",
+    "starting_paths": [
+      "supabase/functions/_shared/export-audit.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase project settings, dashboard JWT verification and provider secrets are not in the repository; the code and the deploy manifest are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency review is outside the edge-function boundary; the deploy list is audited only for secret handling."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/_shared/export-audit.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/_shared/export-audit.ts"
+        ],
+        "invariant": "The PDF header identity comes from the caller's profile, never from the request body; one audit row per case.",
+        "method": "source",
+        "result": "PASS: resolveExportIdentity ignores the payload (underscore param) and buildExportAuditRows maps each id; Deno unit tests exist.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fai-gap-analysis%2Findex.ts::Authenticated%20competency%20gap%20analysis::supabase%2Ffunctions::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/functions/ai-gap-analysis/index.ts",
+      "boundary": "Authenticated competency gap analysis",
+      "subsystem": "supabase/functions",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/functions/ai-gap-analysis/index.ts",
+    "boundary": "Authenticated competency gap analysis",
+    "subsystem": "supabase/functions",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/functions/ai-gap-analysis/index.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase project settings, dashboard JWT verification and provider secrets are not in the repository; the code and the deploy manifest are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency review is outside the edge-function boundary; the deploy list is audited only for secret handling."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/ai-gap-analysis/index.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/ai-gap-analysis/index.ts"
+        ],
+        "invariant": "Supervisor+ only, plan-gated, tenant-filtered queries; the target resident cannot come from another tenant.",
+        "method": "source",
+        "result": "PASS on role, plan and tenant filters; no PHI is sent to an external model (the function computes locally). F2 notes the raw error text.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fgenerate-pdf%2Findex.ts::Authenticated%20case%20PDF%20export::supabase%2Ffunctions::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/functions/generate-pdf/index.ts",
+      "boundary": "Authenticated case PDF export",
+      "subsystem": "supabase/functions",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/functions/generate-pdf/index.ts",
+    "boundary": "Authenticated case PDF export",
+    "subsystem": "supabase/functions",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/functions/generate-pdf/index.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase project settings, dashboard JWT verification and provider secrets are not in the repository; the code and the deploy manifest are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency review is outside the edge-function boundary; the deploy list is audited only for secret handling."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/generate-pdf/index.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/generate-pdf/index.ts"
+        ],
+        "invariant": "The caller's profile and RLS decide whose cases are read; the header identity is the profile, the tenant filter is repeated, the export is rate-limited and audited.",
+        "method": "source",
+        "result": "PASS: bearer auth (F1 applies to the shared helper), tenant + approved filters, RLS user client, profile header, 100-id and 10/min caps, service-role audit insert fails closed.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fmanifest.json::Per-function%20JWT%2Fpublic%20policy::supabase%2Ffunctions::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/functions/manifest.json",
+      "boundary": "Per-function JWT/public policy",
+      "subsystem": "supabase/functions",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/functions/manifest.json",
+    "boundary": "Per-function JWT/public policy",
+    "subsystem": "supabase/functions",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/functions/manifest.json",
+      "supabase/config.toml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase project settings, dashboard JWT verification and provider secrets are not in the repository; the code and the deploy manifest are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency review is outside the edge-function boundary; the deploy list is audited only for secret handling."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/manifest.json",
+      "supabase/config.toml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/manifest.json",
+          "supabase/config.toml"
+        ],
+        "invariant": "Only the payment webhook and the disabled SSO stub are public; every other function requires a JWT at the gateway.",
+        "method": "source",
+        "result": "PASS: manifest public flags match intent; config.toml has no verify_jwt=false override. The gateway check is not the authorization decision (the handler still authenticates).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fscim%2Findex.ts::SCIM%20stub::supabase%2Ffunctions::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/functions/scim/index.ts",
+      "boundary": "SCIM stub",
+      "subsystem": "supabase/functions",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/functions/scim/index.ts",
+    "boundary": "SCIM stub",
+    "subsystem": "supabase/functions",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/functions/scim/index.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase project settings, dashboard JWT verification and provider secrets are not in the repository; the code and the deploy manifest are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency review is outside the edge-function boundary; the deploy list is audited only for secret handling."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/scim/index.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/scim/index.ts"
+        ],
+        "invariant": "A disabled SCIM endpoint returns a constant 503 and exposes no provisioning data.",
+        "method": "source",
+        "result": "PASS: 15-line constant 503; non-public in the manifest; no token parsing or table access.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fsso-callback%2Findex.ts::Public%20SSO%20callback%20stub::supabase%2Ffunctions::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/functions/sso-callback/index.ts",
+      "boundary": "Public SSO callback stub",
+      "subsystem": "supabase/functions",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/functions/sso-callback/index.ts",
+    "boundary": "Public SSO callback stub",
+    "subsystem": "supabase/functions",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/functions/sso-callback/index.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase project settings, dashboard JWT verification and provider secrets are not in the repository; the code and the deploy manifest are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency review is outside the edge-function boundary; the deploy list is audited only for secret handling."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/sso-callback/index.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/sso-callback/index.ts"
+        ],
+        "invariant": "A disabled SSO endpoint returns a constant 503 with no data, no fetch and no secret.",
+        "method": "source",
+        "result": "PASS: 18-line constant 503; wildcard CORS on a body-less stub; no SAML/OIDC parsing or outbound request exists.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00013_audit_phi_redaction.sql::pg_cron%20retention%20job::supabase%2Ffunctions::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00013_audit_phi_redaction.sql",
+      "boundary": "pg_cron retention job",
+      "subsystem": "supabase/functions",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/00013_audit_phi_redaction.sql",
+    "boundary": "pg_cron retention job",
+    "subsystem": "supabase/functions",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/00013_audit_phi_redaction.sql",
+      "supabase/migrations/00055_p2_batch_misc.sql",
+      "supabase/migrations/20260812140000_retention_v4.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase project settings, dashboard JWT verification and provider secrets are not in the repository; the code and the deploy manifest are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency review is outside the edge-function boundary; the deploy list is audited only for secret handling."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00013_audit_phi_redaction.sql",
+      "supabase/migrations/00055_p2_batch_misc.sql",
+      "supabase/migrations/20260812140000_retention_v4.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00013_audit_phi_redaction.sql",
+          "supabase/migrations/00055_p2_batch_misc.sql",
+          "supabase/migrations/20260812140000_retention_v4.sql"
+        ],
+        "invariant": "Only service_role (the scheduler) can purge expired cases; a normal user cannot invoke retention.",
+        "method": "source",
+        "result": "PASS: revoked from PUBLIC/anon/authenticated and granted to service_role in 00055 and the v4 migration.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00018_ai_response_cache.sql::pg_cron%20AI%20cache%20cleanup::supabase%2Ffunctions::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00018_ai_response_cache.sql",
+      "boundary": "pg_cron AI cache cleanup",
+      "subsystem": "supabase/functions",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/00018_ai_response_cache.sql",
+    "boundary": "pg_cron AI cache cleanup",
+    "subsystem": "supabase/functions",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/00018_ai_response_cache.sql",
+      "supabase/migrations/00027_add_rls_ai_response_cache.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase project settings, dashboard JWT verification and provider secrets are not in the repository; the code and the deploy manifest are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency review is outside the edge-function boundary; the deploy list is audited only for secret handling."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00018_ai_response_cache.sql",
+      "supabase/migrations/00027_add_rls_ai_response_cache.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00018_ai_response_cache.sql",
+          "supabase/migrations/00027_add_rls_ai_response_cache.sql"
+        ],
+        "invariant": "The cleanup function cannot be used by a normal caller to delete another tenant's cache rows.",
+        "method": "source",
+        "result": "PASS: the function is SECURITY INVOKER and the table has FORCE RLS; an outside caller can only touch rows its policies allow (expired rows only).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00076_backup_schedule.sql::pg_cron%20backup%20log%20RPC::supabase%2Ffunctions::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00076_backup_schedule.sql",
+      "boundary": "pg_cron backup log RPC",
+      "subsystem": "supabase/functions",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/00076_backup_schedule.sql",
+    "boundary": "pg_cron backup log RPC",
+    "subsystem": "supabase/functions",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/00076_backup_schedule.sql",
+      "supabase/migrations/20261125000300_tenant_isolation_hardening.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase project settings, dashboard JWT verification and provider secrets are not in the repository; the code and the deploy manifest are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency review is outside the edge-function boundary; the deploy list is audited only for secret handling."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00076_backup_schedule.sql",
+      "supabase/migrations/20261125000300_tenant_isolation_hardening.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00076_backup_schedule.sql",
+          "supabase/migrations/20261125000300_tenant_isolation_hardening.sql"
+        ],
+        "invariant": "Only the backup script/scheduler (service_role) can forge or append backup-run records.",
+        "method": "source",
+        "result": "PASS: 20261125000300 revokes ALL from PUBLIC and anon and grants service_role; authenticated inherits no EXECUTE.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20260826160000_benchmark_mv_refresh.sql::pg_cron%20benchmark%20refresh::supabase%2Ffunctions::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20260826160000_benchmark_mv_refresh.sql",
+      "boundary": "pg_cron benchmark refresh",
+      "subsystem": "supabase/functions",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/20260826160000_benchmark_mv_refresh.sql",
+    "boundary": "pg_cron benchmark refresh",
+    "subsystem": "supabase/functions",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/20260826160000_benchmark_mv_refresh.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Hosted Supabase project settings, dashboard JWT verification and provider secrets are not in the repository; the code and the deploy manifest are the audited controls."
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC is involved in this loop."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency review is outside the edge-function boundary; the deploy list is audited only for secret handling."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20260826160000_benchmark_mv_refresh.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20260826160000_benchmark_mv_refresh.sql"
+        ],
+        "invariant": "Only service_role/postgres (the scheduler) can refresh the benchmark materialized view.",
+        "method": "source",
+        "result": "PASS: SECURITY DEFINER with locked search_path, REVOKE PUBLIC, GRANT service_role only.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  }
+]
