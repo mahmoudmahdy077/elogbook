@@ -85,7 +85,7 @@
 }
 
 .case-btn:hover {
-  background: var(--color-default-50);
+  background: var(--color-surface-raised);
   border-color: var(--case-ink);
 }
 
@@ -124,7 +124,7 @@
   height: 40px;
   min-width: 220px;
   padding: 0 var(--case-space-sm);
-  border: 1px solid var(--auth-field-border, var(--color-border-active));
+  border: 1px solid var(--ds-field-line);
   border-radius: 8px;
   background: var(--color-surface-solid);
   color: var(--case-ink);
@@ -185,7 +185,7 @@
 .case-select {
   height: 40px;
   padding: 0 var(--case-space-sm);
-  border: 1px solid var(--auth-field-border, var(--case-muted));
+  border: 1px solid var(--ds-field-line);
   border-radius: 8px;
   background: var(--color-surface-solid);
   color: var(--case-ink);
@@ -225,7 +225,7 @@
 }
 
 .case-table tbody tr:hover {
-  background: var(--color-default-50);
+  background: var(--color-surface-raised);
 }
 
 .case-table tbody tr:hover .case-row-title {

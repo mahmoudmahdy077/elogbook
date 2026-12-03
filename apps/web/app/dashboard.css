@@ -147,7 +147,7 @@
 .dash-stat--rejected .dash-stat__bar { background: var(--color-fg-danger); }
 
 .dash-stat--total {
-  background: var(--auth-paper, var(--color-default-50));
+  background: var(--color-surface-raised);
 }
 
 /* Sections: one surface, a ruled head, hairline rows. */
@@ -339,7 +339,7 @@
   gap: var(--dash-space-sm);
   padding: var(--dash-space-sm) var(--dash-space-md);
   border: 1px solid color-mix(in srgb, var(--color-fg-danger) 26%, transparent);
-  border-radius: 10px;
+  border-radius: var(--ds-radius-md);
   background: color-mix(in srgb, var(--color-fg-danger) 6%, transparent);
 }
 
@@ -398,7 +398,7 @@
 }
 
 .dash-link-card:hover {
-  background: var(--color-default-50);
+  background: var(--color-surface-raised);
   color: var(--color-fg-primary);
 }
 
@@ -494,8 +494,8 @@
   width: 100%;
   min-height: 44px;
   padding: var(--dash-space-xs) var(--dash-space-sm);
-  border: 1px solid var(--auth-field-border, var(--color-border-active));
-  border-radius: 10px;
+  border: 1px solid var(--ds-field-line);
+  border-radius: var(--ds-radius-md);
   background: var(--color-surface-solid);
   color: var(--dash-ink);
   font-family: var(--font-sans);

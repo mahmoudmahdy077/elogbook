@@ -46,8 +46,9 @@
   --ds-text-xs: 0.75rem;
   --ds-text-sm: 0.8125rem;
   --ds-text-base: 0.875rem;
-  --ds-text-md: 1rem;
-  --ds-text-lg: 1.5rem;
+  --ds-text-md: 0.9375rem;
+  --ds-text-lg: 1rem;
+  --ds-text-xl: 1.5rem;
   /* Field edges: 60% ink keeps the control edge >= 3:1 on the sheet. */
   --ds-field-line: color-mix(in srgb, var(--color-text-primary) 60%, var(--color-surface-solid));
 
@@ -163,9 +164,9 @@
   --glass-bg: rgba(255, 255, 255, 0.72);
   --glass-blur: 20px;
   --glass-border: rgba(255, 255, 255, 0.6);
-  --transition-fast: 200ms cubic-bezier(0.25, 0.1, 0.25, 1);
-  --transition-medium: 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
-  --motion-default: 200ms cubic-bezier(0.25, 0.1, 0.25, 1);
+  --transition-fast: var(--ds-dur-fast) var(--ds-ease);
+  --transition-medium: var(--ds-dur) var(--ds-ease);
+  --motion-default: var(--ds-dur) var(--ds-ease);
 }
 
 html,

@@ -63,7 +63,7 @@ body {
   max-width: var(--o-measure);
   padding: var(--o-space-2xl);
   border: 1px solid var(--o-rule);
-  border-radius: var(--o-radius-xl);
+  border-radius: var(--o-radius-lg);
   background: var(--o-surface);
   color: var(--o-ink);
 }
@@ -408,7 +408,7 @@ body {
   font-weight: 500;
   color: var(--o-accent-ink);
   text-decoration: none;
-  border-radius: var(--o-space-xs);
+  border-radius: var(--o-radius-sm);
 }
 
 .o-empty__link:hover {
