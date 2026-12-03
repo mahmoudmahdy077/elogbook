@@ -13,18 +13,18 @@
 /* Hallmark · kept the shared InvoiceHistory, SubscriptionPlans, ManageSubscriptionButton, GapAnalysisRunner, WebAdsExportButton and DutyHoursChart internals · their own surfaces are outside this loop; the page frames them */
 
 :root {
-  --br-space-2xs: 2px;
-  --br-space-xs: 4px;
-  --br-space-sm: 8px;
-  --br-space-md: 12px;
-  --br-space-lg: 16px;
-  --br-space-xl: 24px;
-  --br-space-2xl: 32px;
-  --br-radius-sm: 6px;
-  --br-radius-md: 8px;
-  --br-radius-lg: 12px;
-  --br-dur: 120ms;
-  --br-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --br-space-2xs: var(--ds-space-2xs);
+  --br-space-xs: var(--ds-space-xs);
+  --br-space-sm: var(--ds-space-sm);
+  --br-space-md: var(--ds-space-md);
+  --br-space-lg: var(--ds-space-lg);
+  --br-space-xl: var(--ds-space-xl);
+  --br-space-2xl: var(--ds-space-2xl);
+  --br-radius-sm: var(--ds-radius-sm);
+  --br-radius-md: var(--ds-radius-md);
+  --br-radius-lg: var(--ds-radius-lg);
+  --br-dur: var(--ds-dur);
+  --br-ease: var(--ds-ease);
   --br-ink: var(--color-text-primary);
   --br-muted: var(--color-text-secondary);
   --br-quiet: var(--color-text-muted);
@@ -37,7 +37,7 @@
   --br-success: var(--color-fg-success);
   --br-warning: var(--color-fg-warning);
   --br-danger: var(--color-fg-danger);
-  --br-field-line: color-mix(in srgb, var(--br-ink) 45%, var(--br-surface));
+  --br-field-line: var(--ds-field-line);
 }
 
 .br-page {

@@ -5,7 +5,6 @@
  * states: default, hover, focus-visible, active, disabled, loading, empty, error, success
  * axes: tokenised/light-dark/restrained · posture: quiet · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4 · weakest: S, any admin directory could take this frame; the role/status wording, the pending-invite line and the one edit sheet carry the people-specific read */
-/* Hallmark · waive 75 · the only text under 12px measured on these screens is the tenant sidebar's 0.65rem group heads (Sidebar.tsx 116) · the sidebar is the shell this loop does not restyle, and it belongs to the design-system loop */
 /* Hallmark · finish-review: see EVIDENCE/SKILLS25-L10-admin-users-roles.md */
 /* Hallmark · dropped the second roster (the inline role select, the institution column and its direct-browser profiles write) · one list now; the directory edit sheet changes the role and its action endpoint deactivates, so no job is lost */
 /* Hallmark · dropped "navigator.clipboard.writeText(regLink)" · the clipboard write moved into RegistrationLink.tsx, same link and same copy, so the invites page can stay a server component */
@@ -18,19 +17,19 @@
 /* Hallmark · reworded "User Management" and "Quick Invite (Legacy)" · the two lists are now Directory and Quick role change, named for what they do */
 
 :root {
-  --ap-space-2xs: 2px;
-  --ap-space-xs: 4px;
-  --ap-space-sm: 8px;
-  --ap-space-md: 12px;
-  --ap-space-lg: 16px;
-  --ap-space-xl: 24px;
-  --ap-space-2xl: 32px;
-  --ap-radius-sm: 6px;
-  --ap-radius-md: 8px;
-  --ap-radius-lg: 12px;
-  --ap-radius-xl: 14px;
-  --ap-dur: 120ms;
-  --ap-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ap-space-2xs: var(--ds-space-2xs);
+  --ap-space-xs: var(--ds-space-xs);
+  --ap-space-sm: var(--ds-space-sm);
+  --ap-space-md: var(--ds-space-md);
+  --ap-space-lg: var(--ds-space-lg);
+  --ap-space-xl: var(--ds-space-xl);
+  --ap-space-2xl: var(--ds-space-2xl);
+  --ap-radius-sm: var(--ds-radius-sm);
+  --ap-radius-md: var(--ds-radius-md);
+  --ap-radius-lg: var(--ds-radius-lg);
+  --ap-radius-xl: var(--ds-radius-xl);
+  --ap-dur: var(--ds-dur);
+  --ap-ease: var(--ds-ease);
   --ap-ink: var(--color-text-primary);
   --ap-muted: var(--color-text-secondary);
   --ap-quiet: var(--color-text-muted);
@@ -43,7 +42,7 @@
   --ap-accent-ink: var(--color-fg-primary);
   --ap-danger: var(--color-fg-danger);
   --ap-scrim: rgba(10, 16, 26, 0.48);
-  --ap-field-line: color-mix(in srgb, var(--ap-ink) 45%, var(--ap-surface));
+  --ap-field-line: var(--ds-field-line);
 }
 
 .ap-screen {
@@ -321,6 +320,7 @@
 
 /* Panels and section heads */
 .ap-panel {
+  color: var(--color-text-primary);
   display: flex;
   flex-direction: column;
   gap: var(--ap-space-lg);

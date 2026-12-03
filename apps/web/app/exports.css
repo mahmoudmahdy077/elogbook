@@ -11,17 +11,17 @@
 /* Hallmark · dropped the audit page's second heading weight on the export card and the pill tab colours · one control grammar, one current tab */
 
 :root {
-  --ex-space-2xs: 2px;
-  --ex-space-xs: 4px;
-  --ex-space-sm: 8px;
-  --ex-space-md: 12px;
-  --ex-space-lg: 16px;
-  --ex-space-xl: 24px;
-  --ex-radius-sm: 6px;
-  --ex-radius-md: 8px;
-  --ex-radius-lg: 12px;
-  --ex-dur: 120ms;
-  --ex-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ex-space-2xs: var(--ds-space-2xs);
+  --ex-space-xs: var(--ds-space-xs);
+  --ex-space-sm: var(--ds-space-sm);
+  --ex-space-md: var(--ds-space-md);
+  --ex-space-lg: var(--ds-space-lg);
+  --ex-space-xl: var(--ds-space-xl);
+  --ex-radius-sm: var(--ds-radius-sm);
+  --ex-radius-md: var(--ds-radius-md);
+  --ex-radius-lg: var(--ds-radius-lg);
+  --ex-dur: var(--ds-dur);
+  --ex-ease: var(--ds-ease);
   --ex-ink: var(--color-text-primary);
   --ex-muted: var(--color-text-secondary);
   --ex-quiet: var(--color-text-muted);
@@ -33,7 +33,7 @@
   --ex-accent-hover: var(--color-primary-hover);
   --ex-accent-ink: var(--color-fg-primary);
   --ex-danger: var(--color-fg-danger);
-  --ex-field-line: color-mix(in srgb, var(--ex-ink) 45%, var(--ex-surface));
+  --ex-field-line: var(--ds-field-line);
 }
 
 /* The control. One height, one radius, one focus ring; the glyph is the only mark. */

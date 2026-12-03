@@ -11,18 +11,18 @@
 /* Hallmark · reworded "operator console" from mono caps to a sentence · 64 names mono as decoration when the material is not code */
 
 :root {
-  --pf-space-2xs: 2px;
-  --pf-space-xs: 4px;
-  --pf-space-sm: 8px;
-  --pf-space-md: 12px;
-  --pf-space-lg: 16px;
-  --pf-space-xl: 24px;
-  --pf-space-2xl: 32px;
-  --pf-radius-sm: 6px;
-  --pf-radius-md: 8px;
-  --pf-radius-lg: 12px;
-  --pf-dur: 120ms;
-  --pf-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --pf-space-2xs: var(--ds-space-2xs);
+  --pf-space-xs: var(--ds-space-xs);
+  --pf-space-sm: var(--ds-space-sm);
+  --pf-space-md: var(--ds-space-md);
+  --pf-space-lg: var(--ds-space-lg);
+  --pf-space-xl: var(--ds-space-xl);
+  --pf-space-2xl: var(--ds-space-2xl);
+  --pf-radius-sm: var(--ds-radius-sm);
+  --pf-radius-md: var(--ds-radius-md);
+  --pf-radius-lg: var(--ds-radius-lg);
+  --pf-dur: var(--ds-dur);
+  --pf-ease: var(--ds-ease);
   --pf-ink: var(--color-text-primary);
   --pf-muted: var(--color-text-secondary);
   --pf-quiet: var(--color-text-muted);
@@ -36,7 +36,7 @@
   --pf-success: var(--color-fg-success);
   --pf-warning: var(--color-fg-warning);
   --pf-danger: var(--color-fg-danger);
-  --pf-field-line: color-mix(in srgb, var(--pf-ink) 45%, var(--pf-surface));
+  --pf-field-line: var(--ds-field-line);
 }
 
 .pf-shell {
@@ -621,6 +621,7 @@
   border: 1px solid var(--pf-rule);
   border-radius: var(--pf-radius-lg);
   background: var(--pf-surface);
+  color: var(--pf-ink);
   text-align: center;
 }
 

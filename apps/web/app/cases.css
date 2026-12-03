@@ -5,22 +5,21 @@
  * axes: light/grotesk-sans/cool · posture: restrained · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V4 · weakest: S, a case register is a table by nature; the ruled register and the record sheet carry it, and the shell stays the product's */
 /* Hallmark · hero-review: skipped, app scope · finish-review: see EVIDENCE/SKILLS25-L6-case-list.md */
-/* Hallmark · waive 75 · the only sub-12px text measured on the rendered case pages is the shell sidebar's 0.65rem group labels (Sidebar.tsx 116) · the shell is not this surface and belongs to the later design-system loop */
 /* Hallmark · reworded "General Surgery — Laparoscopic cholecystectomy" to "Laparoscopic cholecystectomy" · 19 named the em dash; the specialty moved to the line below the head */
 
 :root {
-  --case-rule: rgba(14, 26, 42, 0.12);
-  --case-rule-strong: rgba(14, 26, 42, 0.22);
-  --case-ink: #111c2b;
-  --case-muted: #59657a;
-  --case-space-2xs: 4px;
-  --case-space-xs: 8px;
-  --case-space-sm: 12px;
-  --case-space-md: 16px;
-  --case-space-lg: 24px;
-  --case-space-xl: 40px;
-  --case-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --case-dur: 160ms;
+  --case-rule: var(--color-border);
+  --case-rule-strong: var(--color-border-active);
+  --case-ink: var(--color-text-primary);
+  --case-muted: var(--color-text-secondary);
+  --case-space-2xs: var(--ds-space-xs);
+  --case-space-xs: var(--ds-space-sm);
+  --case-space-sm: var(--ds-space-md);
+  --case-space-md: var(--ds-space-lg);
+  --case-space-lg: var(--ds-space-xl);
+  --case-space-xl: var(--ds-space-2xl);
+  --case-ease: var(--ds-ease);
+  --case-dur: var(--ds-dur);
 }
 
 .case-page {

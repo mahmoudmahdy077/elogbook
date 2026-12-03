@@ -9,18 +9,18 @@
 /* Hallmark · waive 75 · the only sub-12px text measured on the rendered form is the shell sidebar's 0.65rem group labels (Sidebar.tsx 116) · the shell is not this surface and belongs to the later design-system loop */
 
 :root {
-  --cf-rule: rgba(14, 26, 42, 0.12);
-  --cf-rule-strong: rgba(14, 26, 42, 0.22);
-  --cf-ink: #111c2b;
-  --cf-muted: #59657a;
-  --cf-space-2xs: 4px;
-  --cf-space-xs: 8px;
-  --cf-space-sm: 12px;
-  --cf-space-md: 16px;
-  --cf-space-lg: 24px;
-  --cf-space-xl: 40px;
-  --cf-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --cf-dur: 160ms;
+  --cf-rule: var(--color-border);
+  --cf-rule-strong: var(--color-border-active);
+  --cf-ink: var(--color-text-primary);
+  --cf-muted: var(--color-text-secondary);
+  --cf-space-2xs: var(--ds-space-xs);
+  --cf-space-xs: var(--ds-space-sm);
+  --cf-space-sm: var(--ds-space-md);
+  --cf-space-md: var(--ds-space-lg);
+  --cf-space-lg: var(--ds-space-xl);
+  --cf-space-xl: var(--ds-space-2xl);
+  --cf-ease: var(--ds-ease);
+  --cf-dur: var(--ds-dur);
 }
 
 .cf-page {
