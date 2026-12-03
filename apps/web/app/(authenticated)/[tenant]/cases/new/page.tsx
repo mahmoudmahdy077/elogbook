@@ -47,11 +47,16 @@ export default async function NewCasePage({ params, searchParams }: { params: Pr
 
   if (isReadOnly) {
     return (
-      <div className="panel p-6">
-        <h1 className="text-2xl font-bold mb-4">Log New Case</h1>
-        <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-4 text-amber-200">
-          <p className="font-semibold mb-1">Subscription renewal required</p>
-          <p className="text-sm">New case logging is temporarily disabled because your institution subscription has lapsed. Please renew to restore full access.</p>
+      <div className="cf-page">
+        <header className="cf-head">
+          <div>
+            <h1>Log New Case</h1>
+            <p className="cf-context">A new clinical entry for your logbook.</p>
+          </div>
+        </header>
+        <div className="cf-note" role="status">
+          <h2>Subscription renewal required</h2>
+          <p>New case logging is temporarily disabled because your institution subscription has lapsed. Please renew to restore full access.</p>
         </div>
       </div>
     );
@@ -59,34 +64,45 @@ export default async function NewCasePage({ params, searchParams }: { params: Pr
 
   if (isOverQuota) {
     return (
-      <div className="panel p-6">
-        <h1 className="text-2xl font-bold mb-4">Log New Case</h1>
-        <div className="bg-primary/10 border border-primary/30 rounded-lg p-6 text-center">
-          <h2 className="text-xl font-semibold text-text-primary mb-2">Upgrade to log more cases</h2>
-          <p className="text-sm text-text-muted mb-4">
-            You&apos;ve reached the limit of your current plan ({quotaInfo?.max_cases} cases).
-          </p>
-          <Link
-            href={`/${tenantSlug}/billing`}
-            className="inline-block px-6 py-2.5 rounded-full bg-primary text-white font-medium text-sm hover:opacity-90 transition-opacity"
-          >
-            View upgrade options
-          </Link>
+      <div className="cf-page">
+        <header className="cf-head">
+          <div>
+            <h1>Log New Case</h1>
+            <p className="cf-context">A new clinical entry for your logbook.</p>
+          </div>
+        </header>
+        <div className="cf-note cf-note--info" role="status">
+          <h2>Upgrade to log more cases</h2>
+          <p>You&apos;ve reached the limit of your current plan ({quotaInfo?.max_cases} cases).</p>
+          <div>
+            <Link href={`/${tenantSlug}/billing`} className="cf-btn cf-btn--primary">
+              View upgrade options
+            </Link>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">Log New Case</h1>
+    <div className="cf-page">
+      <header className="cf-head">
+        <div>
+          <h1>Log New Case</h1>
+          <p className="cf-context">
+            {duplicateFrom
+              ? 'Prefilled from an existing case. Review each field before saving.'
+              : repeatLast
+                ? 'Prefilled from your last entry. Review each field before saving.'
+                : 'A new clinical entry for your logbook.'}
+          </p>
+        </div>
         {!duplicateFrom && !repeatLast && (
-          <Link href={`/${tenantSlug}/cases/new?repeatLast=true`} className="text-sm text-fg-primary hover:text-fg-primary transition-colors">
-            ↻ Repeat last entry
+          <Link href={`/${tenantSlug}/cases/new?repeatLast=true`} className="cf-btn">
+            Repeat last entry
           </Link>
         )}
-      </div>
+      </header>
       <ClientCaseForm
         tenantId={profile.tenant_id}
         tenantSlug={tenant.slug}

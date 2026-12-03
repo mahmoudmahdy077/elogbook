@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { parseWebServerEnv, parseWebPublicEnv } from '@elogbook/env';
+import { getAuthCookieOptions } from './cookie-options';
 
 export async function createServerSupabase() {
   parseWebServerEnv(process.env);
@@ -10,6 +11,7 @@ export async function createServerSupabase() {
 
   const cookieStore = await cookies();
   return createServerClient(url, key, {
+    cookieOptions: getAuthCookieOptions(),
     cookies: {
       getAll() {
         return cookieStore.getAll();

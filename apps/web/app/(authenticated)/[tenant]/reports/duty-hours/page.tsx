@@ -3,6 +3,7 @@ import { createServerSupabase } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import DutyHoursChart from '@/components/DutyHoursChart';
 import ErrorDisplay from '@/components/ErrorDisplay';
+import { DownloadGlyph } from '@/components/ExportGlyph';
 
 export default async function DutyHoursReportPage({ params, searchParams }: { params: Promise<{ tenant: string }>; searchParams: Promise<{ date_from?: string; date_to?: string }> }) {
   const { tenant: tenantSlug } = await params;
@@ -33,16 +34,23 @@ export default async function DutyHoursReportPage({ params, searchParams }: { pa
   if (error) return <ErrorDisplay message={error.message} />;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Duty Hours Report</h1>
-        <a href={`/api/${tenantSlug}/reports/duty-hours.csv?date_from=${date_from || ''}&date_to=${date_to || ''}`}>
-          <span className="inline-flex items-center rounded-full border border-border text-sm font-medium px-4 py-2.5 text-text-secondary hover:bg-neutral-dark transition-colors cursor-pointer">
-            Export CSV
-          </span>
+    <div className="br-page">
+      <div className="br-head">
+        <div>
+          <h1>Duty hours report</h1>
+          <p>Hours recorded for the current week, with the 80-hour guard.</p>
+        </div>
+        <a
+          className="ex-btn ex-btn--secondary"
+          href={`/api/${tenantSlug}/reports/duty-hours.csv?date_from=${date_from || ''}&date_to=${date_to || ''}`}
+        >
+          <DownloadGlyph />
+          Export CSV
         </a>
       </div>
-      <DutyHoursChart periods={periods ?? []} />
+      <section className="br-sheet">
+        <DutyHoursChart periods={periods ?? []} />
+      </section>
     </div>
   );
 }

@@ -31,19 +31,24 @@ jobs:
     steps:
       - name: Resolve target URL
         id: url
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DEPLOY_TARGET: ${{ github.event.deployment_status.target_url }}
+          DEPLOY_WEB_URL: ${{ github.event.deployment.payload.web_url }}
+          INPUT_TARGET: ${{ inputs.target_url }}
         run: |
-          if [ "${{ github.event_name }}" = "deployment_status" ]; then
-            URL="${{ github.event.deployment_status.target_url }}"
+          if [ "$EVENT_NAME" = "deployment_status" ]; then
+            URL="$DEPLOY_TARGET"
             # Vercel returns the target_url as a bare hostname on some
             # payloads; fall back to the deployment payload.
             if [ -z "$URL" ] || [ "$URL" = "null" ]; then
-              URL="${{ github.event.deployment.payload.web_url }}"
+              URL="$DEPLOY_WEB_URL"
             fi
             # Vercel preview URLs always use https.
             URL="${URL#http://}"
             URL="https://${URL}"
           else
-            URL="${{ inputs.target_url }}"
+            URL="$INPUT_TARGET"
           fi
           if [ -z "$URL" ] || [ "$URL" = "https://" ]; then
             echo "::error::No target URL resolved; aborting."
@@ -62,7 +67,7 @@ jobs:
         run: |
           docker run --rm \
             -v "$PWD/zap-reports:/zap/wrk:rw" \
-            ghcr.io/zaproxy/zaproxy:stable \
+            ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
             zap-baseline.py \
               -t "${{ steps.url.outputs.url }}" \
               -m 10 \
@@ -95,7 +100,7 @@ jobs:
 
       - name: Upload ZAP reports
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.1.0
         with:
           name: zap-baseline-reports
           path: zap-reports/

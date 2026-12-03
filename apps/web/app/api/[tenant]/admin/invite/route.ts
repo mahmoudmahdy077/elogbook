@@ -4,6 +4,8 @@ import { requireTenantAdmin } from '@/lib/supabase/require-admin';
 import { NextResponse } from 'next/server';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit-redis';
 import { validateOrigin, defaultTrustedOrigins } from '@/lib/csrf';
+import { inviteExpiresAt } from '@/lib/invites';
+import { isEmailAddress, normalizeEmailAddress } from '@/lib/email-address';
 
 /**
  * POST /api/[tenant]/admin/invite
@@ -45,12 +47,12 @@ export async function POST(
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
-  const email = (body.email ?? '').trim().toLowerCase();
+  const email = normalizeEmailAddress(body.email ?? '');
   const full_name = (body.full_name ?? '').trim().slice(0, 200);
   const inviteRole = body.role ?? 'resident';
   const specialty = (body.specialty ?? '').trim().slice(0, 120) || null;
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !full_name) {
+  if (!isEmailAddress(email) || !full_name) {
     return NextResponse.json({ error: 'A valid email and full name are required.' }, { status: 400 });
   }
 
@@ -66,12 +68,27 @@ export async function POST(
 
   const adminClient = createServiceRoleClient();
 
+  const expiresAt = inviteExpiresAt();
+
+  // Only the newest pending invite for an address may bind a later signup.
+  // Superseding (rather than deleting) keeps the admin's history truthful.
+  const { error: supersedeError } = await adminClient
+    .from('tenant_invites')
+    .update({ status: 'expired' })
+    .eq('tenant_id', profile.tenant_id)
+    .eq('email', email)
+    .eq('status', 'pending');
+  if (supersedeError) {
+    console.error('[invite] could not supersede older pending invites:', supersedeError.message);
+  }
+
   const { error: inviteRowError } = await adminClient.from('tenant_invites').insert({
     tenant_id: profile.tenant_id,
     email,
     role: inviteRole,
     invited_by: user.id,
     status: 'pending',
+    expires_at: expiresAt.toISOString(),
   });
 
   if (inviteRowError) {
