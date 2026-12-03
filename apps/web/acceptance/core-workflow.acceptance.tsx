@@ -10,10 +10,10 @@
  *   - approve_case / reject_case: role from profile, same tenant, pending only,
  *     already_reviewed otherwise (same migration)
  *
- * CORE loop 2 turned the rejected leg green (the edit page now accepts a
- * rejected case and saving it returns the row to draft). One leg stays red on
- * purpose: request-verification treats a multi-row maybeSingle error as "no
- * request" and inserts duplicate rows — that is CORE loop 3.
+ * CORE loop 2 turned the rejected leg green (the edit page accepts a rejected
+ * case and saving it returns the row to draft). CORE loop 3 turned the
+ * verification leg green: the route reads the approval row set, so a case with
+ * existing approval history answers 400 and inserts nothing.
  *
  * Run: pnpm exec vitest run --config vitest.acceptance.config.ts
  */
@@ -267,6 +267,31 @@ function makeClient(profile: Record<string, unknown>) {
         if (entry.status === 'rejected') entry.status = 'draft';
         entry.status = 'pending';
         return { data: { status: 'pending', auto_approved: false }, error: null };
+      }
+
+      if (name === 'ensure_pending_approvals') {
+        // CORE loop 3: reset/create one pending row per supervisor.
+        for (const supervisor of h.supervisors as { id: string }[]) {
+          const existing = h.approvals.find(
+            (a) => a.entry_id === entry.id && a.supervisor_id === supervisor.id,
+          );
+          if (existing) {
+            existing.status = 'pending';
+            existing.comment = null;
+            existing.resolved_at = null;
+          } else {
+            h.approvals.push({
+              id: `ap-${h.approvals.length + 1}`,
+              entry_id: entry.id,
+              supervisor_id: supervisor.id,
+              tenant_id: entry.tenant_id,
+              status: 'pending',
+              comment: null,
+              resolved_at: null,
+            });
+          }
+        }
+        return { data: h.supervisors.length, error: null };
       }
 
       if (name === 'approve_case' || name === 'reject_case') {
@@ -524,8 +549,8 @@ describe('CORE acceptance — case lifecycle', () => {
       { params: Promise.resolve({ tenant: 'demo', id: 'c4' }) },
     );
 
-    // RED at this head: the multi-row error is swallowed, the route answers 200
-    // and inserts a second set of pending verification rows.
+    // CORE loop 3: the row-set read answers 400 instead of swallowing a
+    // multi-row error and inserting a second set of pending rows.
     expect(res.status).toBe(400);
     expect(h.approvals.length).toBe(before);
   });
