@@ -70,9 +70,13 @@ INSERT INTO case_entries (id, tenant_id, resident_id, template_id, case_date, st
 UPDATE public.subscriptions SET status = 'past_due'
  WHERE tenant_id = '00000000-0000-0000-0000-00000000d005';
 
--- SEC-002 blocks a direct rejected INSERT even for this fixture, so the three
--- rejected rows reach that state through the reject transition (same GUC the
--- reject_case RPC sets).
+-- SEC-002 blocks a direct rejected INSERT, and the status guard only reaches
+-- rejected from pending, so the fixtures walk draft -> pending -> rejected
+-- with the same transaction-local GUC the reject_case RPC sets.
+UPDATE public.case_entries SET status = 'pending'
+ WHERE id IN ('00000000-0000-0000-0000-00000000d501',
+              '00000000-0000-0000-0000-00000000d502',
+              '00000000-0000-0000-0000-00000000d507');
 SELECT set_config('app.case_status_rpc', 'reject:00000000-0000-0000-0000-00000000d501', true);
 UPDATE public.case_entries SET status = 'rejected' WHERE id = '00000000-0000-0000-0000-00000000d501';
 SELECT set_config('app.case_status_rpc', 'reject:00000000-0000-0000-0000-00000000d502', true);
