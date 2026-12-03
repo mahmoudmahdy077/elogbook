@@ -95,16 +95,14 @@ SELECT set_config('app.case_status_rpc', '', true);
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-00000000d301","role":"authenticated","app_metadata":{"tenant_id":"00000000-0000-0000-0000-00000000d001","user_role":"resident"}}';
 
-SELECT is(
-  (WITH upd AS (
-     UPDATE public.case_entries
-        SET field_values = '{"procedure":"fixed"}'::jsonb, status = 'draft'
-      WHERE id = '00000000-0000-0000-0000-00000000d501'
-      RETURNING 1
-   ) SELECT count(*) FROM upd),
-  1::bigint,
-  'resident can correct their own rejected case and save it as a draft'
-);
+WITH upd AS (
+  UPDATE public.case_entries
+     SET field_values = '{"procedure":"fixed"}'::jsonb, status = 'draft'
+   WHERE id = '00000000-0000-0000-0000-00000000d501'
+   RETURNING 1
+)
+SELECT is((SELECT count(*) FROM upd), 1::bigint,
+  'resident can correct their own rejected case and save it as a draft');
 
 SELECT is(
   (SELECT field_values->>'procedure' FROM public.case_entries WHERE id = '00000000-0000-0000-0000-00000000d501'),
@@ -119,26 +117,22 @@ SELECT throws_ok($$
 $$, 'P0001', NULL, 'a resident cannot jump rejected -> pending directly');
 
 -- Another resident's rejected case is not writable.
-SELECT is(
-  (WITH upd AS (
-     UPDATE public.case_entries SET status = 'draft'
-      WHERE id = '00000000-0000-0000-0000-00000000d502'
-      RETURNING 1
-   ) SELECT count(*) FROM upd),
-  0::bigint,
-  'another resident cannot edit a rejected case'
-);
+WITH upd AS (
+  UPDATE public.case_entries SET status = 'draft'
+   WHERE id = '00000000-0000-0000-0000-00000000d502'
+   RETURNING 1
+)
+SELECT is((SELECT count(*) FROM upd), 0::bigint,
+  'another resident cannot edit a rejected case');
 
 -- A pending case is not editable by the resident.
-SELECT is(
-  (WITH upd AS (
-     UPDATE public.case_entries SET field_values = '{}'::jsonb
-      WHERE id = '00000000-0000-0000-0000-00000000d503'
-      RETURNING 1
-   ) SELECT count(*) FROM upd),
-  0::bigint,
-  'a pending case is read-only for the resident'
-);
+WITH upd AS (
+  UPDATE public.case_entries SET field_values = '{}'::jsonb
+   WHERE id = '00000000-0000-0000-0000-00000000d503'
+   RETURNING 1
+)
+SELECT is((SELECT count(*) FROM upd), 0::bigint,
+  'a pending case is read-only for the resident');
 
 -- ---------------------------------------------------------------------------
 -- Resubmit through the RPC (draft -> pending).
