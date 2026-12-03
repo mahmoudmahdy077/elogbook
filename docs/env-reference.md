@@ -23,6 +23,8 @@ This document lists every environment variable used across the monorepo. Actual 
 | `UPSTASH_REDIS_REST_URL` | web-server | No | production | - | Redis REST URL for rate limiting |
 | `UPSTASH_REDIS_REST_TOKEN` | web-server | No | production | - | Redis REST auth token |
 | `NODE_ENV` | web-server | No | all | `development` | Runtime environment |
+| `DISABLE_MFA` | web-server | No | non-production only | - | Local-dev only: bypass privileged MFA when the auth server has no GoTrue MFA endpoints. `true` is refused at boot in production and ignored at request time there. |
+| `INVITE_TTL_DAYS` | web-server | No | all | `7` | Invite validity window in days, clamped to 1–30. Written to `tenant_invites.expires_at`; expired invites cannot place an account or grant a session. |
 | `ANALYZE` | web-server | No | all | `false` | Enable bundle analyzer |
 | `EXPO_PUBLIC_SUPABASE_URL` | mobile-public | Yes | all | - | Supabase URL for mobile |
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | mobile-public | Yes | all | - | Supabase anon key for mobile |

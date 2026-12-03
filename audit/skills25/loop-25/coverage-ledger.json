@@ -1,0 +1,929 @@
+[
+  {
+    "coverage_id": "audit%2Fskills25%2Floop-1%2FREPORT.md::Auth%20and%20session%20fixes::program::Access%20control",
+    "canonical_refs": {
+      "surface": "audit/skills25/loop-1/REPORT.md",
+      "boundary": "Auth and session fixes",
+      "subsystem": "program",
+      "attack_class": "Access control"
+    },
+    "surface": "audit/skills25/loop-1/REPORT.md",
+    "boundary": "Auth and session fixes",
+    "subsystem": "program",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/20261202000400_e2_recovery_aal2.sql",
+      "supabase/tests/e2_04_recovery_aal2.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile surfaces are loop 11 and the native build is CI-verified."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in the final re-audit."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19 and its gate is re-run."
+      }
+    ],
+    "prior_status": "prior_covered_same_source",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261202000400_e2_recovery_aal2.sql",
+      "supabase/tests/e2_04_recovery_aal2.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261202000400_e2_recovery_aal2.sql",
+          "supabase/tests/e2_04_recovery_aal2.sql"
+        ],
+        "invariant": "Recovery codes can be minted only at AAL2.",
+        "method": "source",
+        "result": "FIX VERIFIED at be437d3: the migration requires the aal2 claim before issuing; e2_04 is in the db-tests list and db-tests is green on the head. Confirmed 1 (fixed).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "audit%2Fskills25%2Floop-11%2FREPORT.md::Mobile%20API%20and%20app%20fixes::program::Access%20control",
+    "canonical_refs": {
+      "surface": "audit/skills25/loop-11/REPORT.md",
+      "boundary": "Mobile API and app fixes",
+      "subsystem": "program",
+      "attack_class": "Access control"
+    },
+    "surface": "audit/skills25/loop-11/REPORT.md",
+    "boundary": "Mobile API and app fixes",
+    "subsystem": "program",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/mobile/lib/legacy-migration.ts",
+      "supabase/migrations/20261202000700_push_token_handover.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile surfaces are loop 11 and the native build is CI-verified."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in the final re-audit."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19 and its gate is re-run."
+      }
+    ],
+    "prior_status": "prior_covered_same_source",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/legacy-migration.ts",
+      "supabase/migrations/20261202000700_push_token_handover.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/legacy-migration.ts",
+          "supabase/migrations/20261202000700_push_token_handover.sql"
+        ],
+        "invariant": "Legacy plaintext drafts are cleaned on boot; a push token can move to a new account by device owner.",
+        "method": "source",
+        "result": "FIX VERIFIED: legacy-migration removes the migrated key only after every item moves; register_push_token is the single write path that can hand a token over. Mobile build/test jobs are green. Confirmed 2 (fixed).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "audit%2Fskills25%2Floop-13%2FREPORT.md::Edge%20function%20fixes::program::Access%20control",
+    "canonical_refs": {
+      "surface": "audit/skills25/loop-13/REPORT.md",
+      "boundary": "Edge function fixes",
+      "subsystem": "program",
+      "attack_class": "Access control"
+    },
+    "surface": "audit/skills25/loop-13/REPORT.md",
+    "boundary": "Edge function fixes",
+    "subsystem": "program",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/functions/_shared/auth.ts",
+      "supabase/functions/_shared/auth.test.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile surfaces are loop 11 and the native build is CI-verified."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in the final re-audit."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19 and its gate is re-run."
+      }
+    ],
+    "prior_status": "prior_covered_same_source",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/_shared/auth.ts",
+      "supabase/functions/_shared/auth.test.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/_shared/auth.ts",
+          "supabase/functions/_shared/auth.test.ts"
+        ],
+        "invariant": "Every edge function rejects a suspended profile or a revoked session epoch.",
+        "method": "source",
+        "result": "FIX VERIFIED (candidate closed): _shared/auth.ts reads the epoch from the token, requires status active, and generate-pdf/gap-analysis call it. Deno suite green. Confirmed 1 (fixed).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "audit%2Fskills25%2Floop-15%2FREPORT.md::Webhook%20and%20integration%20fixes::program::Access%20control",
+    "canonical_refs": {
+      "surface": "audit/skills25/loop-15/REPORT.md",
+      "boundary": "Webhook and integration fixes",
+      "subsystem": "program",
+      "attack_class": "Access control"
+    },
+    "surface": "audit/skills25/loop-15/REPORT.md",
+    "boundary": "Webhook and integration fixes",
+    "subsystem": "program",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/lib/webhooks.ts",
+      "supabase/migrations/20261202000900_webhook_secret_scope.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile surfaces are loop 11 and the native build is CI-verified."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in the final re-audit."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19 and its gate is re-run."
+      }
+    ],
+    "prior_status": "prior_covered_same_source",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/lib/webhooks.ts",
+      "supabase/migrations/20261202000900_webhook_secret_scope.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/lib/webhooks.ts",
+          "supabase/migrations/20261202000900_webhook_secret_scope.sql"
+        ],
+        "invariant": "Deliveries are signed with the tenant secret; the decrypting view is not anon-readable.",
+        "method": "source",
+        "result": "FIX VERIFIED (candidate closed): the dispatcher calls get_tenant_webhook_secret and signs with it; the anon grant is revoked. Webhooks test 36/36 in the targeted run. Confirmed 2 (fixed).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "audit%2Fskills25%2Floop-17%2FREPORT.md::Reporting%2C%20audit%20and%20PHI%20fixes::program::Access%20control",
+    "canonical_refs": {
+      "surface": "audit/skills25/loop-17/REPORT.md",
+      "boundary": "Reporting, audit and PHI fixes",
+      "subsystem": "program",
+      "attack_class": "Access control"
+    },
+    "surface": "audit/skills25/loop-17/REPORT.md",
+    "boundary": "Reporting, audit and PHI fixes",
+    "subsystem": "program",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/lib/cases-csv.ts",
+      "apps/web/app/api/[tenant]/audit/export/route.ts",
+      "apps/web/components/CasePreviewModal.tsx"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile surfaces are loop 11 and the native build is CI-verified."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in the final re-audit."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19 and its gate is re-run."
+      }
+    ],
+    "prior_status": "prior_covered_same_source",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/lib/cases-csv.ts",
+      "apps/web/app/api/[tenant]/audit/export/route.ts",
+      "apps/web/components/CasePreviewModal.tsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/lib/cases-csv.ts",
+          "apps/web/app/api/[tenant]/audit/export/route.ts",
+          "apps/web/components/CasePreviewModal.tsx"
+        ],
+        "invariant": "PHI exports/preview are masked or audited; audit exports are recorded.",
+        "method": "source",
+        "result": "FIX VERIFIED: cases-csv masks, audit export fails closed via the service role, the preview reveals only through the audited endpoint; the three named tests pass. 3 fixed, 1 carried (F4).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "audit%2Fskills25%2Floop-19%2FREPORT.md::CI%20and%20supply-chain%20fixes::program::Access%20control",
+    "canonical_refs": {
+      "surface": "audit/skills25/loop-19/REPORT.md",
+      "boundary": "CI and supply-chain fixes",
+      "subsystem": "program",
+      "attack_class": "Access control"
+    },
+    "surface": "audit/skills25/loop-19/REPORT.md",
+    "boundary": "CI and supply-chain fixes",
+    "subsystem": "program",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "scripts/verify-ci-hardening.mjs",
+      ".github/workflows/*.yml",
+      "apps/web/Dockerfile"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile surfaces are loop 11 and the native build is CI-verified."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in the final re-audit."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19 and its gate is re-run."
+      }
+    ],
+    "prior_status": "prior_covered_same_source",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "scripts/verify-ci-hardening.mjs",
+      ".github/workflows/*.yml",
+      "apps/web/Dockerfile"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "scripts/verify-ci-hardening.mjs",
+          ".github/workflows/*.yml",
+          "apps/web/Dockerfile"
+        ],
+        "invariant": "Actions, images, installs, interpolation and permissions stay hardened.",
+        "method": "source",
+        "result": "FIX VERIFIED: node scripts/verify-ci-hardening.mjs -> OK (12 workflows, 68 run blocks). Confirmed 7 (fixed).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "audit%2Fskills25%2Floop-21%2FREPORT.md::Infrastructure%20and%20Supabase%20config%20fixes::program::Access%20control",
+    "canonical_refs": {
+      "surface": "audit/skills25/loop-21/REPORT.md",
+      "boundary": "Infrastructure and Supabase config fixes",
+      "subsystem": "program",
+      "attack_class": "Access control"
+    },
+    "surface": "audit/skills25/loop-21/REPORT.md",
+    "boundary": "Infrastructure and Supabase config fixes",
+    "subsystem": "program",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/20261203000100_loop21_anon_privileges.sql",
+      "scripts/verify-supabase-grants.mjs"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile surfaces are loop 11 and the native build is CI-verified."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in the final re-audit."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19 and its gate is re-run."
+      }
+    ],
+    "prior_status": "prior_covered_same_source",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261203000100_loop21_anon_privileges.sql",
+      "scripts/verify-supabase-grants.mjs"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261203000100_loop21_anon_privileges.sql",
+          "scripts/verify-supabase-grants.mjs"
+        ],
+        "invariant": "Anon has no table privileges or defaults; the plan-feature policy and definer helpers are scoped.",
+        "method": "source",
+        "result": "FIX VERIFIED: node scripts/verify-supabase-grants.mjs -> OK (224 migrations, no anon reads). Confirmed 3 fixed, 1 carried (F4).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "audit%2Fskills25%2Floop-23%2FREPORT.md::Data%20lifecycle%20fixes::program::Access%20control",
+    "canonical_refs": {
+      "surface": "audit/skills25/loop-23/REPORT.md",
+      "boundary": "Data lifecycle fixes",
+      "subsystem": "program",
+      "attack_class": "Access control"
+    },
+    "surface": "audit/skills25/loop-23/REPORT.md",
+    "boundary": "Data lifecycle fixes",
+    "subsystem": "program",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/export-pdf/route.ts",
+      "scripts/backup-db.sh",
+      "supabase/migrations/20260812140000_retention_v4.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile surfaces are loop 11 and the native build is CI-verified."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in the final re-audit."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19 and its gate is re-run."
+      }
+    ],
+    "prior_status": "prior_covered_same_source",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/export-pdf/route.ts",
+      "scripts/backup-db.sh",
+      "supabase/migrations/20260812140000_retention_v4.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/export-pdf/route.ts",
+          "scripts/backup-db.sh",
+          "supabase/migrations/20260812140000_retention_v4.sql"
+        ],
+        "invariant": "PHI exports are audited; backups are recoverable; retention erases.",
+        "method": "source",
+        "result": "FIX VERIFIED for the export (route test 2/2). Backup and retention are unchanged and remain the recorded owner decisions (blocked). Confirmed 1 fixed, 2 blocked.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "audit%2Fskills25%2Floop-3%2FREPORT.md::Tenant%20isolation%20fixes::program::Access%20control",
+    "canonical_refs": {
+      "surface": "audit/skills25/loop-3/REPORT.md",
+      "boundary": "Tenant isolation fixes",
+      "subsystem": "program",
+      "attack_class": "Access control"
+    },
+    "surface": "audit/skills25/loop-3/REPORT.md",
+    "boundary": "Tenant isolation fixes",
+    "subsystem": "program",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/20261202000500_s3_write_scope.sql",
+      "supabase/tests/s3_01_cross_tenant_write_scope.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile surfaces are loop 11 and the native build is CI-verified."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in the final re-audit."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19 and its gate is re-run."
+      }
+    ],
+    "prior_status": "prior_covered_same_source",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261202000500_s3_write_scope.sql",
+      "supabase/tests/s3_01_cross_tenant_write_scope.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261202000500_s3_write_scope.sql",
+          "supabase/tests/s3_01_cross_tenant_write_scope.sql"
+        ],
+        "invariant": "Reflections/rotations writes are owner-scoped and the duty RPC checks membership.",
+        "method": "source",
+        "result": "FIX VERIFIED: the s3 write-scope migration is present; s3_01 is in db-tests (green). Confirmed 3 (fixed).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "audit%2Fskills25%2Floop-5%2FREPORT.md::Storage%20and%20export%20fixes::program::Access%20control",
+    "canonical_refs": {
+      "surface": "audit/skills25/loop-5/REPORT.md",
+      "boundary": "Storage and export fixes",
+      "subsystem": "program",
+      "attack_class": "Access control"
+    },
+    "surface": "audit/skills25/loop-5/REPORT.md",
+    "boundary": "Storage and export fixes",
+    "subsystem": "program",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/functions/_shared/export-audit.ts",
+      "supabase/functions/_shared/export-audit.test.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile surfaces are loop 11 and the native build is CI-verified."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in the final re-audit."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19 and its gate is re-run."
+      }
+    ],
+    "prior_status": "prior_covered_same_source",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/_shared/export-audit.ts",
+      "supabase/functions/_shared/export-audit.test.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/_shared/export-audit.ts",
+          "supabase/functions/_shared/export-audit.test.ts"
+        ],
+        "invariant": "Every exported resource gets an audit row; the PDF identity comes from the profile, not the body.",
+        "method": "source",
+        "result": "FIX VERIFIED: export-audit.ts builds one row per resource_id and reads identity from the profile; the Deno suite is in deno-test (green). Confirmed 2 (fixed).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "audit%2Fskills25%2Floop-7%2FREPORT.md::Billing%20and%20entitlement%20fixes::program::Access%20control",
+    "canonical_refs": {
+      "surface": "audit/skills25/loop-7/REPORT.md",
+      "boundary": "Billing and entitlement fixes",
+      "subsystem": "program",
+      "attack_class": "Access control"
+    },
+    "surface": "audit/skills25/loop-7/REPORT.md",
+    "boundary": "Billing and entitlement fixes",
+    "subsystem": "program",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/functions/create-checkout/index.ts",
+      "supabase/functions/_shared/billing.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile surfaces are loop 11 and the native build is CI-verified."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in the final re-audit."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19 and its gate is re-run."
+      }
+    ],
+    "prior_status": "prior_covered_same_source",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/create-checkout/index.ts",
+      "supabase/functions/_shared/billing.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/create-checkout/index.ts",
+          "supabase/functions/_shared/billing.ts"
+        ],
+        "invariant": "Checkout enforces the tenant type; a failed Stripe event is retried without duplicating.",
+        "method": "source",
+        "result": "FIX VERIFIED: create-checkout compares the plan tenant_type with the caller tenant; billing.ts retries the failed-event claim. Deno suite green. Confirmed 2 (fixed).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "audit%2Fskills25%2Floop-9%2FREPORT.md::Admin%20and%20platform%20routes::program::Access%20control",
+    "canonical_refs": {
+      "surface": "audit/skills25/loop-9/REPORT.md",
+      "boundary": "Admin and platform routes",
+      "subsystem": "program",
+      "attack_class": "Access control"
+    },
+    "surface": "audit/skills25/loop-9/REPORT.md",
+    "boundary": "Admin and platform routes",
+    "subsystem": "program",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "audit/skills25/loop-9/REPORT.md"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile surfaces are loop 11 and the native build is CI-verified."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in the final re-audit."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19 and its gate is re-run."
+      }
+    ],
+    "prior_status": "prior_covered_same_source",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "audit/skills25/loop-9/REPORT.md"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "audit/skills25/loop-9/REPORT.md"
+        ],
+        "invariant": "Every admin/platform route has the right guard and tenant scope.",
+        "method": "source",
+        "result": "NO CONFIRMED FINDINGS in loop 9 (audit-only); the re-audit adds nothing. 0 confirmed.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "scripts%2Fbackup-db.sh::Backup%20durability::program::Access%20control",
+    "canonical_refs": {
+      "surface": "scripts/backup-db.sh",
+      "boundary": "Backup durability",
+      "subsystem": "program",
+      "attack_class": "Access control"
+    },
+    "surface": "scripts/backup-db.sh",
+    "boundary": "Backup durability",
+    "subsystem": "program",
+    "attack_class": "Access control",
+    "starting_paths": [
+      ".github/workflows/backup.yml",
+      "scripts/backup-db.sh"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile surfaces are loop 11 and the native build is CI-verified."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in the final re-audit."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19 and its gate is re-run."
+      }
+    ],
+    "prior_status": "prior_covered_same_source",
+    "attempts": [],
+    "wave": 1,
+    "status": "blocked",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/backup.yml",
+      "scripts/backup-db.sh"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/backup.yml",
+          "scripts/backup-db.sh"
+        ],
+        "invariant": "The nightly backup is durable, encrypted and restorable.",
+        "method": "source",
+        "result": "BLOCKED on the owner decision recorded in loop 23: the dump is written to the ephemeral runner and never uploaded; storage objects are not included. No upload or restore drill exists.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": [
+      "Owner decision: durable encrypted destination (bucket/S3) + credentials + restore drill (loop 23 F1)."
+    ]
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20260812140000_retention_v4.sql::Retention%20erasure::program::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20260812140000_retention_v4.sql",
+      "boundary": "Retention erasure",
+      "subsystem": "program",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/20260812140000_retention_v4.sql",
+    "boundary": "Retention erasure",
+    "subsystem": "program",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/20260812140000_retention_v4.sql",
+      "supabase/migrations/00051_audit_logs_append_only.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile surfaces are loop 11 and the native build is CI-verified."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in the final re-audit."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19 and its gate is re-run."
+      }
+    ],
+    "prior_status": "prior_covered_same_source",
+    "attempts": [],
+    "wave": 1,
+    "status": "blocked",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20260812140000_retention_v4.sql",
+      "supabase/migrations/00051_audit_logs_append_only.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20260812140000_retention_v4.sql",
+          "supabase/migrations/00051_audit_logs_append_only.sql"
+        ],
+        "invariant": "Retention erases or de-identifies PHI after the window across table, storage and audit.",
+        "method": "source",
+        "result": "BLOCKED on the owner decision recorded in loop 23: retention only soft-deletes; PHI persists in the row, storage and append-only audit. The purge/de-identify plan is recorded; not applied.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": [
+      "Owner decision: audit-redaction policy + storage credentials for object deletion (loop 23 F2)."
+    ]
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261028000000_restore_public_table_grants.sql::PHI%20column%20boundary::program::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+      "boundary": "PHI column boundary",
+      "subsystem": "program",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+    "boundary": "PHI column boundary",
+    "subsystem": "program",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+      "supabase/migrations/00012_rls_security_fixes.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile surfaces are loop 11 and the native build is CI-verified."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in the final re-audit."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19 and its gate is re-run."
+      }
+    ],
+    "prior_status": "prior_covered_same_source",
+    "attempts": [],
+    "wave": 1,
+    "status": "blocked",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+      "supabase/migrations/00012_rls_security_fixes.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+          "supabase/migrations/00012_rls_security_fixes.sql"
+        ],
+        "invariant": "Raw patient_mrn/patient_dob leave the database only through the audited reveal.",
+        "method": "source",
+        "result": "BLOCKED on the owner decision recorded in loops 17/21: authenticated holds table-level privileges and the supervisor+ RLS policy is tenant-wide, so raw columns are readable through PostgREST. The column-privilege plan is recorded; not applied.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": [
+      "Owner decision: column-privilege migration + mobile owner + full db-test pass (loop 17/21 plan)."
+    ]
+  }
+]

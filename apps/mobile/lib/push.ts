@@ -46,20 +46,14 @@ export async function registerPushToken(): Promise<PushRegistration> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return { ok: false, error: 'no session' };
 
-    const tenantId = (user.app_metadata?.tenant_id as string) ?? null;
-    if (!tenantId) return { ok: false, error: 'no tenant' };
-
-    const { error } = await supabase.from('push_tokens').upsert(
-      {
-        tenant_id: tenantId,
-        user_id: user.id,
-        token,
-        platform: Platform.OS === 'ios' ? 'ios' : 'android',
-        active: true,
-        last_seen_at: new Date().toISOString(),
-      },
-      { onConflict: 'token' },
-    );
+    // register_push_token() moves the device token to this account after an
+    // active-membership check. A raw upsert cannot: the token row belongs to
+    // the previous account on the phone and the UPDATE policy denies it.
+    const platform = Platform.OS === 'ios' ? 'ios' : 'android';
+    const { error } = await supabase.rpc('register_push_token', {
+      p_token: token,
+      p_platform: platform,
+    });
     if (error) return { ok: false, error: error.message };
     return { ok: true, error: null };
   } catch (err) {
@@ -72,5 +66,26 @@ export async function clearBadge(): Promise<void> {
     await Notifications.setBadgeCountAsync(0);
   } catch {
     // non-fatal
+  }
+}
+
+/**
+ * Sign-out hygiene: remove this device's token while the session can still
+ * delete its own row. The next account on the phone registers the same token
+ * through register_push_token(); this only stops notifications arriving
+ * between sign-out and the next sign-in.
+ */
+export async function unregisterPushToken(): Promise<void> {
+  try {
+    const projectId = Constants.easConfig?.projectId;
+    if (!projectId) return;
+    const settings = await Notifications.getPermissionsAsync();
+    if (!settings.granted) return;
+    const tokenData = await Notifications.getExpoPushTokenAsync({ projectId });
+    const token = tokenData.data;
+    if (!token) return;
+    await supabase.from('push_tokens').delete().eq('token', token);
+  } catch {
+    // best-effort: sign-out must not depend on push cleanup
   }
 }

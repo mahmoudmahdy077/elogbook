@@ -1,13 +1,16 @@
 name: Security
+permissions:
+  contents: read
+
 on: [pull_request]
 jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with: { version: 9.15.0 }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: '22' }
       - name: Audit (with documented dev-toolchain exceptions)
         run: |
@@ -32,11 +35,16 @@ jobs:
           #                    production tree has none.
           # node-forge and decode-uri-component are NOT excepted: both are
           # pinned past their fixed versions through pnpm.overrides.
+          #
+          # The gate below counts high AND critical: it used to check only
+          # "high", so a critical advisory (e.g. cross-spawn GHSA-ghv9-86vm-4v8m,
+          # critical, fixed in 7.1.0) passed the job silently. cross-spawn is
+          # now pinned to 7.1.2 in pnpm.overrides; no exception is needed.
           jq 'del(.advisories["1138808"], .advisories["1138809"], .advisories["1239765"], .advisories["1239766"], .advisories["1240912"], .advisories["1243066"], .advisories["1247710"])' \
             /tmp/audit.json > /tmp/audit-filtered.json
-          HIGH="$(jq '[.advisories | to_entries[] | select(.value.severity == "high")] | length' /tmp/audit-filtered.json)"
-          echo "high-severity advisories remaining: ${HIGH}"
+          HIGH="$(jq '[.advisories | to_entries[] | select(.value.severity == "high" or .value.severity == "critical")] | length' /tmp/audit-filtered.json)"
+          echo "high/critical-severity advisories remaining: ${HIGH}"
           if [ "${HIGH}" -gt 0 ]; then
-            jq -r '.advisories | to_entries[] | select(.value.severity == "high") | "\(.key) \(.value.module_name) \(.value.url)"' /tmp/audit-filtered.json
+            jq -r '.advisories | to_entries[] | select(.value.severity == "high" or .value.severity == "critical") | "\(.key) \(.value.module_name) \(.value.url)"' /tmp/audit-filtered.json
             exit 1
           fi
