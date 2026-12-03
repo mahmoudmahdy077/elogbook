@@ -25,6 +25,12 @@
       "required_secrets": ["STRIPE_SECRET_KEY"],
       "owner": "billing"
     },
+    "create-portal-session": {
+      "public": false,
+      "jwt_mode": "service_role",
+      "required_secrets": ["STRIPE_SECRET_KEY"],
+      "owner": "billing"
+    },
     "dispatch-webhook": {
       "public": false,
       "jwt_mode": "service_role",
