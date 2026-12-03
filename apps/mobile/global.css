@@ -1,3 +1,14 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · redesign: full
+ * surface: sign in, log case / submit, profile · palette: paper #F2F2F7, sheet #FFFFFF, ink #0E1A2A, accent #0066D6; dark #0B0F14, sheet #151B23, ink #F2F5F9, accent #1F6FD0
+ * type: Inter throughout (product brand face) · signature: a ruled register and record rows carrying state, one decision per screen
+ * states: default, hover, focus-visible, active, disabled, loading, empty, error, success
+ * axes: light-dark/tokenised/restrained · posture: quiet · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4 · weakest: S, a logbook form is a form; the ruled sheet, the template register and the record rows carry the product, not decoration */
+/* Hallmark · waive 26b · TouchableOpacity already gives native press feedback; the :active rule below covers the web capture path · :active is a browser selector, not a native state */
+/* Hallmark · finish-review: see EVIDENCE/SKILLS25-L12-mobile-screens.md */
+/* Hallmark · reworded "Sign In" to "Sign in" and "Create Account" to "Create an account" · sentence case, the body face, untracked (67) */
+/* Hallmark · reworded the login subtitle to "A surgical logbook for residents and their programmes." · 19 names the ampersand headline as a fragment */
+
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/preflight.css" layer(base);
 @import "tailwindcss/utilities.css";
@@ -25,7 +36,7 @@
   --color-border: rgba(60, 60, 67, 0.10);
   --color-border-active: rgba(60, 60, 67, 0.20);
   --color-border-glow: rgba(0, 122, 255, 0.20);
-  --color-text-primary: #000000;
+  --color-text-primary: #0E1A2A;
   --color-text-secondary: #3C3C43;
   --color-text-muted: #6D6D73; /* WCAG AA 4.6:1 on #F2F2F7 (synced from shared) */
   --color-text-on-primary: #FFFFFF;
@@ -125,4 +136,19 @@
     border: 1px solid var(--glass-border);
     border-radius: 14px;
   }
+}
+
+/* Keyboard and web assistive path. Native presses are handled by
+   TouchableOpacity; these rules cover the React Native Web render too. */
+input:focus-visible,
+textarea:focus-visible,
+[role='button']:focus-visible,
+[role='link']:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+[role='button']:active,
+[role='link']:active {
+  opacity: 0.86;
 }

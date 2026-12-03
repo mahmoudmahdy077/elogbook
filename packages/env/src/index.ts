@@ -48,6 +48,8 @@ const optionalSchema = z.object({
   NEXT_PUBLIC_POSTHOG_HOST: z.string().url().optional(),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   ANALYZE: z.string().optional().transform((v) => v === 'true'),
+  DISABLE_MFA: z.enum(['true', 'false']).optional(),
+  INVITE_TTL_DAYS: z.coerce.number().int().min(1).max(30).optional(),
 });
 
 const baseEnvSchema = webPublicSchema.merge(webServerSchema).merge(optionalSchema);
@@ -80,6 +82,14 @@ const envSchema = baseEnvSchema.superRefine((data, ctx) => {
         'TRUSTED_PROXY_HOPS is required in production. Set 0 (trust nothing, use socket peer) or 1 (single Caddy hop, pilot default).',
     });
   }
+  if (data.NODE_ENV === 'production' && data.DISABLE_MFA === 'true') {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['DISABLE_MFA'],
+      message:
+        'DISABLE_MFA=true is not allowed in production: privileged roles must complete MFA.',
+    });
+  }
 });
 
 function parseOrThrow<T extends z.ZodType>(
@@ -101,12 +111,36 @@ export function parseWebPublicEnv(source: Record<string, string | undefined>) {
   return parseOrThrow(webPublicSchema, source, 'web-public');
 }
 
+/**
+ * Boot contract that must hold before any traffic is served.
+ *
+ * `parseWebFullEnv` also carries this rule in its refinement, but the boot
+ * entry calls this first so the refusal is explicit, named, and testable by a
+ * real production boot rather than inferred from the schema. Keeping it here
+ * means every entry point that imports `@elogbook/env` can apply the same
+ * contract.
+ */
+export function assertProductionBootSafety(
+  source: Record<string, string | undefined>,
+): void {
+  if (source.NODE_ENV === 'production' && source.DISABLE_MFA === 'true') {
+    throw new Error(
+      '[boot] DISABLE_MFA=true is not allowed in production: privileged roles must complete MFA. ' +
+        'Remove DISABLE_MFA (or set it to false) before starting the server.',
+    );
+  }
+}
+
 export function parseWebServerEnv(source: Record<string, string | undefined>) {
   return parseOrThrow(webServerSchema, source, 'web-server');
 }
 
 export function parseWebFullEnv(source: Record<string, string | undefined>) {
+  assertProductionBootSafety(source);
   return parseOrThrow(envSchema, source, 'web-full');
 }
 
-export const env = () => parseOrThrow(envSchema, process.env, 'default');
+export const env = () => {
+  assertProductionBootSafety(process.env);
+  return parseOrThrow(envSchema, process.env, 'default');
+};

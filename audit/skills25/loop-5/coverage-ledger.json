@@ -1,0 +1,1133 @@
+[
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Fattachments-store.ts%23uploadCaseAttachment::apps%2Fmobile%2Flib%2Fattachments.ts%23validateAttachment::apps%2Fmobile::DATA-ISOLATION-AND-LIFECYCLE.md%23Blob%20and%20signed-reference%20overreach",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/attachments-store.ts#uploadCaseAttachment",
+      "boundary": "apps/mobile/lib/attachments.ts#validateAttachment",
+      "subsystem": "apps/mobile",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Blob and signed-reference overreach"
+    },
+    "surface": "apps/mobile/lib/attachments-store.ts#uploadCaseAttachment",
+    "boundary": "apps/mobile/lib/attachments.ts#validateAttachment",
+    "subsystem": "apps/mobile",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Blob and signed-reference overreach",
+    "starting_paths": [
+      "apps/mobile/lib/attachments-store.ts",
+      "apps/mobile/lib/attachments.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "The bucket is defined in migrations and mirrored in the hosted project; provider retention and replication are not part of this export boundary."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Token and cookie hardening is loop 1's scope; this loop starts after the session is established."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/attachments-store.ts",
+      "apps/mobile/lib/attachments.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/attachments-store.ts",
+          "apps/mobile/lib/attachments.ts"
+        ],
+        "invariant": "The mobile upload validates MIME, real byte size and the filename before writing.",
+        "method": "source",
+        "result": "PASS: four allowed MIMEs, byte-length check on the fetched body, rejects `..`, `/`, `\\` and token-like names; path is the same `{slug}/{caseId}/{id}-{name}` contract.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fexport-pdf%2Froute.ts%23Edge%20function%20%24%7Bres.status%7D::apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fexport-pdf%2Froute.ts%23Content-Disposition::apps%2Fweb::ATTACK-CLASSES.md%23Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/export-pdf/route.ts#Edge function ${res.status}",
+      "boundary": "apps/web/app/api/[tenant]/export-pdf/route.ts#Content-Disposition",
+      "subsystem": "apps/web",
+      "attack_class": "ATTACK-CLASSES.md#Feature abuse and data leakage"
+    },
+    "surface": "apps/web/app/api/[tenant]/export-pdf/route.ts#Edge function ${res.status}",
+    "boundary": "apps/web/app/api/[tenant]/export-pdf/route.ts#Content-Disposition",
+    "subsystem": "apps/web",
+    "attack_class": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/export-pdf/route.ts",
+      "apps/web/app/api/[tenant]/reports/status.csv/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "The bucket is defined in migrations and mirrored in the hosted project; provider retention and replication are not part of this export boundary."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Token and cookie hardening is loop 1's scope; this loop starts after the session is established."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/export-pdf/route.ts",
+      "apps/web/app/api/[tenant]/reports/status.csv/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/export-pdf/route.ts",
+          "apps/web/app/api/[tenant]/reports/status.csv/route.ts"
+        ],
+        "invariant": "Export responses and errors disclose no cross-tenant identifiers or secrets.",
+        "method": "source",
+        "result": "PASS: filenames use the validated tenant slug; listings show only the caller's own attachment rows; edge errors are generic JSON, no rows or tokens.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fexport-pdf%2Froute.ts%23GET::apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fexport-pdf%2Froute.ts%23resident_id%20%3D%20profile.id::apps%2Fweb::DATA-ISOLATION-AND-LIFECYCLE.md%23Export%20and%20backup%20scope%20expansion",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/export-pdf/route.ts#GET",
+      "boundary": "apps/web/app/api/[tenant]/export-pdf/route.ts#resident_id = profile.id",
+      "subsystem": "apps/web",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion"
+    },
+    "surface": "apps/web/app/api/[tenant]/export-pdf/route.ts#GET",
+    "boundary": "apps/web/app/api/[tenant]/export-pdf/route.ts#resident_id = profile.id",
+    "subsystem": "apps/web",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/export-pdf/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "The bucket is defined in migrations and mirrored in the hosted project; provider retention and replication are not part of this export boundary."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Token and cookie hardening is loop 1's scope; this loop starts after the session is established."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/export-pdf/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/export-pdf/route.ts"
+        ],
+        "invariant": "The PDF route exports only the caller's approved cases in the caller's tenant.",
+        "method": "source",
+        "result": "PASS: epoch, per-user rate limit, slug comparison, `resident_id = profile.id`, approved and not deleted, max 100.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Freports%2Fduty-hours.csv%2Froute.ts%23GET::apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Freports%2Fduty-hours.csv%2Froute.ts%23REPORT_ROLES::apps%2Fweb::DATA-ISOLATION-AND-LIFECYCLE.md%23Export%20and%20backup%20scope%20expansion",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/reports/duty-hours.csv/route.ts#GET",
+      "boundary": "apps/web/app/api/[tenant]/reports/duty-hours.csv/route.ts#REPORT_ROLES",
+      "subsystem": "apps/web",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion"
+    },
+    "surface": "apps/web/app/api/[tenant]/reports/duty-hours.csv/route.ts#GET",
+    "boundary": "apps/web/app/api/[tenant]/reports/duty-hours.csv/route.ts#REPORT_ROLES",
+    "subsystem": "apps/web",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/reports/duty-hours.csv/route.ts",
+      "apps/web/lib/csv.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "The bucket is defined in migrations and mirrored in the hosted project; provider retention and replication are not part of this export boundary."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Token and cookie hardening is loop 1's scope; this loop starts after the session is established."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/reports/duty-hours.csv/route.ts",
+      "apps/web/lib/csv.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/reports/duty-hours.csv/route.ts",
+          "apps/web/lib/csv.ts"
+        ],
+        "invariant": "The duty-hours CSV is supervisor+ only, tenant-matched and formula-escaped.",
+        "method": "source",
+        "result": "PASS: rows filtered by profile tenant; escapeCsvCell on resident id, date, hours and type.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Freports%2Fevaluations.csv%2Froute.ts%23GET::apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Freports%2Fevaluations.csv%2Froute.ts%23REPORT_ROLES::apps%2Fweb::DATA-ISOLATION-AND-LIFECYCLE.md%23Export%20and%20backup%20scope%20expansion",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/reports/evaluations.csv/route.ts#GET",
+      "boundary": "apps/web/app/api/[tenant]/reports/evaluations.csv/route.ts#REPORT_ROLES",
+      "subsystem": "apps/web",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion"
+    },
+    "surface": "apps/web/app/api/[tenant]/reports/evaluations.csv/route.ts#GET",
+    "boundary": "apps/web/app/api/[tenant]/reports/evaluations.csv/route.ts#REPORT_ROLES",
+    "subsystem": "apps/web",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/reports/evaluations.csv/route.ts",
+      "apps/web/lib/csv.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "The bucket is defined in migrations and mirrored in the hosted project; provider retention and replication are not part of this export boundary."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Token and cookie hardening is loop 1's scope; this loop starts after the session is established."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/reports/evaluations.csv/route.ts",
+      "apps/web/lib/csv.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/reports/evaluations.csv/route.ts",
+          "apps/web/lib/csv.ts"
+        ],
+        "invariant": "The evaluations CSV is supervisor+ only, tenant-matched and formula-escaped.",
+        "method": "source",
+        "result": "PASS: tenant filter plus RLS, role gate, escapeCsvCell on every column.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Freports%2Fspecialty.csv%2Froute.ts%23GET::apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Freports%2Fspecialty.csv%2Froute.ts%23REPORT_ROLES::apps%2Fweb::DATA-ISOLATION-AND-LIFECYCLE.md%23Export%20and%20backup%20scope%20expansion",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/reports/specialty.csv/route.ts#GET",
+      "boundary": "apps/web/app/api/[tenant]/reports/specialty.csv/route.ts#REPORT_ROLES",
+      "subsystem": "apps/web",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion"
+    },
+    "surface": "apps/web/app/api/[tenant]/reports/specialty.csv/route.ts#GET",
+    "boundary": "apps/web/app/api/[tenant]/reports/specialty.csv/route.ts#REPORT_ROLES",
+    "subsystem": "apps/web",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/reports/specialty.csv/route.ts",
+      "apps/web/lib/csv.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "The bucket is defined in migrations and mirrored in the hosted project; provider retention and replication are not part of this export boundary."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Token and cookie hardening is loop 1's scope; this loop starts after the session is established."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/reports/specialty.csv/route.ts",
+      "apps/web/lib/csv.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/reports/specialty.csv/route.ts",
+          "apps/web/lib/csv.ts"
+        ],
+        "invariant": "The specialty CSV is supervisor+ only, tenant-matched and formula-escaped.",
+        "method": "source",
+        "result": "PASS: same gate shape as status.csv; counts only.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Freports%2Fstatus.csv%2Froute.ts%23GET::apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Freports%2Fstatus.csv%2Froute.ts%23REPORT_ROLES::apps%2Fweb::DATA-ISOLATION-AND-LIFECYCLE.md%23Export%20and%20backup%20scope%20expansion",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/reports/status.csv/route.ts#GET",
+      "boundary": "apps/web/app/api/[tenant]/reports/status.csv/route.ts#REPORT_ROLES",
+      "subsystem": "apps/web",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion"
+    },
+    "surface": "apps/web/app/api/[tenant]/reports/status.csv/route.ts#GET",
+    "boundary": "apps/web/app/api/[tenant]/reports/status.csv/route.ts#REPORT_ROLES",
+    "subsystem": "apps/web",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/reports/status.csv/route.ts",
+      "apps/web/lib/csv.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "The bucket is defined in migrations and mirrored in the hosted project; provider retention and replication are not part of this export boundary."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Token and cookie hardening is loop 1's scope; this loop starts after the session is established."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/reports/status.csv/route.ts",
+      "apps/web/lib/csv.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/reports/status.csv/route.ts",
+          "apps/web/lib/csv.ts"
+        ],
+        "invariant": "The status CSV is supervisor+ only, tenant-matched and formula-escaped.",
+        "method": "source",
+        "result": "PASS: epoch check, IP rate limit, slug comparison, role gate, escapeCsvCell on every cell.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fcomponents%2FCaseAttachments.tsx%23createSignedUrl::apps%2Fweb%2Fcomponents%2FCaseAttachments.tsx%23createSignedUrl%28a.file_path%2C%2060%29::apps%2Fweb::DATA-ISOLATION-AND-LIFECYCLE.md%23Blob%20and%20signed-reference%20overreach",
+    "canonical_refs": {
+      "surface": "apps/web/components/CaseAttachments.tsx#createSignedUrl",
+      "boundary": "apps/web/components/CaseAttachments.tsx#createSignedUrl(a.file_path, 60)",
+      "subsystem": "apps/web",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Blob and signed-reference overreach"
+    },
+    "surface": "apps/web/components/CaseAttachments.tsx#createSignedUrl",
+    "boundary": "apps/web/components/CaseAttachments.tsx#createSignedUrl(a.file_path, 60)",
+    "subsystem": "apps/web",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Blob and signed-reference overreach",
+    "starting_paths": [
+      "apps/web/components/CaseAttachments.tsx",
+      "apps/mobile/lib/attachments-store.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "The bucket is defined in migrations and mirrored in the hosted project; provider retention and replication are not part of this export boundary."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Token and cookie hardening is loop 1's scope; this loop starts after the session is established."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/components/CaseAttachments.tsx",
+      "apps/mobile/lib/attachments-store.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/components/CaseAttachments.tsx",
+          "apps/mobile/lib/attachments-store.ts"
+        ],
+        "invariant": "A signed URL is short-lived and minted only for an object the caller can already read.",
+        "method": "source",
+        "result": "PASS: 60 s on both clients; Storage evaluates the SELECT policy when signing, so the URL cannot outlive the ACL.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fcomponents%2FCaseAttachments.tsx%23handleUpload::apps%2Fweb%2Fcomponents%2FCaseAttachments.tsx%23contentType::apps%2Fweb::DATA-ISOLATION-AND-LIFECYCLE.md%23Blob%20and%20signed-reference%20overreach",
+    "canonical_refs": {
+      "surface": "apps/web/components/CaseAttachments.tsx#handleUpload",
+      "boundary": "apps/web/components/CaseAttachments.tsx#contentType",
+      "subsystem": "apps/web",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Blob and signed-reference overreach"
+    },
+    "surface": "apps/web/components/CaseAttachments.tsx#handleUpload",
+    "boundary": "apps/web/components/CaseAttachments.tsx#contentType",
+    "subsystem": "apps/web",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Blob and signed-reference overreach",
+    "starting_paths": [
+      "apps/web/components/CaseAttachments.tsx"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "The bucket is defined in migrations and mirrored in the hosted project; provider retention and replication are not part of this export boundary."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Token and cookie hardening is loop 1's scope; this loop starts after the session is established."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/components/CaseAttachments.tsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/components/CaseAttachments.tsx"
+        ],
+        "invariant": "An upload is size-checked, filename-sanitised, path-scoped and typed before it reaches Storage.",
+        "method": "source",
+        "result": "PASS: 10 MB client check, `[^\\w.-]+` filename sanitisation (so `..` and `/` cannot survive), uuid prefix, upsert:false; the bucket repeats size and MIME server-side.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "scripts%2Fverify-storage-signed-url.mjs%23signOwn::scripts%2Fverify-storage-signed-url.mjs%23signForeign::scripts::DATA-ISOLATION-AND-LIFECYCLE.md%23Blob%20and%20signed-reference%20overreach",
+    "canonical_refs": {
+      "surface": "scripts/verify-storage-signed-url.mjs#signOwn",
+      "boundary": "scripts/verify-storage-signed-url.mjs#signForeign",
+      "subsystem": "scripts",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Blob and signed-reference overreach"
+    },
+    "surface": "scripts/verify-storage-signed-url.mjs#signOwn",
+    "boundary": "scripts/verify-storage-signed-url.mjs#signForeign",
+    "subsystem": "scripts",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Blob and signed-reference overreach",
+    "starting_paths": [
+      "scripts/verify-storage-signed-url.mjs",
+      ".github/workflows/ci.yml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "The bucket is defined in migrations and mirrored in the hosted project; provider retention and replication are not part of this export boundary."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Token and cookie hardening is loop 1's scope; this loop starts after the session is established."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "scripts/verify-storage-signed-url.mjs",
+      ".github/workflows/ci.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "scripts/verify-storage-signed-url.mjs",
+          ".github/workflows/ci.yml"
+        ],
+        "invariant": "createSignedUrl is executed against the real Storage API for an own path and a foreign path.",
+        "method": "source",
+        "result": "PASS: the script is wired into the db-tests job (ci.yml 'Storage signed-URL tenant isolation (HTTP)') and ran green in the loop 3 run, closing E1 loop 8's residual 3.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fgenerate-pdf%2Findex.ts%23audit_logs%20insert::supabase%2Ffunctions%2Fgenerate-pdf%2Findex.ts%23case_ids.join%28%27%2C%27%29::supabase%2Ffunctions::DATA-ISOLATION-AND-LIFECYCLE.md%23Export%20and%20backup%20scope%20expansion",
+    "canonical_refs": {
+      "surface": "supabase/functions/generate-pdf/index.ts#audit_logs insert",
+      "boundary": "supabase/functions/generate-pdf/index.ts#case_ids.join(',')",
+      "subsystem": "supabase/functions",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion"
+    },
+    "surface": "supabase/functions/generate-pdf/index.ts#audit_logs insert",
+    "boundary": "supabase/functions/generate-pdf/index.ts#case_ids.join(',')",
+    "subsystem": "supabase/functions",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion",
+    "starting_paths": [
+      "supabase/functions/generate-pdf/index.ts",
+      "supabase/functions/_shared/export-audit.ts",
+      "supabase/functions/_shared/export-audit.test.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "The bucket is defined in migrations and mirrored in the hosted project; provider retention and replication are not part of this export boundary."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Token and cookie hardening is loop 1's scope; this loop starts after the session is established."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/generate-pdf/index.ts",
+      "supabase/functions/_shared/export-audit.ts",
+      "supabase/functions/_shared/export-audit.test.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/generate-pdf/index.ts",
+          "supabase/functions/_shared/export-audit.ts",
+          "supabase/functions/_shared/export-audit.test.ts"
+        ],
+        "invariant": "Every PDF export writes one audit row per exported case, and the document header is the caller's own identity.",
+        "method": "source",
+        "result": "FAIL at c02794e: resource_id is a uuid column but received the joined case-id list and the insert error was ignored, so no multi-case export was audited; the header came from request fields. Fixed in a829b7c.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fgenerate-pdf%2Findex.ts%23case_entries::supabase%2Ffunctions%2Fgenerate-pdf%2Findex.ts%23.eq%28%27tenant_id%27%2C%20tenantId%29::supabase%2Ffunctions::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/functions/generate-pdf/index.ts#case_entries",
+      "boundary": "supabase/functions/generate-pdf/index.ts#.eq('tenant_id', tenantId)",
+      "subsystem": "supabase/functions",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "supabase/functions/generate-pdf/index.ts#case_entries",
+    "boundary": "supabase/functions/generate-pdf/index.ts#.eq('tenant_id', tenantId)",
+    "subsystem": "supabase/functions",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "supabase/functions/generate-pdf/index.ts",
+      "supabase/migrations/20261201000400_e1_case_status_guard.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "The bucket is defined in migrations and mirrored in the hosted project; provider retention and replication are not part of this export boundary."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Token and cookie hardening is loop 1's scope; this loop starts after the session is established."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/generate-pdf/index.ts",
+      "supabase/migrations/20261201000400_e1_case_status_guard.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/generate-pdf/index.ts",
+          "supabase/migrations/20261201000400_e1_case_status_guard.sql"
+        ],
+        "invariant": "A caller cannot export another tenant's or another resident's case through the edge function.",
+        "method": "source",
+        "result": "PASS: the query runs on the user-scoped client, so case_entries RLS limits a resident to their own rows, plus an explicit tenant filter; a foreign id returns no rows.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fwebads-export%2Findex.ts%23audit_logs%20insert::supabase%2Ffunctions%2Fwebads-export%2Findex.ts%23resident_ids.join%28%27%2C%27%29::supabase%2Ffunctions::DATA-ISOLATION-AND-LIFECYCLE.md%23Export%20and%20backup%20scope%20expansion",
+    "canonical_refs": {
+      "surface": "supabase/functions/webads-export/index.ts#audit_logs insert",
+      "boundary": "supabase/functions/webads-export/index.ts#resident_ids.join(',')",
+      "subsystem": "supabase/functions",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion"
+    },
+    "surface": "supabase/functions/webads-export/index.ts#audit_logs insert",
+    "boundary": "supabase/functions/webads-export/index.ts#resident_ids.join(',')",
+    "subsystem": "supabase/functions",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Export and backup scope expansion",
+    "starting_paths": [
+      "supabase/functions/webads-export/index.ts",
+      "supabase/functions/_shared/export-audit.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "The bucket is defined in migrations and mirrored in the hosted project; provider retention and replication are not part of this export boundary."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Token and cookie hardening is loop 1's scope; this loop starts after the session is established."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/webads-export/index.ts",
+      "supabase/functions/_shared/export-audit.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/webads-export/index.ts",
+          "supabase/functions/_shared/export-audit.ts"
+        ],
+        "invariant": "Every WebADS export writes one audit row per exported resident.",
+        "method": "source",
+        "result": "FAIL at c02794e: the same joined-uuid insert with the error ignored. Fixed in 3c8a173, which also makes audit failure fail closed.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ffunctions%2Fwebads-export%2Findex.ts%23tenant_id%20mismatch::supabase%2Ffunctions%2Fwebads-export%2Findex.ts%23tenant_id%20%21%3D%3D%20tenantId::supabase%2Ffunctions::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/functions/webads-export/index.ts#tenant_id mismatch",
+      "boundary": "supabase/functions/webads-export/index.ts#tenant_id !== tenantId",
+      "subsystem": "supabase/functions",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "supabase/functions/webads-export/index.ts#tenant_id mismatch",
+    "boundary": "supabase/functions/webads-export/index.ts#tenant_id !== tenantId",
+    "subsystem": "supabase/functions",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "supabase/functions/webads-export/index.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "The bucket is defined in migrations and mirrored in the hosted project; provider retention and replication are not part of this export boundary."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Token and cookie hardening is loop 1's scope; this loop starts after the session is established."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/functions/webads-export/index.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/functions/webads-export/index.ts"
+        ],
+        "invariant": "WebADS refuses a body tenant that differs from the token claim, and requires supervisor+.",
+        "method": "source",
+        "result": "PASS: role gate plus 403 on a mismatched tenant, rows filtered by tenant/resident/status.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00061_storage_quotas.sql%23public.case_attachments::supabase%2Fmigrations%2F20261201000500_e1_insert_and_storage_hardening.sql%23case_attachments::supabase%2Fmigrations::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00061_storage_quotas.sql#public.case_attachments",
+      "boundary": "supabase/migrations/20261201000500_e1_insert_and_storage_hardening.sql#case_attachments",
+      "subsystem": "supabase/migrations",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "supabase/migrations/00061_storage_quotas.sql#public.case_attachments",
+    "boundary": "supabase/migrations/20261201000500_e1_insert_and_storage_hardening.sql#case_attachments",
+    "subsystem": "supabase/migrations",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "supabase/migrations/00061_storage_quotas.sql",
+      "supabase/tests/p2_19_attachment_owner_delete.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "The bucket is defined in migrations and mirrored in the hosted project; provider retention and replication are not part of this export boundary."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Token and cookie hardening is loop 1's scope; this loop starts after the session is established."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00061_storage_quotas.sql",
+      "supabase/tests/p2_19_attachment_owner_delete.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00061_storage_quotas.sql",
+          "supabase/tests/p2_19_attachment_owner_delete.sql"
+        ],
+        "invariant": "An attachment row is written only for the caller's own case, and deleted only by its owner or supervisor+.",
+        "method": "source",
+        "result": "PASS: row policies mirror the object policies; p2_19 and p2_31 cover owner delete and move.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20260713221000_attachment_constraints.sql%23storage.buckets::supabase%2Fmigrations%2F20260713221000_attachment_constraints.sql%23public%20%3D%20false::supabase%2Fmigrations::DATA-ISOLATION-AND-LIFECYCLE.md%23Blob%20and%20signed-reference%20overreach",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20260713221000_attachment_constraints.sql#storage.buckets",
+      "boundary": "supabase/migrations/20260713221000_attachment_constraints.sql#public = false",
+      "subsystem": "supabase/migrations",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Blob and signed-reference overreach"
+    },
+    "surface": "supabase/migrations/20260713221000_attachment_constraints.sql#storage.buckets",
+    "boundary": "supabase/migrations/20260713221000_attachment_constraints.sql#public = false",
+    "subsystem": "supabase/migrations",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Blob and signed-reference overreach",
+    "starting_paths": [
+      "supabase/migrations/20260713221000_attachment_constraints.sql",
+      "supabase/migrations/20261127000200_attachment_heic_mime.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "The bucket is defined in migrations and mirrored in the hosted project; provider retention and replication are not part of this export boundary."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Token and cookie hardening is loop 1's scope; this loop starts after the session is established."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20260713221000_attachment_constraints.sql",
+      "supabase/migrations/20261127000200_attachment_heic_mime.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20260713221000_attachment_constraints.sql",
+          "supabase/migrations/20261127000200_attachment_heic_mime.sql"
+        ],
+        "invariant": "The attachment bucket is private, size-limited and MIME-restricted at the storage layer.",
+        "method": "source",
+        "result": "PASS: one bucket, public=false, 20 MB, explicit allow-list including the HEIC additions; no avatar or public bucket exists in source or in the live project.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261126000300_storage_attachment_owner_scope.sql%23case_att_delete_owner::supabase%2Fmigrations%2F20261126000300_storage_attachment_owner_scope.sql%23case_att_delete_owner::supabase%2Fmigrations::DATA-ISOLATION-AND-LIFECYCLE.md%23Blob%20and%20signed-reference%20overreach",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql#case_att_delete_owner",
+      "boundary": "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql#case_att_delete_owner",
+      "subsystem": "supabase/migrations",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Blob and signed-reference overreach"
+    },
+    "surface": "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql#case_att_delete_owner",
+    "boundary": "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql#case_att_delete_owner",
+    "subsystem": "supabase/migrations",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Blob and signed-reference overreach",
+    "starting_paths": [
+      "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "The bucket is defined in migrations and mirrored in the hosted project; provider retention and replication are not part of this export boundary."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Token and cookie hardening is loop 1's scope; this loop starts after the session is established."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql"
+        ],
+        "invariant": "A delete touches only the caller's own object or, for supervisor+, their tenant's.",
+        "method": "source",
+        "result": "PASS: DELETE carries the same tenant and owner predicate as SELECT.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261126000300_storage_attachment_owner_scope.sql%23case_att_select_owner::supabase%2Fmigrations%2F20261126000300_storage_attachment_owner_scope.sql%23case_att_select_owner::supabase%2Fmigrations::DATA-ISOLATION-AND-LIFECYCLE.md%23Blob%20and%20signed-reference%20overreach",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql#case_att_select_owner",
+      "boundary": "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql#case_att_select_owner",
+      "subsystem": "supabase/migrations",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Blob and signed-reference overreach"
+    },
+    "surface": "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql#case_att_select_owner",
+    "boundary": "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql#case_att_select_owner",
+    "subsystem": "supabase/migrations",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Blob and signed-reference overreach",
+    "starting_paths": [
+      "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql",
+      "scripts/verify-storage-signed-url.mjs"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "The bucket is defined in migrations and mirrored in the hosted project; provider retention and replication are not part of this export boundary."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Token and cookie hardening is loop 1's scope; this loop starts after the session is established."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql",
+      "scripts/verify-storage-signed-url.mjs"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql",
+          "scripts/verify-storage-signed-url.mjs"
+        ],
+        "invariant": "An object is readable, and therefore signable, only by its tenant and owner (or supervisor+).",
+        "method": "source",
+        "result": "PASS: the policy is the signing-time control and the CI script proves tenant B's path is refused at the Storage API.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261126000300_storage_attachment_owner_scope.sql%23storage.objects::supabase%2Fmigrations%2F20261126000300_storage_attachment_owner_scope.sql%23case_att_insert_owner::supabase%2Fmigrations::DATA-ISOLATION-AND-LIFECYCLE.md%23Blob%20and%20signed-reference%20overreach",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql#storage.objects",
+      "boundary": "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql#case_att_insert_owner",
+      "subsystem": "supabase/migrations",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Blob and signed-reference overreach"
+    },
+    "surface": "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql#storage.objects",
+    "boundary": "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql#case_att_insert_owner",
+    "subsystem": "supabase/migrations",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Blob and signed-reference overreach",
+    "starting_paths": [
+      "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql",
+      "apps/web/components/CaseAttachments.tsx"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "The bucket is defined in migrations and mirrored in the hosted project; provider retention and replication are not part of this export boundary."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Token and cookie hardening is loop 1's scope; this loop starts after the session is established."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql",
+      "apps/web/components/CaseAttachments.tsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql",
+          "apps/web/components/CaseAttachments.tsx"
+        ],
+        "invariant": "An upload lands only in the caller tenant folder and, for a resident, in a case they own.",
+        "method": "source",
+        "result": "PASS: WITH CHECK pins foldername[1] to current_tenant_slug() and foldername[2] to the caller's own case ids unless supervisor+.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261201000500_e1_insert_and_storage_hardening.sql%23case_att_update_owner::supabase%2Fmigrations%2F20261201000500_e1_insert_and_storage_hardening.sql%23case_att_update_owner::supabase%2Fmigrations::DATA-ISOLATION-AND-LIFECYCLE.md%23Blob%20and%20signed-reference%20overreach",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261201000500_e1_insert_and_storage_hardening.sql#case_att_update_owner",
+      "boundary": "supabase/migrations/20261201000500_e1_insert_and_storage_hardening.sql#case_att_update_owner",
+      "subsystem": "supabase/migrations",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Blob and signed-reference overreach"
+    },
+    "surface": "supabase/migrations/20261201000500_e1_insert_and_storage_hardening.sql#case_att_update_owner",
+    "boundary": "supabase/migrations/20261201000500_e1_insert_and_storage_hardening.sql#case_att_update_owner",
+    "subsystem": "supabase/migrations",
+    "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Blob and signed-reference overreach",
+    "starting_paths": [
+      "supabase/migrations/20261201000500_e1_insert_and_storage_hardening.sql",
+      "supabase/tests/p2_31_storage_owner_update.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "The bucket is defined in migrations and mirrored in the hosted project; provider retention and replication are not part of this export boundary."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Token and cookie hardening is loop 1's scope; this loop starts after the session is established."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261201000500_e1_insert_and_storage_hardening.sql",
+      "supabase/tests/p2_31_storage_owner_update.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261201000500_e1_insert_and_storage_hardening.sql",
+          "supabase/tests/p2_31_storage_owner_update.sql"
+        ],
+        "invariant": "A rename or move keeps the object inside the caller tenant and owner folder.",
+        "method": "source",
+        "result": "PASS: UPDATE pins the tenant and the owner predicate; p2_31 covers the cross-resident move denial.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  }
+]
