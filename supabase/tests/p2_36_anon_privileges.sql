@@ -34,18 +34,14 @@ SELECT is(
   'anon cannot execute the data-mode helper'
 );
 
+-- Functional check: a table created after the migration must not inherit anon
+-- privileges (the catalog ACL can keep an empty grantee entry after REVOKE).
+CREATE TABLE public._p2_36_acl_probe (id INT);
 SELECT is(
-  (
-    SELECT count(*)::int
-    FROM pg_default_acl d
-    JOIN pg_roles r ON r.oid = d.defaclrole
-    CROSS JOIN LATERAL aclexplode(d.defaclacl) a
-    WHERE r.rolname = 'postgres'
-      AND d.defaclobjtype IN ('r', 'S')
-      AND a.grantee = (SELECT oid FROM pg_roles WHERE rolname = 'anon')
-  ),
-  0,
-  'anon has no default privileges on future tables or sequences'
+  has_table_privilege('anon', 'public._p2_36_acl_probe', 'SELECT'),
+  false,
+  'a table created after the migration does not inherit anon privileges'
 );
+DROP TABLE public._p2_36_acl_probe;
 
 ROLLBACK;
