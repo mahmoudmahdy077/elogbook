@@ -34,6 +34,9 @@ describe('requirePlatformAdmin (T17)', () => {
         })),
         mfa: {
           listFactors: vi.fn(async () => ({ data: { all: opts.factors ?? [] } })),
+          getAuthenticatorAssuranceLevel: vi.fn(async () => ({
+            data: { currentLevel: opts.aal ?? 'aal1' },
+          })),
         },
       },
       from: vi.fn(() => ({

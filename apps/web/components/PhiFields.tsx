@@ -45,11 +45,11 @@ export function PhiFields({ mrnMasked, dobMasked, entryId, tenantSlug, hasPhi }:
   return (
     <>
       <dl>
-        <dt className="text-text-muted text-xs font-medium uppercase tracking-wider">Patient MRN</dt>
+        <dt className="case-fact-label">Patient MRN</dt>
         <dd className="text-text-primary">{mrn ?? mrnMasked}</dd>
       </dl>
       <dl>
-        <dt className="text-text-muted text-xs font-medium uppercase tracking-wider">Patient DOB</dt>
+        <dt className="case-fact-label">Patient DOB</dt>
         <dd className="text-text-primary">{dob ?? dobMasked}</dd>
       </dl>
       {hasPhi && !revealed && (

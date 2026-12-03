@@ -41,63 +41,67 @@ export default function TenantCreateForm() {
     }
   }
 
-  const field =
-    'w-full rounded-lg border border-border bg-surface-solid px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
-
   return (
-    <div className="panel mb-6 p-5">
-      <h2 className="text-sm font-semibold text-text-primary">Create a tenant</h2>
-      <p className="mt-1 text-xs text-text-muted">
-        Creates an empty program. Invite its first administrator from the tenant&apos;s
-        Invites page — directors are promoted after MFA enrolment.
-      </p>
-      <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
-        <label className="text-xs text-text-muted">
-          Name
+    <section className="pf-sheet" aria-labelledby="pf-create-tenant-title">
+      <div className="pf-panel-head">
+        <h2 id="pf-create-tenant-title">Create a tenant</h2>
+        <p>
+          Creates an empty programme. Invite its first administrator from the tenant&apos;s
+          Invites page. Directors are promoted after MFA enrolment.
+        </p>
+      </div>
+      <form onSubmit={submit} className="pf-form-grid">
+        <div className="pf-field">
+          <label htmlFor="tenant-name">Name</label>
           <input
+            id="tenant-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
             placeholder="St. Mary's Surgery"
-            className={`${field} mt-1`}
+            className="pf-input"
           />
-        </label>
-        <label className="text-xs text-text-muted">
-          Slug
+        </div>
+        <div className="pf-field">
+          <label htmlFor="tenant-slug">Slug</label>
           <input
+            id="tenant-slug"
             value={slug}
             onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
             required
             placeholder="st-marys"
-            className={`${field} mt-1`}
+            className="pf-input pf-input--mono"
           />
-        </label>
-        <label className="text-xs text-text-muted">
-          Type
+        </div>
+        <div className="pf-field">
+          <label htmlFor="tenant-type">Type</label>
           <select
+            id="tenant-type"
             value={type}
             onChange={(e) => setType(e.target.value as 'institution' | 'individual')}
-            className={`${field} mt-1`}
+            className="pf-select"
           >
             <option value="institution">Institution</option>
             <option value="individual">Individual</option>
           </select>
-        </label>
-        <button
-          type="submit"
-          disabled={saving}
-          className="min-h-[44px] rounded-lg bg-primary px-4 text-sm font-medium text-text-on-primary hover:bg-primary-hover disabled:opacity-50"
-        >
-          {saving ? 'Creating…' : 'Create'}
-        </button>
+        </div>
+        <div className="pf-form-actions">
+          <button
+            type="submit"
+            disabled={saving}
+            className="pf-btn pf-btn--primary"
+          >
+            {saving ? 'Creating…' : 'Create tenant'}
+          </button>
+        </div>
       </form>
-      {error ? <p role="alert" className="mt-3 text-xs text-fg-danger">{error}</p> : null}
+      {error ? <p role="alert" className="pf-notice pf-notice--error">{error}</p> : null}
       {created ? (
-        <p role="status" className="mt-3 text-xs text-fg-success">
-          Created <code className="font-mono">{created}</code>. Open{' '}
-          <a className="underline" href={`/${created}/invites`}>/{created}/invites</a> to invite its first admin.
+        <p role="status" className="pf-notice pf-notice--success">
+          Created <code className="pf-code">{created}</code>. Open{' '}
+          <a className="pf-inline-link" href={`/${created}/invites`}>/{created}/invites</a> to invite its first admin.
         </p>
       ) : null}
-    </div>
+    </section>
   );
 }

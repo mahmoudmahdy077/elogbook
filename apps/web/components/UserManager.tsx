@@ -88,7 +88,7 @@ export default function UserManager({ tenantId, users: initialUsers, currentUser
       </div>
 
       {loading ? (
-        <div className="text-center py-8 text-text-muted">Loading users...</div>
+        <div className="text-center py-8 text-text-muted">Loading users…</div>
       ) : users.length === 0 ? (
         <div className="text-center py-8 text-text-muted">No users found</div>
       ) : (

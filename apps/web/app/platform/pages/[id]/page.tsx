@@ -22,7 +22,7 @@ export default async function PlatformPageEditor({
     .single();
   if (!page) notFound();
 
-  const { data: revisions } = await adminClient
+  const { data: revisions, error: revisionsError } = await adminClient
     .from('site_page_revisions')
     .select('id, status, created_at')
     .eq('page_id', id)
@@ -31,17 +31,26 @@ export default async function PlatformPageEditor({
 
   const row = page as { slug: string; locale: string; published_revision_id: string | null };
   return (
-    <div>
-      <h1 className="text-2xl font-bold mb-1">
-        Edit: {row.slug} ({row.locale})
-      </h1>
-      <p className="text-sm text-text-muted mb-6">
-        Public preview at <span className="font-mono text-xs">/pub/{row.slug}</span> shows the published revision only.
-      </p>
+    <div className="pf-page">
+      <div className="pf-head">
+        <div>
+          <h1>Public page: {row.slug}</h1>
+          <p>
+            A platform-authored page. The public preview shows the published revision only, not the draft.
+          </p>
+        </div>
+        <div className="pf-head__meta">
+          <span>Locale {row.locale}</span>
+          <a className="pf-inline-link" href={`/pub/${row.slug}`} target="_blank" rel="noreferrer">
+            Open public page
+          </a>
+        </div>
+      </div>
       <PageEditor
         pageId={id}
         revisions={(revisions ?? []) as { id: string; status: string; created_at: string }[]}
         publishedId={row.published_revision_id}
+        revisionsError={revisionsError ? 'Could not load revisions.' : null}
       />
     </div>
   );
