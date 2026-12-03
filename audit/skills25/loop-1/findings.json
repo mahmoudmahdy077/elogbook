@@ -1,0 +1,199 @@
+[
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "auth.cookies.secure-deployment",
+    "title": "Cookie Secure flag depends on the deployed site URL",
+    "description": "getAuthCookieOptions() sets Secure only when NODE_ENV=production, NEXT_PUBLIC_SITE_URL starts with https, and CI is not true. A production deployment with a plain-http site URL would issue session cookies without Secure.",
+    "claimed_root_cause": "The flag is derived from deployment configuration that is not in the repository.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "apps/web/lib/supabase/cookie-options.ts",
+        "line": 31,
+        "scope": "cookie options",
+        "description": "secure is computed from NODE_ENV, site URL and CI."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "apps/web/lib/supabase/cookie-options.ts",
+        "line": 31,
+        "description": "The https check is the only source of Secure in production."
+      }
+    ],
+    "blockers": [
+      "The deployed NEXT_PUBLIC_SITE_URL value is not in the repository; if it is http, production cookies lose Secure."
+    ],
+    "validation_plan": {
+      "deployment": "Owner reads the Vercel environment value or the Set-Cookie header on a production sign-in and confirms Secure is present."
+    }
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "auth.csrf.post-routes",
+    "title": "Authentication POST routes accept cross-site requests",
+    "description": "Sign-out, callback and admin auth POSTs were checked for CSRF.",
+    "claimed_root_cause": "Some auth POST handlers do not call validateOrigin themselves.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "apps/web/lib/supabase/middleware.ts",
+        "line": 13,
+        "scope": "CSRF guard",
+        "description": "All non-GET requests go through the middleware origin/Referer check before the route."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "apps/web/lib/csrf.ts",
+        "line": 13,
+        "description": "State-changing routes that need it call validateOrigin as well."
+      }
+    ],
+    "reason": "The middleware rejects a missing or cross-origin Origin for every non-GET request; SameSite=Lax is also set. No bypass was found."
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "auth.login.enumeration",
+    "title": "Login response reveals whether an account exists",
+    "description": "The login form was checked for distinct unknown-email and wrong-password responses.",
+    "claimed_root_cause": "GoTrue error text could differ for an unknown user.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "apps/web/app/login/actions.ts",
+        "line": 22,
+        "scope": "login action",
+        "description": "All sign-in failures return the same generic message."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "apps/web/app/login/actions.ts",
+        "line": 16,
+        "description": "The action normalises every error to Invalid email or password."
+      }
+    ],
+    "reason": "The response is constant; timing differences were not demonstrated and are not enough for a finding."
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "auth.mfa-recovery.issue-aal1",
+    "title": "MFA recovery codes can be minted from an AAL1 session",
+    "description": "issue_mfa_recovery_codes() only checked auth.uid(), so a stolen password session at AAL1 could mint ten recovery codes. The recovery route deliberately accepts AAL1; consuming one code removes every TOTP factor, so a password-only session can strip the second factor.",
+    "root_cause": "The SECURITY DEFINER issuance function trusted any authenticated caller and never compared the JWT aal claim or checked that a verified factor existed.",
+    "intended_behavior": "Recovery codes are minted only after a successful TOTP challenge (AAL2) for a user with a verified factor; consumption remains available at AAL1 as the lost-factor path.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/20261202000300_e2_mfa_recovery.sql",
+        "line": 40,
+        "scope": "SECURITY DEFINER issue_mfa_recovery_codes",
+        "description": "Function callable by authenticated; only auth.uid() is checked."
+      },
+      {
+        "kind": "propagation",
+        "file": "apps/web/app/api/auth/mfa/recovery/route.ts",
+        "line": 29,
+        "scope": "recovery API",
+        "description": "The route accepts AAL1 by design (requireMfa:false) and consumes a code."
+      },
+      {
+        "kind": "sink",
+        "file": "apps/web/lib/supabase/mfa-admin.ts",
+        "line": 29,
+        "scope": "GoTrue factor administration",
+        "description": "Consuming a valid code deletes every TOTP factor for the user."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/20261202000300_e2_mfa_recovery.sql",
+        "line": 47,
+        "description": "Issuance reads auth.uid() only; no aal or factor check in the shipped body."
+      },
+      {
+        "file": "supabase/tests/e2_04_recovery_aal2.sql",
+        "line": 30,
+        "description": "The new test shows AAL1 issuance must be refused; it failed before the fix migration."
+      },
+      {
+        "file": "supabase/migrations/20261202000400_e2_recovery_aal2.sql",
+        "line": 24,
+        "description": "Fix requires aal2 and a verified factor before minting."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authentication_level",
+        "description": "Attacker holds a valid AAL1 session (password or stolen cookie) for a user who has a verified factor."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "An attacker with a stolen password session but no TOTP code.",
+      "payloads": [
+        "SELECT public.issue_mfa_recovery_codes();",
+        "POST /api/auth/mfa/recovery {\"code\":\"<returned code>\"}"
+      ],
+      "instructions": [
+        "Sign in with the victim password (AAL1).",
+        "Call the issuance RPC and read the ten codes.",
+        "Post one code to the recovery route to remove all factors."
+      ],
+      "observed_result": "Before the fix, AAL1 issuance returned ten codes and one code removed every factor (e2_04 red). After the fix, AAL1 issuance raises 42501 and consumption still works (green)."
+    },
+    "remediation": {
+      "strategy": "Require the JWT aal claim to be aal2 and a verified factor before minting codes; keep consumption at AAL1 with single-use, rate limiting and factor removal.",
+      "code_changes": [
+        {
+          "file_name": "supabase/migrations/20261202000400_e2_recovery_aal2.sql",
+          "fixed_code": "IF v_aal <> 'aal2' THEN RAISE EXCEPTION ... 42501; END IF; IF NOT EXISTS (SELECT 1 FROM auth.mfa_factors WHERE user_id=v_uid AND status='verified') THEN RAISE ... END IF;"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "medium",
+        "reason": "Requires a stolen AAL1 session or password; no unauthenticated path."
+      },
+      "impact": {
+        "score": "high",
+        "reason": "Removes every MFA factor, defeating the second factor for that account."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "Source path, red test and green fix all reproduced in the local database."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "auth.rate-limits.gotrue",
+    "title": "Account-level brute force depends on GoTrue limits",
+    "description": "The app enforces per-IP middleware limits and a 5/min recovery key, but has no per-account login lockout. GoTrue rate-limit values in the hosted project are not visible in /auth/v1/settings or auth.instances.",
+    "claimed_root_cause": "Distributed credential throttling may rely entirely on GoTrue configuration not captured in source.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "apps/web/lib/rate-limit-redis.ts",
+        "line": 252,
+        "scope": "rate limiter",
+        "description": "Generic checkRateLimit defaults to 30/min; credential prefixes use a 5/min local budget."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "apps/web/lib/rate-limit-redis.ts",
+        "line": 45,
+        "description": "Credential key list does not include a per-account login key."
+      }
+    ],
+    "blockers": [
+      "GoTrue rate_limit_* values are only in the hosted dashboard; the public settings endpoint does not return them."
+    ],
+    "validation_plan": {
+      "deployment": "Owner reads the Auth rate limits in the Supabase dashboard, or a test project performs 20 wrong-password attempts against one account across IPs and records the lockout/429 behaviour."
+    }
+  }
+]

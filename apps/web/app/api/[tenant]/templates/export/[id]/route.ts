@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/lib/supabase/server';
+import { enforceSessionEpoch } from '@/lib/supabase/session-guard';
 import { GLOBAL_TENANT_ID } from '@elogbook/shared';
 
 async function safeCreateSupabase() {
@@ -22,6 +23,9 @@ export async function GET(
 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const epochError = await enforceSessionEpoch(supabase, user);
+  if (epochError) return epochError;
 
   const { data: profile } = await supabase
     .from('profiles')

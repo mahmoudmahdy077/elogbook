@@ -141,6 +141,17 @@ export async function POST(
       return NextResponse.json({ error: 'Target user has no email' }, { status: 400 });
     }
 
+    // An admin reset is for a compromised account: revoke existing sessions
+    // before sending the link (the recovery mail is a GoTrue flow and does not
+    // depend on our epoch).
+    const { error: bumpError } = await adminClient.rpc('bump_auth_epoch', {
+      p_user_id: (targetProfile as { user_id: string }).user_id,
+    });
+    if (bumpError) {
+      console.error('[admin/users/action] epoch bump failed:', bumpError.message);
+      return NextResponse.json({ error: 'Could not revoke existing sessions' }, { status: 500 });
+    }
+
     // generateLink() only mints a URL; the old code discarded it and still
     // told the admin an email had been sent. Ask GoTrue to send it instead.
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;

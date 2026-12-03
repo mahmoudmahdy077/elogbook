@@ -1,0 +1,1925 @@
+[
+  {
+    "coverage_id": "apps%2Fmobile%2Fapp%2F_layout.tsx::Warm%20deep%20links%2C%20notification%20handler%2C%20push%20registration::apps%2Fmobile::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/mobile/app/_layout.tsx",
+      "boundary": "Warm deep links, notification handler, push registration",
+      "subsystem": "apps/mobile",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/mobile/app/_layout.tsx",
+    "boundary": "Warm deep links, notification handler, push registration",
+    "subsystem": "apps/mobile",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/mobile/app/_layout.tsx",
+      "apps/mobile/lib/notification-handler.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/app/_layout.tsx",
+      "apps/mobile/lib/notification-handler.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/app/_layout.tsx",
+          "apps/mobile/lib/notification-handler.ts"
+        ],
+        "invariant": "Incoming URLs and notification targets pass the route guard; push registration is tied to the signed-in account.",
+        "method": "source",
+        "result": "PASS for navigation (guardDeepLink + guardPathname). FINDING F1 covers the token lifecycle; F3 is the app-switcher snapshot.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Fapp.json::Mobile%20platform%20configuration::apps%2Fmobile::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/mobile/app.json",
+      "boundary": "Mobile platform configuration",
+      "subsystem": "apps/mobile",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/mobile/app.json",
+    "boundary": "Mobile platform configuration",
+    "subsystem": "apps/mobile",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/mobile/app.json"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/app.json"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/app.json"
+        ],
+        "invariant": "Cleartext traffic is off and the custom scheme/associated domain expose no privileged route.",
+        "method": "source",
+        "result": "PASS: usesCleartextTraffic=false, scheme elogbook, https app link allow-listed by the route guard. The elogbook.app ownership is an owner-observed deployment fact (see needs_validation).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Fattachments.ts::Attachment%20validation%20and%20upload%20path::apps%2Fmobile::Resource%20and%20file%20handling",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/attachments.ts",
+      "boundary": "Attachment validation and upload path",
+      "subsystem": "apps/mobile",
+      "attack_class": "Resource and file handling"
+    },
+    "surface": "apps/mobile/lib/attachments.ts",
+    "boundary": "Attachment validation and upload path",
+    "subsystem": "apps/mobile",
+    "attack_class": "Resource and file handling",
+    "starting_paths": [
+      "apps/mobile/lib/attachments.ts",
+      "apps/mobile/lib/attachments-store.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Resource and file handling",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/attachments.ts",
+      "apps/mobile/lib/attachments-store.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/attachments.ts",
+          "apps/mobile/lib/attachments-store.ts"
+        ],
+        "invariant": "Only allow-listed MIME/size/name reach the tenant-scoped storage path, and the bytes sent are re-measured.",
+        "method": "source",
+        "result": "PASS: 10 MB bound, MIME allow-list, traversal/query rejection, byte length checked, rollback on row failure; storage RLS is loop 5.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Fauth-guard.ts::Role%20display%20hints%20vs%20authoritative%20role::apps%2Fmobile::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/auth-guard.ts",
+      "boundary": "Role display hints vs authoritative role",
+      "subsystem": "apps/mobile",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/mobile/lib/auth-guard.ts",
+    "boundary": "Role display hints vs authoritative role",
+    "subsystem": "apps/mobile",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/mobile/lib/auth-guard.ts",
+      "apps/mobile/app/(tabs)/_layout.tsx"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/auth-guard.ts",
+      "apps/mobile/app/(tabs)/_layout.tsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/auth-guard.ts",
+          "apps/mobile/app/(tabs)/_layout.tsx"
+        ],
+        "invariant": "Authorization decisions use the server role; user_metadata.role is a display hint only.",
+        "method": "source",
+        "result": "PASS: getAuthoritativeRole reads capability/profiles; tab gating uses it; getRoleFromAuth is documented display-only.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Fauthorization.ts::Sensitive%20action%20gate::apps%2Fmobile::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/authorization.ts",
+      "boundary": "Sensitive action gate",
+      "subsystem": "apps/mobile",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/mobile/lib/authorization.ts",
+    "boundary": "Sensitive action gate",
+    "subsystem": "apps/mobile",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/mobile/lib/authorization.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/authorization.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/authorization.ts"
+        ],
+        "invariant": "Approver, export and admin actions require the right role and a fresh snapshot; server enforcement stays authoritative.",
+        "method": "source",
+        "result": "PASS: role sets, freshness for case:approve/export/admin, fail-closed without capability.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Fcapability.ts::Server%20capability%20snapshot::apps%2Fmobile::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/capability.ts",
+      "boundary": "Server capability snapshot",
+      "subsystem": "apps/mobile",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/mobile/lib/capability.ts",
+    "boundary": "Server capability snapshot",
+    "subsystem": "apps/mobile",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/mobile/lib/capability.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/capability.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/capability.ts"
+        ],
+        "invariant": "Role, tenant and status come from profiles/policy through RLS, never user_metadata.",
+        "method": "source",
+        "result": "PASS: profile lookup, tenant policy default deidentified, freshness window, no metadata fallback.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Fcrypto%2Faead.ts::Encrypt-then-MAC%20envelope::apps%2Fmobile::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/crypto/aead.ts",
+      "boundary": "Encrypt-then-MAC envelope",
+      "subsystem": "apps/mobile",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": "apps/mobile/lib/crypto/aead.ts",
+    "boundary": "Encrypt-then-MAC envelope",
+    "subsystem": "apps/mobile",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      "apps/mobile/lib/crypto/aead.ts",
+      "apps/mobile/lib/crypto/aes256.ts",
+      "apps/mobile/lib/crypto/sha256.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/crypto/aead.ts",
+      "apps/mobile/lib/crypto/aes256.ts",
+      "apps/mobile/lib/crypto/sha256.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/crypto/aead.ts",
+          "apps/mobile/lib/crypto/aes256.ts",
+          "apps/mobile/lib/crypto/sha256.ts"
+        ],
+        "invariant": "PHI envelopes are authenticated and a tampered envelope is rejected before decryption.",
+        "method": "source",
+        "result": "PASS: versioned iv|tag|ciphertext, key separation, tag checked before decrypt, test vectors against Node crypto.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Fdb%2Fdatabase.ts::Local%20SQLite%20at%20rest::apps%2Fmobile::Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/db/database.ts",
+      "boundary": "Local SQLite at rest",
+      "subsystem": "apps/mobile",
+      "attack_class": "Feature abuse and data leakage"
+    },
+    "surface": "apps/mobile/lib/db/database.ts",
+    "boundary": "Local SQLite at rest",
+    "subsystem": "apps/mobile",
+    "attack_class": "Feature abuse and data leakage",
+    "starting_paths": [
+      "apps/mobile/lib/db/database.ts",
+      "apps/mobile/lib/data-access.ts",
+      "apps/mobile/lib/sync/engine.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/db/database.ts",
+      "apps/mobile/lib/data-access.ts",
+      "apps/mobile/lib/sync/engine.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/db/database.ts",
+          "apps/mobile/lib/data-access.ts",
+          "apps/mobile/lib/sync/engine.ts"
+        ],
+        "invariant": "With no SQLCipher, PHI rows are field-sealed before storage; the full pull path is not a production writer.",
+        "method": "source",
+        "result": "PASS: ADR states no SQLCipher; create/update seal MRN/DOB/field values; FULL_SYNC_ENABLED is unset, so the in-memory pull path is test-only.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Fdb%2Fencryption-key.ts::Device%20AEAD%20key%20in%20the%20platform%20keychain::apps%2Fmobile::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/db/encryption-key.ts",
+      "boundary": "Device AEAD key in the platform keychain",
+      "subsystem": "apps/mobile",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": "apps/mobile/lib/db/encryption-key.ts",
+    "boundary": "Device AEAD key in the platform keychain",
+    "subsystem": "apps/mobile",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      "apps/mobile/lib/db/encryption-key.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/db/encryption-key.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/db/encryption-key.ts"
+        ],
+        "invariant": "The per-install key is 256-bit, stored in SecureStore, and not derivable from public values.",
+        "method": "source",
+        "result": "PASS: expo-crypto CSPRNG, 32 bytes, SecureStore key, rotation/invalidate paths present.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Fdraft-store.ts::Encrypted%20case%20draft::apps%2Fmobile::Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/draft-store.ts",
+      "boundary": "Encrypted case draft",
+      "subsystem": "apps/mobile",
+      "attack_class": "Feature abuse and data leakage"
+    },
+    "surface": "apps/mobile/lib/draft-store.ts",
+    "boundary": "Encrypted case draft",
+    "subsystem": "apps/mobile",
+    "attack_class": "Feature abuse and data leakage",
+    "starting_paths": [
+      "apps/mobile/lib/draft-store.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/draft-store.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/draft-store.ts"
+        ],
+        "invariant": "A draft carrying PHI is sealed with the device key and cannot be read under another account scope.",
+        "method": "source",
+        "result": "PASS: AEAD seal, scoped key, envelope user/tenant binding, fail-closed load; the legacy plaintext remnant is the F2 finding in legacy-migration.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Fdurable-queue.ts::Encrypted%20outbox%20and%20submit_case_operation::apps%2Fmobile::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/durable-queue.ts",
+      "boundary": "Encrypted outbox and submit_case_operation",
+      "subsystem": "apps/mobile",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/mobile/lib/durable-queue.ts",
+    "boundary": "Encrypted outbox and submit_case_operation",
+    "subsystem": "apps/mobile",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/mobile/lib/durable-queue.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/durable-queue.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/durable-queue.ts"
+        ],
+        "invariant": "Queued PHI is encrypted at rest and the flush path is the fixed-schema RPC, with no service-role client.",
+        "method": "source",
+        "result": "PASS: AES envelope per item, per-account scope, bounded size/count, RPC per op, corruption quarantined; server checks are the loop-6 RPC.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Flegacy-migration.ts::Legacy%20plaintext%20stores%20and%20boot%20migration::apps%2Fmobile::Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/legacy-migration.ts",
+      "boundary": "Legacy plaintext stores and boot migration",
+      "subsystem": "apps/mobile",
+      "attack_class": "Feature abuse and data leakage"
+    },
+    "surface": "apps/mobile/lib/legacy-migration.ts",
+    "boundary": "Legacy plaintext stores and boot migration",
+    "subsystem": "apps/mobile",
+    "attack_class": "Feature abuse and data leakage",
+    "starting_paths": [
+      "apps/mobile/lib/legacy-migration.ts",
+      "apps/mobile/lib/sync.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/legacy-migration.ts",
+      "apps/mobile/lib/sync.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/legacy-migration.ts",
+          "apps/mobile/lib/sync.ts"
+        ],
+        "invariant": "Every legacy store with PHI is migrated or deleted at boot, not only from a screen.",
+        "method": "source",
+        "result": "FINDING F2 (low): the plaintext draft cleanup had no boot caller; fixed in this PR with runLegacyMigrationsOnce(), wired into sync init and unit-tested.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Flinking.ts::Deep-link%20parser%20and%20navigation::apps%2Fmobile::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/linking.ts",
+      "boundary": "Deep-link parser and navigation",
+      "subsystem": "apps/mobile",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/mobile/lib/linking.ts",
+    "boundary": "Deep-link parser and navigation",
+    "subsystem": "apps/mobile",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/mobile/lib/linking.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/linking.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/linking.ts"
+        ],
+        "invariant": "Deep links map only to known in-app routes and carry no data-read authority.",
+        "method": "source",
+        "result": "PASS: allow-listed route map and pattern; case id becomes a query id read under RLS.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Flogger.ts::Log%20scrubbing::apps%2Fmobile::Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/logger.ts",
+      "boundary": "Log scrubbing",
+      "subsystem": "apps/mobile",
+      "attack_class": "Feature abuse and data leakage"
+    },
+    "surface": "apps/mobile/lib/logger.ts",
+    "boundary": "Log scrubbing",
+    "subsystem": "apps/mobile",
+    "attack_class": "Feature abuse and data leakage",
+    "starting_paths": [
+      "apps/mobile/lib/logger.ts",
+      "apps/mobile/lib/production/telemetry.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/logger.ts",
+      "apps/mobile/lib/production/telemetry.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/logger.ts",
+          "apps/mobile/lib/production/telemetry.ts"
+        ],
+        "invariant": "PHI, tokens, URLs and ciphertext never reach logs, Sentry or analytics.",
+        "method": "source",
+        "result": "PASS: denylisted key parts, bearer/query/hex scrubbing, info silent in production; telemetry applies scrubEventProperties.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Fnotifications.ts::Approval%20polling::apps%2Fmobile::Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/notifications.ts",
+      "boundary": "Approval polling",
+      "subsystem": "apps/mobile",
+      "attack_class": "Feature abuse and data leakage"
+    },
+    "surface": "apps/mobile/lib/notifications.ts",
+    "boundary": "Approval polling",
+    "subsystem": "apps/mobile",
+    "attack_class": "Feature abuse and data leakage",
+    "starting_paths": [
+      "apps/mobile/lib/notifications.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/notifications.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/notifications.ts"
+        ],
+        "invariant": "The poll reads only rows RLS allows for the resident and caches no PHI.",
+        "method": "source",
+        "result": "PASS: bounded 100 rows, resident filter, RLS authority, only a timestamp in AsyncStorage.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Foffline-queue.ts::Legacy%20v2%20queue%20reader::apps%2Fmobile::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/offline-queue.ts",
+      "boundary": "Legacy v2 queue reader",
+      "subsystem": "apps/mobile",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/mobile/lib/offline-queue.ts",
+    "boundary": "Legacy v2 queue reader",
+    "subsystem": "apps/mobile",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/mobile/lib/offline-queue.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/offline-queue.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/offline-queue.ts"
+        ],
+        "invariant": "The legacy queue is not a live write path and its items are re-enqueued, not replayed blindly.",
+        "method": "source",
+        "result": "PASS: deprecated header, sync never flushes it, only legacy-migration reads it; `flushQueue` has no production caller.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Fproduction%2Fcrash-recovery.ts::Dormant%20plaintext%20WAL::apps%2Fmobile::Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/production/crash-recovery.ts",
+      "boundary": "Dormant plaintext WAL",
+      "subsystem": "apps/mobile",
+      "attack_class": "Feature abuse and data leakage"
+    },
+    "surface": "apps/mobile/lib/production/crash-recovery.ts",
+    "boundary": "Dormant plaintext WAL",
+    "subsystem": "apps/mobile",
+    "attack_class": "Feature abuse and data leakage",
+    "starting_paths": [
+      "apps/mobile/lib/production/crash-recovery.ts",
+      "apps/mobile/lib/db/storage.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/production/crash-recovery.ts",
+      "apps/mobile/lib/db/storage.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/production/crash-recovery.ts",
+          "apps/mobile/lib/db/storage.ts"
+        ],
+        "invariant": "A dormant store that would hold plaintext PHI has no production caller and is documented as unusable.",
+        "method": "source",
+        "result": "PASS: no callers found for walWrite/saveSyncCheckpoint/getPreference; both files carry a DORMANT header.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Fquery.ts::Bounded%20typed%20projections::apps%2Fmobile::Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/query.ts",
+      "boundary": "Bounded typed projections",
+      "subsystem": "apps/mobile",
+      "attack_class": "Feature abuse and data leakage"
+    },
+    "surface": "apps/mobile/lib/query.ts",
+    "boundary": "Bounded typed projections",
+    "subsystem": "apps/mobile",
+    "attack_class": "Feature abuse and data leakage",
+    "starting_paths": [
+      "apps/mobile/lib/query.ts",
+      "apps/mobile/app/(tabs)/case-detail.tsx",
+      "apps/mobile/app/(tabs)/analytics.tsx"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/query.ts",
+      "apps/mobile/app/(tabs)/case-detail.tsx",
+      "apps/mobile/app/(tabs)/analytics.tsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/query.ts",
+          "apps/mobile/app/(tabs)/case-detail.tsx",
+          "apps/mobile/app/(tabs)/analytics.tsx"
+        ],
+        "invariant": "List queries declare projections and page bounds; PHI reveal is logged and the share message carries no PHI.",
+        "method": "source",
+        "result": "PASS: CASE_* projections, 100-row cap, tenant+resident scope; reveal logs a hash; analytics share is counts and goals only.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Froute-guard.ts::Tab%2C%20menu%20and%20deep-link%20route%20guards::apps%2Fmobile::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/route-guard.ts",
+      "boundary": "Tab, menu and deep-link route guards",
+      "subsystem": "apps/mobile",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/mobile/lib/route-guard.ts",
+    "boundary": "Tab, menu and deep-link route guards",
+    "subsystem": "apps/mobile",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/mobile/lib/route-guard.ts",
+      "apps/mobile/lib/routes.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/route-guard.ts",
+      "apps/mobile/lib/routes.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/route-guard.ts",
+          "apps/mobile/lib/routes.ts"
+        ],
+        "invariant": "A guarded route is refused without capability; mutating targets need a fresh snapshot; unknown hosts are refused.",
+        "method": "source",
+        "result": "PASS: ROUTE_GUARDS map, module flags, guardDeepLink/guardPathname; cold-start screens re-check roles or rely on RLS (see rejected candidate).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Fsecure-store.ts::Generic%20SecureStore%20wrappers::apps%2Fmobile::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/secure-store.ts",
+      "boundary": "Generic SecureStore wrappers",
+      "subsystem": "apps/mobile",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": "apps/mobile/lib/secure-store.ts",
+    "boundary": "Generic SecureStore wrappers",
+    "subsystem": "apps/mobile",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      "apps/mobile/lib/secure-store.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/secure-store.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/secure-store.ts"
+        ],
+        "invariant": "SecureStore failures never downgrade a secret to plaintext storage.",
+        "method": "source",
+        "result": "PASS: helpers read/write SecureStore only; a failure returns null or no-op, and the biometric preference fails closed to off.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Fsecurity%2Faudit-trail.ts::Local%20PHI%20access%20audit%20buffer::apps%2Fmobile::Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/security/audit-trail.ts",
+      "boundary": "Local PHI access audit buffer",
+      "subsystem": "apps/mobile",
+      "attack_class": "Feature abuse and data leakage"
+    },
+    "surface": "apps/mobile/lib/security/audit-trail.ts",
+    "boundary": "Local PHI access audit buffer",
+    "subsystem": "apps/mobile",
+    "attack_class": "Feature abuse and data leakage",
+    "starting_paths": [
+      "apps/mobile/lib/security/audit-trail.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/security/audit-trail.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/security/audit-trail.ts"
+        ],
+        "invariant": "The audit buffer stores a hash, never raw PHI, and is per-account scoped.",
+        "method": "source",
+        "result": "PASS: SHA-256 digest only, scoped key, 500-entry ring, disposed on sign-out; the boot migration now scopes it (F2).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Fsession-disposal.ts::Sign-out%20account-context%20disposal::apps%2Fmobile::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/session-disposal.ts",
+      "boundary": "Sign-out account-context disposal",
+      "subsystem": "apps/mobile",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/mobile/lib/session-disposal.ts",
+    "boundary": "Sign-out account-context disposal",
+    "subsystem": "apps/mobile",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/mobile/lib/session-disposal.ts",
+      "apps/mobile/lib/push.ts",
+      "apps/mobile/app/(tabs)/profile.tsx"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/session-disposal.ts",
+      "apps/mobile/lib/push.ts",
+      "apps/mobile/app/(tabs)/profile.tsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/session-disposal.ts",
+          "apps/mobile/lib/push.ts",
+          "apps/mobile/app/(tabs)/profile.tsx"
+        ],
+        "invariant": "Sign-out stops workers, wipes the outgoing draft, quarantines queues and removes this device's push identity.",
+        "method": "source",
+        "result": "FINDING F1 (medium): the token row was left active and the next account could not claim it; fixed with unregisterPushToken() on sign-out and the register_push_token RPC.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Fsession.ts::Boot%20session%20and%20capability%20barrier::apps%2Fmobile::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/session.ts",
+      "boundary": "Boot session and capability barrier",
+      "subsystem": "apps/mobile",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/mobile/lib/session.ts",
+    "boundary": "Boot session and capability barrier",
+    "subsystem": "apps/mobile",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/mobile/lib/session.ts",
+      "apps/mobile/lib/account-context.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/session.ts",
+      "apps/mobile/lib/account-context.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/session.ts",
+          "apps/mobile/lib/account-context.ts"
+        ],
+        "invariant": "Protected routes render only after a server capability snapshot resolves; no session operates on metadata alone.",
+        "method": "source",
+        "result": "PASS: bootSession gates the stack, suspended accounts get no write scope, account context populated before stores.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fmobile%2Flib%2Fsupabase.ts::Expo%20SecureStore%20auth%20persistence::apps%2Fmobile::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "apps/mobile/lib/supabase.ts",
+      "boundary": "Expo SecureStore auth persistence",
+      "subsystem": "apps/mobile",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": "apps/mobile/lib/supabase.ts",
+    "boundary": "Expo SecureStore auth persistence",
+    "subsystem": "apps/mobile",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      "apps/mobile/lib/supabase.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+      "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Deep-link, callback, and navigation attack classes",
+      "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Application-state and device-lifecycle attack classes",
+      "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/mobile/lib/supabase.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/mobile/lib/supabase.ts"
+        ],
+        "invariant": "Auth tokens are persisted only through SecureStore; the client never falls back to AsyncStorage.",
+        "method": "source",
+        "result": "PASS: storage adapter is SecureStore-only, autoRefresh on, detectSessionInUrl off, fetch timeout bounded.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fmobile%2Froute.ts::Tenant%20push%20broadcast::apps%2Fmobile::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/admin/mobile/route.ts",
+      "boundary": "Tenant push broadcast",
+      "subsystem": "apps/mobile",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/admin/mobile/route.ts",
+    "boundary": "Tenant push broadcast",
+    "subsystem": "apps/mobile",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/admin/mobile/route.ts",
+      "apps/web/lib/notifications.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/admin/mobile/route.ts",
+      "apps/web/lib/notifications.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/admin/mobile/route.ts",
+          "apps/web/lib/notifications.ts"
+        ],
+        "invariant": "A broadcast reaches only active profiles of the caller's tenant, with tenant-scoped tokens.",
+        "method": "source",
+        "result": "PASS: requireTenantAdmin, status filter, tenant token filter, audience allow-list, audit row; loop 9 covered the route's guard.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2Fmobile%2Fv1%2Fcases%2F%5Bid%5D%2Fsubmit%2Froute.ts::Bearer%20case%20submit::apps%2Fmobile::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/mobile/v1/cases/[id]/submit/route.ts",
+      "boundary": "Bearer case submit",
+      "subsystem": "apps/mobile",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/mobile/v1/cases/[id]/submit/route.ts",
+    "boundary": "Bearer case submit",
+    "subsystem": "apps/mobile",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/mobile/v1/cases/[id]/submit/route.ts",
+      "apps/web/lib/supabase/mobile-auth.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/mobile/v1/cases/[id]/submit/route.ts",
+      "apps/web/lib/supabase/mobile-auth.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/mobile/v1/cases/[id]/submit/route.ts",
+          "apps/web/lib/supabase/mobile-auth.ts"
+        ],
+        "invariant": "The route validates the bearer with GoTrue and the epoch, bounds the id, rate-limits, and delegates to the shared core.",
+        "method": "source",
+        "result": "PASS: getUser(token), auth_epoch check, 36-char id, 20/ user+case; loop 1/9 covered the bearer primitive.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2Fplatform%2Fmobile%2Froute.ts::Global%20mobile%20controls::apps%2Fmobile::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/platform/mobile/route.ts",
+      "boundary": "Global mobile controls",
+      "subsystem": "apps/mobile",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/platform/mobile/route.ts",
+    "boundary": "Global mobile controls",
+    "subsystem": "apps/mobile",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/platform/mobile/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/platform/mobile/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/platform/mobile/route.ts"
+        ],
+        "invariant": "Only an AAL2 platform operator can read or change the global mobile config; input is bounded.",
+        "method": "source",
+        "result": "PASS: requirePlatformAdmin, CSRF origin, 16 KB cap, version/https checks, announcement bounds; loop 9 covered the platform guard.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Flib%2Fcases%2Fsubmit-entry.ts::Draft%2C%20owner%2C%20tenant%20and%20subscription%20checks::apps%2Fmobile::Business%20logic",
+    "canonical_refs": {
+      "surface": "apps/web/lib/cases/submit-entry.ts",
+      "boundary": "Draft, owner, tenant and subscription checks",
+      "subsystem": "apps/mobile",
+      "attack_class": "Business logic"
+    },
+    "surface": "apps/web/lib/cases/submit-entry.ts",
+    "boundary": "Draft, owner, tenant and subscription checks",
+    "subsystem": "apps/mobile",
+    "attack_class": "Business logic",
+    "starting_paths": [
+      "apps/web/lib/cases/submit-entry.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/lib/cases/submit-entry.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/lib/cases/submit-entry.ts"
+        ],
+        "invariant": "Only a draft/rejected entry of the caller (or a privileged reviewer) in an active, subscribed tenant reaches submit_case.",
+        "method": "source",
+        "result": "PASS: ownership/role, status, tenant status, subscription, RPC transition; loops 6/7 covered the RPC and web caller.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20260812160000_push_tokens.sql::push_tokens%20table%20and%20RLS::apps%2Fmobile::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20260812160000_push_tokens.sql",
+      "boundary": "push_tokens table and RLS",
+      "subsystem": "apps/mobile",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/20260812160000_push_tokens.sql",
+    "boundary": "push_tokens table and RLS",
+    "subsystem": "apps/mobile",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/20260812160000_push_tokens.sql",
+      "supabase/tests/p2_07_push_tokens_rls.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20260812160000_push_tokens.sql",
+      "supabase/tests/p2_07_push_tokens_rls.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20260812160000_push_tokens.sql",
+          "supabase/tests/p2_07_push_tokens_rls.sql"
+        ],
+        "invariant": "A user can only write their own token row in their own tenant; no cross-user write.",
+        "method": "source",
+        "result": "PASS: FORCE RLS, FOR ALL USING user_id=auth.uid(), WITH CHECK user_id + get_tenant_id(); p2_07 proves both directions. The same policy blocked handover, which is F1.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261127000000_mobile_app_config.sql::mobile_app_config%20tenant%20scope::apps%2Fmobile::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261127000000_mobile_app_config.sql",
+      "boundary": "mobile_app_config tenant scope",
+      "subsystem": "apps/mobile",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/20261127000000_mobile_app_config.sql",
+    "boundary": "mobile_app_config tenant scope",
+    "subsystem": "apps/mobile",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/20261127000000_mobile_app_config.sql",
+      "supabase/tests/p2_18_mobile_app_config_rls.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261127000000_mobile_app_config.sql",
+      "supabase/tests/p2_18_mobile_app_config_rls.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261127000000_mobile_app_config.sql",
+          "supabase/tests/p2_18_mobile_app_config_rls.sql"
+        ],
+        "invariant": "Tenant mobile config is readable by its members and writable only by its admins.",
+        "method": "source",
+        "result": "PASS: tenant predicates on read/write, p2_18 covers resident read/deny and admin write.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261127000400_platform_mobile_config.sql::platform_mobile_config%20RLS::apps%2Fmobile::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261127000400_platform_mobile_config.sql",
+      "boundary": "platform_mobile_config RLS",
+      "subsystem": "apps/mobile",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/20261127000400_platform_mobile_config.sql",
+    "boundary": "platform_mobile_config RLS",
+    "subsystem": "apps/mobile",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/20261127000400_platform_mobile_config.sql",
+      "supabase/tests/p2_21_platform_mobile_config.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261127000400_platform_mobile_config.sql",
+      "supabase/tests/p2_21_platform_mobile_config.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261127000400_platform_mobile_config.sql",
+          "supabase/tests/p2_21_platform_mobile_config.sql"
+        ],
+        "invariant": "Global mobile config is read-only to authenticated users and written only through the platform API.",
+        "method": "source",
+        "result": "PASS: read policy only, no write policy, service-role writes after requirePlatformAdmin; p2_21.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261202000700_push_token_handover.sql::Device%20token%20takeover%20RPC::apps%2Fmobile::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261202000700_push_token_handover.sql",
+      "boundary": "Device token takeover RPC",
+      "subsystem": "apps/mobile",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/20261202000700_push_token_handover.sql",
+    "boundary": "Device token takeover RPC",
+    "subsystem": "apps/mobile",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/20261202000700_push_token_handover.sql",
+      "supabase/tests/p3_06_push_token_handover.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+        "reason": "Provider IAM, container and dashboard settings are not in the repository; the audited controls are the app code, the routes/policies and the device keychain use."
+      },
+      {
+        "block": "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+        "reason": "Cookie/JWT issuance and session hardening are loop 1; this loop starts from an issued bearer token or mobile session."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and signing review is outside the mobile runtime boundary in this loop; EAS credentials are a standing owner item."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261202000700_push_token_handover.sql",
+      "supabase/tests/p3_06_push_token_handover.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261202000700_push_token_handover.sql",
+          "supabase/tests/p3_06_push_token_handover.sql"
+        ],
+        "invariant": "Only an active member of the JWT tenant can move a device token, and the move leaves exactly one row.",
+        "method": "source",
+        "result": "FIX for F1: SECURITY DEFINER, active profile + tenant check, token/platform bounds, delete-then-insert; p3_06 (green after the fix) and the client unit test.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  }
+]
