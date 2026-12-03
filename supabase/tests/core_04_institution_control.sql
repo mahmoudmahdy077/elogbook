@@ -100,7 +100,12 @@ SELECT is(
 
 -- ---------------------------------------------------------------------------
 -- Role change and deactivation bump the auth epoch.
+--
+-- Clear the JWT claims first: with an identity present the role-change trigger
+-- requires institution_admin/admin, and these fixture updates are the system
+-- path (auth.uid() IS NULL), like a service-role admin update.
 -- ---------------------------------------------------------------------------
+SET LOCAL request.jwt.claims TO '';
 SELECT is((SELECT auth_epoch FROM public.profiles WHERE id = '00000000-0000-0000-0000-00000000f203'), 0,
   'the resident starts at auth_epoch 0');
 UPDATE public.profiles SET role = 'supervisor' WHERE id = '00000000-0000-0000-0000-00000000f203';
