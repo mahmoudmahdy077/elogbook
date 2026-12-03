@@ -96,9 +96,12 @@ export async function submitDraftEntry(
 
   if (updateError) {
     const message = updateError.message ?? 'Could not submit the case.';
+    // CORE loop 5: the database refuses any workflow write in a suspended or
+    // archived tenant (the tenant status can change between the pre-check above
+    // and the RPC, and the mobile fallback skips the pre-check).
     const status = /not a draft|not found/i.test(message)
       ? 409
-      : /lapsed/i.test(message)
+      : /lapsed/i.test(message) || /tenant is .*(suspended|archived|not active)/i.test(message)
         ? 403
         : 500;
     return { status, body: { error: message } };

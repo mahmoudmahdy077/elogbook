@@ -295,6 +295,38 @@ describe('POST /api/[tenant]/cases/[id]/submit', () => {
     expect(body.auto_approved).toBe(true);
   });
 
+  it('returns 403 when the tenant is suspended between the check and the RPC', async () => {
+    setTableData('case_entries', [
+      { id: 'c-130', tenant_id: 't-1', resident_id: 'p-1', status: 'draft' },
+    ]);
+    setTableData('profiles', [
+      { id: 'p-1', user_id: 'u-1', role: 'resident', tenant_id: 't-1' },
+    ]);
+    setTableData('tenants', [
+      { id: 't-1', tenant_type: 'institution', status: 'active' },
+    ]);
+    setTableData('subscriptions', [
+      { tenant_id: 't-1', status: 'active' },
+    ]);
+    mockSupabase.auth.getUser.mockResolvedValue({
+      data: { user: { id: 'u-1' } },
+      error: null,
+    });
+    // The database guard refuses the transition after the pre-check.
+    mockSupabase.rpc.mockResolvedValueOnce({
+      data: null,
+      error: { message: 'Tenant is suspended: case workflow is disabled' },
+    });
+
+    const req = makePostRequest('https://app.elogbook.dev/demo/cases/c-130/submit', {
+      origin: 'https://app.elogbook.dev',
+    });
+    const params = Promise.resolve({ tenant: 'demo', id: 'c-130' });
+
+    const res = await POST(req, { params });
+    expect(res.status).toBe(403);
+  });
+
   it('returns 409 when the case is no longer a draft', async () => {
     setTableData('case_entries', [
       { id: 'c-123', tenant_id: 't-1', resident_id: 'p-1', status: 'draft' },
