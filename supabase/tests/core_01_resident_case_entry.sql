@@ -77,6 +77,10 @@ UPDATE public.case_entries SET status = 'pending'
  WHERE id IN ('00000000-0000-0000-0000-00000000d501',
               '00000000-0000-0000-0000-00000000d502',
               '00000000-0000-0000-0000-00000000d507');
+-- The write-once trigger treats a caller with no JWT claims as a resident and
+-- refuses any change to a pending row, so the fixture decisions run as a
+-- supervisor (the real reject_case caller). Tests below set the resident claims.
+SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-00000000d301","role":"authenticated","app_metadata":{"tenant_id":"00000000-0000-0000-0000-00000000d001","user_role":"supervisor"}}';
 SELECT set_config('app.case_status_rpc', 'reject:00000000-0000-0000-0000-00000000d501', true);
 UPDATE public.case_entries SET status = 'rejected' WHERE id = '00000000-0000-0000-0000-00000000d501';
 SELECT set_config('app.case_status_rpc', 'reject:00000000-0000-0000-0000-00000000d502', true);
