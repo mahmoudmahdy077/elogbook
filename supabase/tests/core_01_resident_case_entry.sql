@@ -178,6 +178,8 @@ $$, '42501', NULL, 'a lapsed subscription refuses submission');
 RESET ROLE;
 
 -- Quota: the plan allows one case; the filler is the first, the next insert fails.
+SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-00000000d304","role":"authenticated","app_metadata":{"tenant_id":"00000000-0000-0000-0000-00000000d004","user_role":"resident"}}';
+SET LOCAL ROLE authenticated;
 SELECT throws_ok($$
   INSERT INTO public.case_entries (tenant_id, resident_id, template_id, case_date, status, is_deidentified)
   VALUES ('00000000-0000-0000-0000-00000000d004','00000000-0000-0000-0000-00000000d204','00000000-0000-0000-0000-00000000d404','2026-12-02','draft',true)
@@ -188,6 +190,7 @@ SELECT is(
   false,
   'check_case_quota reports the tenant as over quota'
 );
+RESET ROLE;
 
 SELECT * FROM finish();
 ROLLBACK;
