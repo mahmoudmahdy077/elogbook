@@ -9,6 +9,7 @@ import { requirePlatformAdmin } from '../require-platform-admin';
 // never from a tenant role label — with live account status and AAL2.
 describe('requirePlatformAdmin (T17)', () => {
   const OLD_DISABLE = process.env.DISABLE_MFA;
+  const OLD_NODE_ENV = process.env.NODE_ENV;
 
   function mockSupabase(opts: {
     userId: string | null;
@@ -57,6 +58,8 @@ describe('requirePlatformAdmin (T17)', () => {
   afterEach(() => {
     if (OLD_DISABLE === undefined) delete process.env.DISABLE_MFA;
     else process.env.DISABLE_MFA = OLD_DISABLE;
+    if (OLD_NODE_ENV === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = OLD_NODE_ENV;
   });
 
   const ACTIVE_PROFILE = { id: 'p1', status: 'active' };
@@ -128,5 +131,24 @@ describe('requirePlatformAdmin (T17)', () => {
     process.env.DISABLE_MFA = 'true';
     const supabase = mockSupabase({ userId: 'u1', profile: ACTIVE_PROFILE, registry: OPERATOR });
     expect((await requirePlatformAdmin(supabase as never)).ok).toBe(true);
+  });
+
+  it('does not honor DISABLE_MFA=true in production (E2 loop 6)', async () => {
+    process.env.NODE_ENV = 'production';
+    process.env.DISABLE_MFA = 'true';
+    try {
+      const supabase = mockSupabase({
+        userId: 'u1',
+        profile: ACTIVE_PROFILE,
+        registry: OPERATOR,
+        aal: 'aal1',
+        factors: [],
+      });
+      const res = await requirePlatformAdmin(supabase as never);
+      expect(res.ok).toBe(false);
+      if (!res.ok) expect(res.error).toMatch(/MFA/i);
+    } finally {
+      delete process.env.NODE_ENV;
+    }
   });
 });
