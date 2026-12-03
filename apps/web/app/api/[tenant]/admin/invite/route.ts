@@ -4,6 +4,7 @@ import { requireTenantAdmin } from '@/lib/supabase/require-admin';
 import { NextResponse } from 'next/server';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit-redis';
 import { validateOrigin, defaultTrustedOrigins } from '@/lib/csrf';
+import { inviteExpiresAt } from '@/lib/invites';
 
 /**
  * POST /api/[tenant]/admin/invite
@@ -66,12 +67,27 @@ export async function POST(
 
   const adminClient = createServiceRoleClient();
 
+  const expiresAt = inviteExpiresAt();
+
+  // Only the newest pending invite for an address may bind a later signup.
+  // Superseding (rather than deleting) keeps the admin's history truthful.
+  const { error: supersedeError } = await adminClient
+    .from('tenant_invites')
+    .update({ status: 'expired' })
+    .eq('tenant_id', profile.tenant_id)
+    .eq('email', email)
+    .eq('status', 'pending');
+  if (supersedeError) {
+    console.error('[invite] could not supersede older pending invites:', supersedeError.message);
+  }
+
   const { error: inviteRowError } = await adminClient.from('tenant_invites').insert({
     tenant_id: profile.tenant_id,
     email,
     role: inviteRole,
     invited_by: user.id,
     status: 'pending',
+    expires_at: expiresAt.toISOString(),
   });
 
   if (inviteRowError) {

@@ -62,18 +62,19 @@ describe('getAuthContext MFA decision in production', () => {
   beforeEach(() => {
     vi.resetModules();
     process.env = { ...OLD_ENV };
-    delete process.env.DISABLE_MFA;
+    vi.stubEnv('DISABLE_MFA', '');
     h.client = makeClient();
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     process.env = OLD_ENV;
     vi.resetModules();
   });
 
   it('still requires AAL2 for a director when production carries DISABLE_MFA=true', async () => {
-    process.env.NODE_ENV = 'production';
-    process.env.DISABLE_MFA = 'true';
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('DISABLE_MFA', 'true');
 
     const { getAuthContext } = await import('../supabase/auth');
     const auth = await getAuthContext();
@@ -84,8 +85,8 @@ describe('getAuthContext MFA decision in production', () => {
   });
 
   it('keeps the documented local-dev bypass outside production', async () => {
-    process.env.NODE_ENV = 'development';
-    process.env.DISABLE_MFA = 'true';
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('DISABLE_MFA', 'true');
 
     const { getAuthContext } = await import('../supabase/auth');
     const auth = await getAuthContext();

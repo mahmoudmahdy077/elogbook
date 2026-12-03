@@ -36,12 +36,12 @@ vi.mock('next/server', () => {
 
 vi.mock('@/lib/supabase/server', () => ({
   createServerSupabase: async () => ({
+    rpc: async (fn: string, args?: unknown) => {
+      h.rpcCalls.push({ fn, args });
+      return h.rpcResult;
+    },
     auth: {
       exchangeCodeForSession: async () => ({ error: null }),
-      rpc: async (fn: string, args?: unknown) => {
-        h.rpcCalls.push({ fn, args });
-        return h.rpcResult;
-      },
       signOut: h.signOut,
       getUser: async () => ({ data: { user: { id: 'u-1', email: 'invited@example.org' } } }),
     },

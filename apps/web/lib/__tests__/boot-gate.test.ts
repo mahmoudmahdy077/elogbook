@@ -59,7 +59,7 @@ describe('production boot gate (DISABLE_MFA)', () => {
     await expect(registerNode()).rejects.toThrow(/BOOT_EXIT:1/);
 
     expect(exitSpy).toHaveBeenCalledWith(1);
-    const lines = errorSpy.mock.calls.map((call) => call.join(' ')).join('\n');
+    const lines = errorSpy.mock.calls.map((call: unknown[]) => call.join(' ')).join('\n');
     expect(lines).toMatch(/\[boot\].*DISABLE_MFA/);
     expect(lines).toMatch(/DISABLE_MFA=true is not allowed in production/);
   });
