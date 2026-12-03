@@ -44,9 +44,9 @@
 .dash-head h1 {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: clamp(1.5rem, 1.2rem + 0.8vw, 1.875rem);
+  font-size: 1.5rem;
   line-height: 1.1;
-  letter-spacing: -0.028em;
+  letter-spacing: -0.024em;
   font-weight: 600;
   color: var(--dash-ink);
   overflow-wrap: break-word;
