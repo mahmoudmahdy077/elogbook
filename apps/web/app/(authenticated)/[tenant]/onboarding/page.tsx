@@ -23,16 +23,14 @@ export default async function OnboardingPage({
   }
 
   return (
-    <div className="min-h-screen bg-backdrop flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl">
-        <OnboardingWizard
-          tenantSlug={tenantSlug}
-          profileId={auth.profile.id}
-          tenantId={auth.profile.tenant_id}
-          initialName={auth.profile.full_name}
-          initialSpecialty={auth.profile.specialty}
-        />
-      </div>
+    <div className="o-page">
+      <OnboardingWizard
+        tenantSlug={tenantSlug}
+        profileId={auth.profile.id}
+        tenantId={auth.profile.tenant_id}
+        initialName={auth.profile.full_name}
+        initialSpecialty={auth.profile.specialty}
+      />
     </div>
   );
 }

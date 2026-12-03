@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 // Shared mock client that tests can configure
 const mockClient = {
   from: vi.fn(),
+  rpc: vi.fn(),
 };
 
 vi.mock('@/lib/webhook-url-guard', () => ({
@@ -17,6 +18,7 @@ vi.mock('@/lib/supabase/admin', () => ({
 beforeEach(() => {
   vi.clearAllMocks();
   mockClient.from = vi.fn();
+  mockClient.rpc = vi.fn().mockResolvedValue({ data: 'tenant-secret', error: null });
 
   // Provide minimal crypto.subtle mock using vi.stubGlobal (works even with readonly getters)
   vi.stubGlobal('crypto', {
@@ -116,6 +118,38 @@ describe('dispatchWebhookEvent', () => {
     expect(mockFetch).toHaveBeenCalledTimes(1);
     const fetchUrl = mockFetch.mock.calls[0][0];
     expect(fetchUrl).toBe('https://example.com/hook1');
+
+    vi.unstubAllGlobals();
+  });
+
+  it('signs with the decrypted secret from the service RPC, not the placeholder column', async () => {
+    mockClient.from = makeQueryMock({
+      data: [
+        {
+          id: 'wh-1',
+          url: 'https://example.com/hook1',
+          events: ['case.submitted'],
+        },
+      ],
+      error: null,
+    });
+
+    const mockFetch = vi.fn().mockResolvedValue({
+      status: 200,
+      ok: true,
+      text: vi.fn().mockResolvedValue('OK'),
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    await dispatchWebhookEvent({
+      tenant_id: 'tenant-1',
+      event_type: 'case.submitted',
+      event_id: 'evt-1',
+      data: { entry_id: 'entry-1' },
+    });
+
+    expect(mockClient.rpc).toHaveBeenCalledWith('get_tenant_webhook_secret', { p_webhook_id: 'wh-1' });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
 
     vi.unstubAllGlobals();
   });

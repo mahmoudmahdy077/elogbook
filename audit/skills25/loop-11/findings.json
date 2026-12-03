@@ -1,0 +1,342 @@
+[
+  {
+    "verdict": "rejected",
+    "fingerprint": "mobile/deeplink/cold-start-bypasses-guard",
+    "title": "A cold-start deep link bypasses the route guard",
+    "description": "The warm Linking listener calls guardDeepLink, but Expo Router also handles the initial URL from the file-based routes.",
+    "claimed_root_cause": "An OS link such as elogbook://approvals can open a tab on cold start without guardDeepLink.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "apps/mobile/app/_layout.tsx",
+        "line": 263,
+        "scope": "Linking.addEventListener('url')",
+        "description": "Only warm links run through guardDeepLink."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "apps/mobile/app/(tabs)/approvals.tsx",
+        "line": 130,
+        "description": "The screen re-checks the role and renders a denial for non-approvers."
+      },
+      {
+        "file": "apps/mobile/lib/route-guard.ts",
+        "line": 95,
+        "description": "The guard is documented as client UX; server RLS and the RPCs are authoritative for data."
+      },
+      {
+        "file": "supabase/tests/p2_30_case_insert_matrix.sql",
+        "line": 1,
+        "description": "Case inserts are role/owner constrained in the database, so a hidden screen cannot create data the caller could not already create."
+      }
+    ],
+    "reason": "Every cold-start target either re-checks the role in the screen or reads/writes only through RLS and the constrained RPCs. The missing guard is a defense-in-depth gap on an affordance, not a demonstrated data boundary violation; no principal gains a record it could not request. Recorded, not fixed."
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "mobile/device/app-switcher-snapshot-phi",
+    "title": "The app switcher snapshot may keep PHI on screen with no privacy overlay",
+    "description": "The root layout prevents screen capture (Android) and handles AppState for biometrics, but it renders no blank or blurred overlay while the app is inactive. If the OS captures the recents snapshot before the biometric gate appears, the last case screen, including MRN/DOB, is visible in the app switcher.",
+    "claimed_root_cause": "No privacy overlay is mounted on AppState inactive/background; BiometricGate only becomes visible on return to active.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "apps/mobile/app/_layout.tsx",
+        "line": 208,
+        "scope": "AppState change handler",
+        "description": "The handler records the background time and shows the biometric gate on return; it does not cover the screen while inactive."
+      },
+      {
+        "kind": "sink",
+        "file": "apps/mobile/app/_layout.tsx",
+        "line": 297,
+        "scope": "<ScreenshotAwareLayout> around the tab stack",
+        "description": "Screenshot prevention is installed; no privacy view replaces the content on background."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "apps/mobile/app/_layout.tsx",
+        "line": 93,
+        "description": "ScreenshotAwareLayout only wires preventScreenCapture and the screenshot-attempt toast/alert."
+      },
+      {
+        "file": "apps/mobile/components/BiometricGate.tsx",
+        "line": 1,
+        "description": "The gate is described and implemented as a resume overlay, not a background privacy screen."
+      }
+    ],
+    "blockers": [
+      "The exact timing of the iOS/Android recents snapshot relative to the AppState change is device and OS-version behaviour that source cannot establish.",
+      "The target devices' screenshot/app-switcher settings (managed-device policy) are not in the repository."
+    ],
+    "validation_plan": {
+      "local": "On a test handset with a case detail screen showing identifiers, background the app and open the app switcher; inspect the thumbnail for MRN/DOB. Repeat on iOS and Android.",
+      "deployment": "If the thumbnail shows PHI, mount an opaque privacy view on AppState inactive/background and re-test on the managed device fleet."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "mobile/legacy/plaintext-draft-no-boot-cleanup",
+    "title": "An upgraded install can keep a plaintext PHI draft in AsyncStorage indefinitely",
+    "description": "Pre-M2 builds wrote the case draft to the unscoped `case_form_draft` key. The migration to delete it exists, but the only caller is the log-case screen mount; app boot migrates the legacy queue and nothing else. A user who upgrades and never opens the case form keeps the plaintext MRN/DOB/field values in AsyncStorage.",
+    "root_cause": "migrateLegacyDraftOnce() had no boot caller. sync init called only migrateLegacyQueueOnce(), and log-case called clearLegacyPlaintextDraft() on mount, so the deletion depended on a screen the user might never visit.",
+    "intended_behavior": "Every legacy store is migrated or deleted once at app boot, independently of which screen the user opens.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "apps/mobile/lib/sync.ts",
+        "line": 152,
+        "scope": "initSync()",
+        "description": "Boot runs the durable queue flush and the legacy queue migration."
+      },
+      {
+        "kind": "propagation",
+        "file": "apps/mobile/lib/legacy-migration.ts",
+        "line": 113,
+        "scope": "migrateLegacyDraftOnce()",
+        "description": "The cleanup existed but had no boot caller before this loop."
+      },
+      {
+        "kind": "sink",
+        "file": "apps/mobile/app/(tabs)/log-case.tsx",
+        "line": 290,
+        "scope": "clearLegacyPlaintextDraft() on form mount",
+        "description": "The plaintext key was only removed when the user opened the new-case form."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "apps/mobile/lib/legacy-migration.ts",
+        "line": 95,
+        "description": "runLegacyMigrationsOnce() now calls the queue, draft and audit migrations; sync init calls it once per launch."
+      },
+      {
+        "file": "apps/mobile/lib/__tests__/legacy-migration.test.ts",
+        "line": 1,
+        "description": "Red: `runLegacyMigrationsOnce is not a function` (1 failed, 5 passed). Green after the fix: 6 passed, including the plaintext draft removal and the audit-buffer scope move."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "data_state",
+        "description": "The install still holds `case_form_draft` from a pre-M2 build with an unsaved draft."
+      },
+      {
+        "kind": "user_interaction",
+        "description": "The user never opens the new-case form after upgrading."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Someone with access to the device's app data (rooted device, unencrypted backup, or a debug build) who cannot read the keychain-held AEAD key.",
+      "payloads": [
+        "An AsyncStorage dump containing case_form_draft"
+      ],
+      "instructions": [
+        "Install a pre-M2 build, type a draft with an MRN and DOB, and leave the form.",
+        "Upgrade to the current build and launch the app without opening the new-case form.",
+        "Read AsyncStorage: the draft is still plaintext JSON; only the SecureStore key is protected."
+      ],
+      "observed_result": "The unit test seeds the legacy key and shows the boot migration now removes it; before the fix the entry point did not exist and the form-mount path was the only caller."
+    },
+    "remediation": {
+      "strategy": "One boot migration entry point, called from sync init, that deletes the plaintext draft and scopes the legacy audit buffer; keep the screen-level cleanup as a second chance.",
+      "code_changes": [
+        {
+          "file_name": "apps/mobile/lib/legacy-migration.ts",
+          "fixed_code": "export async function runLegacyMigrationsOnce(): Promise<BootMigrationResult> { const queue = await migrateLegacyQueueOnce()...; await migrateLegacyDraftOnce(); const audit = await migrateAuditBufferOnce()...; }"
+        },
+        {
+          "file_name": "apps/mobile/lib/sync.ts",
+          "fixed_code": "const legacy = await runLegacyMigrationsOnce().catch(() => ({ queue: 0, draftCleared: false, auditMoved: 0, auditQuarantined: 0 }));"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "low",
+        "reason": "Requires an install that predates the encrypted draft and a user who never opens the case form after upgrading."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "The exposed data is patient identifiers and clinical field values in plaintext, but only on a device whose app data is already reachable."
+      },
+      "overall_severity": "low"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The missing boot caller and the single mount-time cleanup are in source; the new boot test passes after the fix."
+    }
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "mobile/push/direct-upsert-token-takeover",
+    "title": "A user can take another user's push token with a direct upsert",
+    "description": "push_tokens has a unique token and a FOR ALL policy; a caller might reassign another user's row.",
+    "claimed_root_cause": "The upsert's ON CONFLICT UPDATE could write user_id for an existing token.",
+    "trace": [
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/20260812160000_push_tokens.sql",
+        "line": 20,
+        "scope": "push_tokens_own",
+        "description": "USING (user_id = auth.uid()) is evaluated on the conflicting row, and WITH CHECK on the new one."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/tests/p2_07_push_tokens_rls.sql",
+        "line": 33,
+        "description": "The test proves a user cannot insert a row for another user; the UPDATE half is denied by the same USING clause."
+      }
+    ],
+    "reason": "The direct write is denied, not exploitable. The real defect is the opposite: the legitimate next account cannot take the device over (F1). Recorded so the rejected takeover is not re-reported."
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "mobile/push/payload-phi",
+    "title": "Push payloads carry patient data",
+    "description": "Approval notifications include a case id and names.",
+    "claimed_root_cause": "notifyCaseApproval/notifyPendingApproval put reviewer and resident names in the body.",
+    "trace": [
+      {
+        "kind": "sink",
+        "file": "apps/web/lib/notifications.ts",
+        "line": 102,
+        "scope": "notifyCaseApproval body",
+        "description": "The body is 'Your case has been approved by <reviewer>' with the case UUID in data."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "apps/web/lib/notifications.ts",
+        "line": 115,
+        "description": "notifyPendingApproval names the resident, not the patient; no MRN, DOB or field values are included."
+      }
+    ],
+    "reason": "Staff names and an opaque case id are not patient identifiers, and the recipient is already a party to the case. This is not a PHI disclosure; the lock-screen exposure is covered by F3's device validation."
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "mobile/push/token-handover-stuck-to-first-account",
+    "title": "A shared phone keeps the first account's push token, so a second account cannot take the device over and keeps receiving the first account's notifications",
+    "description": "Expo push tokens are per app install, not per account. The app registers one with an upsert on `token`, but push_tokens_own requires user_id = auth.uid() for the conflicting existing row, so the next account on the same phone cannot replace it. Sign-out never removes the token row, so the first account's case-approved, case-rejected and pending-approval notifications keep being delivered to a device another person is using.",
+    "root_cause": "Token ownership is enforced per row rather than per device, and the only removal path is an admin deactivation or Expo's DeviceNotRegistered receipt. registerPushToken used a raw upsert (`onConflict: 'token'`), which needs an UPDATE policy on the previous owner's row; the policy correctly denies it, so the registration fails for the new account while the old row stays active. Sign-out disposes the account context but not the push identity.",
+    "intended_behavior": "The device token moves to the account currently signed in on that device, after an active-membership check, and the previous account stops receiving pushes there. Sign-out also removes this device's token while the session can still delete its own row.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "apps/mobile/app/(tabs)/profile.tsx",
+        "line": 338,
+        "scope": "handleSignOut()",
+        "description": "Sign-out clears the session and routes to login; it does not remove the device's push token row."
+      },
+      {
+        "kind": "propagation",
+        "file": "supabase/migrations/20260812160000_push_tokens.sql",
+        "line": 20,
+        "scope": "push_tokens_own FOR ALL USING (user_id = auth.uid())",
+        "description": "The next account's upsert conflicts on the unique token and the UPDATE half is checked against the previous owner's row, so it is denied."
+      },
+      {
+        "kind": "sink",
+        "file": "apps/mobile/lib/push.ts",
+        "line": 53,
+        "scope": "registerPushToken \u2192 supabase.rpc('register_push_token')",
+        "description": "The fixed path moves the token to the authenticated device user through the handover RPC instead of a raw upsert."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "apps/mobile/lib/push.ts",
+        "line": 49,
+        "description": "The base build upserted {tenant_id, user_id, token, ...} with onConflict 'token'; a conflicting row owned by the previous user makes the UPDATE policy fail, and the layout swallows the error."
+      },
+      {
+        "file": "supabase/migrations/20261202000700_push_token_handover.sql",
+        "line": 19,
+        "description": "register_push_token() validates auth.uid(), an active profile in get_tenant_id(), and bounded token/platform, then deletes any row with that token and inserts for the caller (SECURITY DEFINER)."
+      },
+      {
+        "file": "supabase/migrations/20261202000700_push_token_handover.sql",
+        "line": 56,
+        "description": "The delete-then-insert is the handover: the old owner's claim on the device ends here."
+      },
+      {
+        "file": "apps/mobile/lib/push.ts",
+        "line": 78,
+        "description": "unregisterPushToken() removes this device's row on sign-out, so pushes stop before the next sign-in."
+      },
+      {
+        "file": "supabase/tests/p3_06_push_token_handover.sql",
+        "line": 1,
+        "description": "Red on head 40aa8fc: `died: 42883: function public.register_push_token(unknown, unknown) does not exist`, 5 of 7 assertions failed. Green after the migration: A registers, B takes over, one row remains, suspended and anonymous callers are refused."
+      },
+      {
+        "file": "apps/mobile/lib/__tests__/push-registration.test.ts",
+        "line": 1,
+        "description": "Client regression test: red before the fix (RPC not called, unregisterPushToken missing), green after (2 passed)."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "user_interaction",
+        "description": "A device is signed out of one account and signed in to another without reinstalling the app."
+      },
+      {
+        "kind": "third_party_dependency",
+        "description": "Expo issues one push token per app install, so both accounts present the same token."
+      },
+      {
+        "kind": "data_state",
+        "description": "The first account's push_tokens row is still active; it is only removed by an admin deactivation or an Expo DeviceNotRegistered receipt."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "The second person to use a shared or handed-over phone, signed in as their own account.",
+      "payloads": [
+        "The Expo push token the device already holds (for example ExponentPushToken[device-1])"
+      ],
+      "instructions": [
+        "Sign in as account A and register the device token (row owned by A).",
+        "Sign out; the app does not delete the row.",
+        "Sign in as account B on the same install; registration upserts the same token and the UPDATE policy denies A's row.",
+        "A case approval is resolved for A; the notification is delivered to the device B is using."
+      ],
+      "observed_result": "Source path and the pgTAP test show the conflict denial and the missing handover; the live notification delivery to a second person's device is the expected consequence of the still-active row and was not exercised on a real handset."
+    },
+    "remediation": {
+      "strategy": "Treat the token as a device claim: one SECURITY DEFINER RPC validates the caller's active membership and moves the token, the client registers through it, and sign-out removes the device's own row.",
+      "code_changes": [
+        {
+          "file_name": "supabase/migrations/20261202000700_push_token_handover.sql",
+          "fixed_code": "CREATE OR REPLACE FUNCTION public.register_push_token(p_token TEXT, p_platform TEXT) ... SECURITY DEFINER ... DELETE FROM public.push_tokens WHERE token = p_token; INSERT ... VALUES (v_tenant, v_user, p_token, p_platform, true, now());"
+        },
+        {
+          "file_name": "apps/mobile/lib/push.ts",
+          "fixed_code": "const { error } = await supabase.rpc('register_push_token', { p_token: token, p_platform: platform });\n...\nexport async function unregisterPushToken(): Promise<void> { ... await supabase.from('push_tokens').delete().eq('token', token); }"
+        },
+        {
+          "file_name": "apps/mobile/app/(tabs)/profile.tsx",
+          "fixed_code": "const handleSignOut = async () => { await unregisterPushToken(); await supabase.auth.signOut(); router.replace('/login'); };"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "medium",
+        "reason": "A shared or handed-over phone with an account switch is ordinary in a hospital; no special access is needed."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "The next user receives another principal's approval activity and staff/patient-facing case text; tapping it cannot open the case under the new session, so the exposure is the notification content itself."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The RLS policy, the upsert contract and the sign-out path are in source; the pgTAP test reproduced the refusal and the fix turns it green."
+    }
+  }
+]
