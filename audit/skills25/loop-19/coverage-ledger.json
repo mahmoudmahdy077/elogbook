@@ -1,0 +1,1454 @@
+[
+  {
+    "coverage_id": ".github%2FCODEOWNERS%23review::Review%20ownership::apps%2Fci::Access%20control",
+    "canonical_refs": {
+      "surface": ".github/CODEOWNERS#review",
+      "boundary": "Review ownership",
+      "subsystem": "apps/ci",
+      "attack_class": "Access control"
+    },
+    "surface": ".github/CODEOWNERS#review",
+    "boundary": "Review ownership",
+    "subsystem": "apps/ci",
+    "attack_class": "Access control",
+    "starting_paths": [
+      ".github/CODEOWNERS"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#CI and automation attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/CODEOWNERS"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/CODEOWNERS"
+        ],
+        "invariant": "CI, schema, app and infrastructure paths have a named owner.",
+        "method": "source",
+        "result": "PASS: wildcard owner plus explicit .github, apps, packages, supabase and Docker paths. Branch protection itself is not in the repository.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": ".github%2Fdependabot.yml%23updates::Dependency%20update%20automation::apps%2Fci::Chained%20vulnerabilities%20and%20trust%20boundaries",
+    "canonical_refs": {
+      "surface": ".github/dependabot.yml#updates",
+      "boundary": "Dependency update automation",
+      "subsystem": "apps/ci",
+      "attack_class": "Chained vulnerabilities and trust boundaries"
+    },
+    "surface": ".github/dependabot.yml#updates",
+    "boundary": "Dependency update automation",
+    "subsystem": "apps/ci",
+    "attack_class": "Chained vulnerabilities and trust boundaries",
+    "starting_paths": [
+      ".github/dependabot.yml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Dependency and build-input attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/dependabot.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/dependabot.yml"
+        ],
+        "invariant": "Updates are grouped and reviewed, and security updates are enabled for npm and Actions.",
+        "method": "source",
+        "result": "PASS with a note: weekly npm/actions updates, grouped, security updates enabled; the reviewer handle is a repository setting the audit did not verify.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": ".github%2Fworkflows%23artifacts::Workflow%20artifact%20handling::apps%2Fci::Chained%20vulnerabilities%20and%20trust%20boundaries",
+    "canonical_refs": {
+      "surface": ".github/workflows#artifacts",
+      "boundary": "Workflow artifact handling",
+      "subsystem": "apps/ci",
+      "attack_class": "Chained vulnerabilities and trust boundaries"
+    },
+    "surface": ".github/workflows#artifacts",
+    "boundary": "Workflow artifact handling",
+    "subsystem": "apps/ci",
+    "attack_class": "Chained vulnerabilities and trust boundaries",
+    "starting_paths": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/codeql.yml",
+      ".github/workflows/semgrep.yml",
+      ".github/workflows/dast.yml",
+      ".github/workflows/deploy-mobile.yml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#CI and automation attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/codeql.yml",
+      ".github/workflows/semgrep.yml",
+      ".github/workflows/dast.yml",
+      ".github/workflows/deploy-mobile.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/ci.yml",
+          ".github/workflows/codeql.yml",
+          ".github/workflows/semgrep.yml",
+          ".github/workflows/dast.yml",
+          ".github/workflows/deploy-mobile.yml"
+        ],
+        "invariant": "Artifacts are uploaded by pinned actions, carry no secrets, and a downloaded artifact is never executed.",
+        "method": "source",
+        "result": "PASS: SARIF/logs/reports only; deploy-mobile downloads signed build URLs and hashes them, then uploads provenance; no workflow executes a downloaded artifact.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": ".github%2Fworkflows%23fork-exposure::Fork%20and%20pull_request%20exposure::apps%2Fci::Access%20control",
+    "canonical_refs": {
+      "surface": ".github/workflows#fork-exposure",
+      "boundary": "Fork and pull_request exposure",
+      "subsystem": "apps/ci",
+      "attack_class": "Access control"
+    },
+    "surface": ".github/workflows#fork-exposure",
+    "boundary": "Fork and pull_request exposure",
+    "subsystem": "apps/ci",
+    "attack_class": "Access control",
+    "starting_paths": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/deploy-preview.yml",
+      ".github/workflows/deploy-mobile.yml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#CI and automation attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/deploy-preview.yml",
+      ".github/workflows/deploy-mobile.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/ci.yml",
+          ".github/workflows/deploy-preview.yml",
+          ".github/workflows/deploy-mobile.yml"
+        ],
+        "invariant": "Fork PRs cannot obtain repository secrets or trigger credential-bearing builds.",
+        "method": "source",
+        "result": "PASS: no pull_request_target; deploy-mobile build is push/dispatch only with the production environment; fork-validation is secret-free; deploy-preview needs secrets and therefore fails closed on forks.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": ".github%2Fworkflows%23permissions::Workflow%20token%20scope::apps%2Fci::Access%20control",
+    "canonical_refs": {
+      "surface": ".github/workflows#permissions",
+      "boundary": "Workflow token scope",
+      "subsystem": "apps/ci",
+      "attack_class": "Access control"
+    },
+    "surface": ".github/workflows#permissions",
+    "boundary": "Workflow token scope",
+    "subsystem": "apps/ci",
+    "attack_class": "Access control",
+    "starting_paths": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/gates.yml",
+      ".github/workflows/security.yml",
+      ".github/workflows/backup.yml",
+      ".github/workflows/deploy-mobile.yml",
+      ".github/workflows/deploy-preview.yml",
+      ".github/workflows/codeql.yml",
+      ".github/workflows/container-scan.yml",
+      ".github/workflows/dast.yml",
+      ".github/workflows/sbom.yml",
+      ".github/workflows/semgrep.yml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#CI and automation attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/gates.yml",
+      ".github/workflows/security.yml",
+      ".github/workflows/backup.yml",
+      ".github/workflows/deploy-mobile.yml",
+      ".github/workflows/deploy-preview.yml",
+      ".github/workflows/codeql.yml",
+      ".github/workflows/container-scan.yml",
+      ".github/workflows/dast.yml",
+      ".github/workflows/sbom.yml",
+      ".github/workflows/semgrep.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/ci.yml",
+          ".github/workflows/gates.yml",
+          ".github/workflows/security.yml",
+          ".github/workflows/backup.yml",
+          ".github/workflows/deploy-mobile.yml",
+          ".github/workflows/deploy-preview.yml",
+          ".github/workflows/codeql.yml",
+          ".github/workflows/container-scan.yml",
+          ".github/workflows/dast.yml",
+          ".github/workflows/sbom.yml",
+          ".github/workflows/semgrep.yml"
+        ],
+        "invariant": "Each workflow declares the least repository scope it needs.",
+        "method": "source",
+        "result": "PARTIAL: eleven workflows now declare contents/read at top level (job-level overrides preserved); cd.yml remains unset and is finding N1.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": ".github%2Fworkflows%23secrets-inventory::CI%20secret%20inventory::apps%2Fci::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": ".github/workflows#secrets-inventory",
+      "boundary": "CI secret inventory",
+      "subsystem": "apps/ci",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": ".github/workflows#secrets-inventory",
+    "boundary": "CI secret inventory",
+    "subsystem": "apps/ci",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      ".github/workflows/backup.yml",
+      ".github/workflows/cd.yml",
+      ".github/workflows/ci.yml",
+      ".github/workflows/deploy-mobile.yml",
+      ".github/workflows/deploy-preview.yml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "CLOUD-AND-DEPLOYMENT.md#Configuration and secret lifecycle attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/backup.yml",
+      ".github/workflows/cd.yml",
+      ".github/workflows/ci.yml",
+      ".github/workflows/deploy-mobile.yml",
+      ".github/workflows/deploy-preview.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/backup.yml",
+          ".github/workflows/cd.yml",
+          ".github/workflows/ci.yml",
+          ".github/workflows/deploy-mobile.yml",
+          ".github/workflows/deploy-preview.yml"
+        ],
+        "invariant": "Every secret is used in the job that needs it, passed as env or action input, and never interpolated into a shell string or logged.",
+        "method": "source",
+        "result": "PASS: VERCEL_*, SUPABASE_*, EXPO_* and E2E_* are env/action inputs; no secret is echoed; the Vercel CLI masks its token in logs. Fork pull_request runs receive no secrets by GitHub design.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": ".github%2Fworkflows%23toolchain::CI%20toolchain%20pins::apps%2Fci::Chained%20vulnerabilities%20and%20trust%20boundaries",
+    "canonical_refs": {
+      "surface": ".github/workflows#toolchain",
+      "boundary": "CI toolchain pins",
+      "subsystem": "apps/ci",
+      "attack_class": "Chained vulnerabilities and trust boundaries"
+    },
+    "surface": ".github/workflows#toolchain",
+    "boundary": "CI toolchain pins",
+    "subsystem": "apps/ci",
+    "attack_class": "Chained vulnerabilities and trust boundaries",
+    "starting_paths": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/deploy-mobile.yml",
+      ".github/workflows/cd.yml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Dependency and build-input attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/deploy-mobile.yml",
+      ".github/workflows/cd.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/ci.yml",
+          ".github/workflows/deploy-mobile.yml",
+          ".github/workflows/cd.yml"
+        ],
+        "invariant": "Node, pnpm, Supabase CLI and Deno are pinned to versions the suites were validated against.",
+        "method": "source",
+        "result": "FINDING F6 (confirmed, low): deno-version floated as v2.x; Node 22/22.14.0, pnpm 9.15.0 and Supabase CLI 2.109.1 were already pinned. Deno pinned to 2.9.8.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "ci/toolchain/deno-floating"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": ".github%2Fworkflows%23uses::Third-party%20action%20resolution::apps%2Fci::Chained%20vulnerabilities%20and%20trust%20boundaries",
+    "canonical_refs": {
+      "surface": ".github/workflows#uses",
+      "boundary": "Third-party action resolution",
+      "subsystem": "apps/ci",
+      "attack_class": "Chained vulnerabilities and trust boundaries"
+    },
+    "surface": ".github/workflows#uses",
+    "boundary": "Third-party action resolution",
+    "subsystem": "apps/ci",
+    "attack_class": "Chained vulnerabilities and trust boundaries",
+    "starting_paths": [
+      ".github/workflows/backup.yml",
+      ".github/workflows/cd.yml",
+      ".github/workflows/ci.yml",
+      ".github/workflows/codeql.yml",
+      ".github/workflows/container-scan.yml",
+      ".github/workflows/dast.yml",
+      ".github/workflows/deploy-mobile.yml",
+      ".github/workflows/deploy-preview.yml",
+      ".github/workflows/gates.yml",
+      ".github/workflows/sbom.yml",
+      ".github/workflows/security.yml",
+      ".github/workflows/semgrep.yml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#CI and automation attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Dependency and build-input attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/backup.yml",
+      ".github/workflows/cd.yml",
+      ".github/workflows/ci.yml",
+      ".github/workflows/codeql.yml",
+      ".github/workflows/container-scan.yml",
+      ".github/workflows/dast.yml",
+      ".github/workflows/deploy-mobile.yml",
+      ".github/workflows/deploy-preview.yml",
+      ".github/workflows/gates.yml",
+      ".github/workflows/sbom.yml",
+      ".github/workflows/security.yml",
+      ".github/workflows/semgrep.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/backup.yml",
+          ".github/workflows/cd.yml",
+          ".github/workflows/ci.yml",
+          ".github/workflows/codeql.yml",
+          ".github/workflows/container-scan.yml",
+          ".github/workflows/dast.yml",
+          ".github/workflows/deploy-mobile.yml",
+          ".github/workflows/deploy-preview.yml",
+          ".github/workflows/gates.yml",
+          ".github/workflows/sbom.yml",
+          ".github/workflows/security.yml",
+          ".github/workflows/semgrep.yml"
+        ],
+        "invariant": "Every remote action is fetched from an immutable commit, so a retagged release cannot change what runs with repository credentials.",
+        "method": "source",
+        "result": "FINDING F1 (confirmed, medium): 85 uses: references were tag/branch pinned, including amondnet/vercel-action@v42 and supabase/setup-cli@v2 which receive tokens. Fixed: every action pinned to a 40-hex commit with its version in a comment.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "ci/actions/mutable-tags"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": ".github%2Fworkflows%2Fbackup.yml%23schedule::Nightly%20database%20backup::apps%2Fci::Access%20control",
+    "canonical_refs": {
+      "surface": ".github/workflows/backup.yml#schedule",
+      "boundary": "Nightly database backup",
+      "subsystem": "apps/ci",
+      "attack_class": "Access control"
+    },
+    "surface": ".github/workflows/backup.yml#schedule",
+    "boundary": "Nightly database backup",
+    "subsystem": "apps/ci",
+    "attack_class": "Access control",
+    "starting_paths": [
+      ".github/workflows/backup.yml",
+      "scripts/backup-db.sh"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#CI and automation attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules",
+      "CLOUD-AND-DEPLOYMENT.md#Configuration and secret lifecycle attack classes"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/backup.yml",
+      "scripts/backup-db.sh"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/backup.yml",
+          "scripts/backup-db.sh"
+        ],
+        "invariant": "Only the schedule/dispatch can run the backup; the Supabase token and database URL stay in the job environment and are not printed.",
+        "method": "source",
+        "result": "PASS: production environment, no pull_request trigger, secrets only in env, the URL is assembled in-shell and not echoed; the PostgreSQL key is fetched over HTTPS and apt verifies the signature.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": ".github%2Fworkflows%2Fcd.yml%23push-main::Production%20deploy%20credentials::apps%2Fci::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": ".github/workflows/cd.yml#push-main",
+      "boundary": "Production deploy credentials",
+      "subsystem": "apps/ci",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": ".github/workflows/cd.yml#push-main",
+    "boundary": "Production deploy credentials",
+    "subsystem": "apps/ci",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      ".github/workflows/cd.yml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#CI and automation attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules",
+      "CLOUD-AND-DEPLOYMENT.md#Configuration and secret lifecycle attack classes"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/cd.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/cd.yml"
+        ],
+        "invariant": "Production deploy runs only on main pushes, uses the production environment, and does not expose a broader token than the deploy steps need.",
+        "method": "source",
+        "result": "PARTIAL: triggers, environment and secret use are scoped; the workflow declares no permissions block, so the token scope is the repository default and the Vercel action scope is not source-visible (finding N1).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "ci/cd/default-token-scope"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": ".github%2Fworkflows%2Fci.yml%23pull-request::PR%20CI%20and%20E2E%20credentials::apps%2Fci::Access%20control",
+    "canonical_refs": {
+      "surface": ".github/workflows/ci.yml#pull-request",
+      "boundary": "PR CI and E2E credentials",
+      "subsystem": "apps/ci",
+      "attack_class": "Access control"
+    },
+    "surface": ".github/workflows/ci.yml#pull-request",
+    "boundary": "PR CI and E2E credentials",
+    "subsystem": "apps/ci",
+    "attack_class": "Access control",
+    "starting_paths": [
+      ".github/workflows/ci.yml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#CI and automation attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/ci.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/ci.yml"
+        ],
+        "invariant": "PR CI runs with read-only repository data; the E2E job cannot receive repository secrets from an untrusted workflow edit.",
+        "method": "source",
+        "result": "PARTIAL: most jobs need only the checkout; the E2E job is variable-gated and carries E2E_* secrets in a pull_request workflow with no environment protection in source (finding N2). Deno CLI now pinned.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "ci/ci/e2e-secret-exposure"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": ".github%2Fworkflows%2Fcodeql.yml%23analyze::CodeQL%20analysis::apps%2Fci::Access%20control",
+    "canonical_refs": {
+      "surface": ".github/workflows/codeql.yml#analyze",
+      "boundary": "CodeQL analysis",
+      "subsystem": "apps/ci",
+      "attack_class": "Access control"
+    },
+    "surface": ".github/workflows/codeql.yml#analyze",
+    "boundary": "CodeQL analysis",
+    "subsystem": "apps/ci",
+    "attack_class": "Access control",
+    "starting_paths": [
+      ".github/workflows/codeql.yml",
+      ".github/codeql/codeql-config.yml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#CI and automation attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/codeql.yml",
+      ".github/codeql/codeql-config.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/codeql.yml",
+          ".github/codeql/codeql-config.yml"
+        ],
+        "invariant": "The analysis job has only the permissions it needs and a pinned action set.",
+        "method": "source",
+        "result": "PASS: actions/read, contents/read, security-events/write at job level; security-and-quality pack; error severity gates the run; actions pinned.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": ".github%2Fworkflows%2Fcontainer-scan.yml%23trivy::Container%20image%20scan::apps%2Fci::Access%20control",
+    "canonical_refs": {
+      "surface": ".github/workflows/container-scan.yml#trivy",
+      "boundary": "Container image scan",
+      "subsystem": "apps/ci",
+      "attack_class": "Access control"
+    },
+    "surface": ".github/workflows/container-scan.yml#trivy",
+    "boundary": "Container image scan",
+    "subsystem": "apps/ci",
+    "attack_class": "Access control",
+    "starting_paths": [
+      ".github/workflows/container-scan.yml",
+      "apps/web/Dockerfile"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#CI and automation attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/container-scan.yml",
+      "apps/web/Dockerfile"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/container-scan.yml",
+          "apps/web/Dockerfile"
+        ],
+        "invariant": "The scan builds the image the CD pipeline would ship and gates on CRITICAL with the scanner pinned.",
+        "method": "source",
+        "result": "PASS: no push, SARIF upload with security-events/write, CRITICAL gate; the Trivy action is SHA-pinned and the image is built locally from the pinned Dockerfile.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": ".github%2Fworkflows%2Fdast.yml%23deployment-status::DAST%20target%20resolution::apps%2Fci::Chained%20vulnerabilities%20and%20trust%20boundaries",
+    "canonical_refs": {
+      "surface": ".github/workflows/dast.yml#deployment-status",
+      "boundary": "DAST target resolution",
+      "subsystem": "apps/ci",
+      "attack_class": "Chained vulnerabilities and trust boundaries"
+    },
+    "surface": ".github/workflows/dast.yml#deployment-status",
+    "boundary": "DAST target resolution",
+    "subsystem": "apps/ci",
+    "attack_class": "Chained vulnerabilities and trust boundaries",
+    "starting_paths": [
+      ".github/workflows/dast.yml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#CI and automation attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/dast.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/dast.yml"
+        ],
+        "invariant": "Event and workflow_dispatch input reach the shell only through environment variables, never interpolated into the script.",
+        "method": "source",
+        "result": "FINDING F4 (confirmed, medium): the base interpolated deployment_status.target_url, deployment.payload.web_url and inputs.target_url inside double quotes in the run script; a crafted value could break out. Fixed via env.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "ci/dast/target-interpolation"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": ".github%2Fworkflows%2Fdeploy-mobile.yml%23eas-build::Mobile%20release%20credentials%20and%20provenance::apps%2Fci::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": ".github/workflows/deploy-mobile.yml#eas-build",
+      "boundary": "Mobile release credentials and provenance",
+      "subsystem": "apps/ci",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": ".github/workflows/deploy-mobile.yml#eas-build",
+    "boundary": "Mobile release credentials and provenance",
+    "subsystem": "apps/ci",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      ".github/workflows/deploy-mobile.yml",
+      "scripts/verify-eas-provenance.mjs"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#CI and automation attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules",
+      "CLOUD-AND-DEPLOYMENT.md#Configuration and secret lifecycle attack classes"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/deploy-mobile.yml",
+      "scripts/verify-eas-provenance.mjs"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/deploy-mobile.yml",
+          "scripts/verify-eas-provenance.mjs"
+        ],
+        "invariant": "EAS builds run only on protected main pushes or manual dispatch, with the production environment; PR jobs carry no secrets.",
+        "method": "source",
+        "result": "PASS: build guarded by push/dispatch + production environment; typecheck/lint/ledger/fork-validation are secret-free; provenance binds the commit, build IDs and artifact hashes.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": ".github%2Fworkflows%2Fdeploy-preview.yml%23pull-request-preview::PR%20preview%20build::apps%2Fci::Access%20control",
+    "canonical_refs": {
+      "surface": ".github/workflows/deploy-preview.yml#pull-request-preview",
+      "boundary": "PR preview build",
+      "subsystem": "apps/ci",
+      "attack_class": "Access control"
+    },
+    "surface": ".github/workflows/deploy-preview.yml#pull-request-preview",
+    "boundary": "PR preview build",
+    "subsystem": "apps/ci",
+    "attack_class": "Access control",
+    "starting_paths": [
+      ".github/workflows/deploy-preview.yml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#CI and automation attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/deploy-preview.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/deploy-preview.yml"
+        ],
+        "invariant": "The preview deploy writes only PR comments and reads contents; the dependency tree tested is the committed lockfile.",
+        "method": "source",
+        "result": "FINDING F3 (confirmed, low): three jobs installed with --no-frozen-lockfile, so CI could resolve a tree different from the committed lockfile. Fixed to --frozen-lockfile; job permissions remain pull-requests/write + contents/read.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "ci/deploy-preview/non-frozen-lockfile"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": ".github%2Fworkflows%2Fgates.yml%23policy-gates::Repository%20policy%20gates::apps%2Fci::Access%20control",
+    "canonical_refs": {
+      "surface": ".github/workflows/gates.yml#policy-gates",
+      "boundary": "Repository policy gates",
+      "subsystem": "apps/ci",
+      "attack_class": "Access control"
+    },
+    "surface": ".github/workflows/gates.yml#policy-gates",
+    "boundary": "Repository policy gates",
+    "subsystem": "apps/ci",
+    "attack_class": "Access control",
+    "starting_paths": [
+      ".github/workflows/gates.yml",
+      "scripts/verify-ci-hardening.mjs"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#CI and automation attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/gates.yml",
+      "scripts/verify-ci-hardening.mjs"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/gates.yml",
+          "scripts/verify-ci-hardening.mjs"
+        ],
+        "invariant": "The gates run on PRs and main with read-only contents and fail closed.",
+        "method": "source",
+        "result": "PASS: contents/read at workflow level, frozen install, all gates fail closed; Gate K added in this loop for the CI hardening invariants.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": ".github%2Fworkflows%2Fsbom.yml%23release-sbom::Release%20SBOM%20generation::apps%2Fci::Chained%20vulnerabilities%20and%20trust%20boundaries",
+    "canonical_refs": {
+      "surface": ".github/workflows/sbom.yml#release-sbom",
+      "boundary": "Release SBOM generation",
+      "subsystem": "apps/ci",
+      "attack_class": "Chained vulnerabilities and trust boundaries"
+    },
+    "surface": ".github/workflows/sbom.yml#release-sbom",
+    "boundary": "Release SBOM generation",
+    "subsystem": "apps/ci",
+    "attack_class": "Chained vulnerabilities and trust boundaries",
+    "starting_paths": [
+      ".github/workflows/sbom.yml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Dependency and build-input attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Release and update attack classes"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/sbom.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/sbom.yml"
+        ],
+        "invariant": "The release job builds the SBOM from the committed lockfile with a pinned generator and writes only the release asset.",
+        "method": "source",
+        "result": "FINDING F2 (confirmed, medium): the base ran npx --yes @cyclonedx/cyclonedx-npm (latest) with contents/write on tags and installed with --no-frozen-lockfile. Fixed: 7.0.1 pinned and the install frozen.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "ci/sbom/unpinned-generator"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": ".github%2Fworkflows%2Fsecurity.yml%23dependency-audit::Dependency%20audit%20gate::apps%2Fci::Chained%20vulnerabilities%20and%20trust%20boundaries",
+    "canonical_refs": {
+      "surface": ".github/workflows/security.yml#dependency-audit",
+      "boundary": "Dependency audit gate",
+      "subsystem": "apps/ci",
+      "attack_class": "Chained vulnerabilities and trust boundaries"
+    },
+    "surface": ".github/workflows/security.yml#dependency-audit",
+    "boundary": "Dependency audit gate",
+    "subsystem": "apps/ci",
+    "attack_class": "Chained vulnerabilities and trust boundaries",
+    "starting_paths": [
+      ".github/workflows/security.yml",
+      "package.json"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Dependency and build-input attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/security.yml",
+      "package.json"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/security.yml",
+          "package.json"
+        ],
+        "invariant": "The audit gate blocks high/critical advisories and every exception is documented with its path and fix state.",
+        "method": "source",
+        "result": "PASS: high+critical counted, exceptions named (image-size, zod, picomatch) with dev-only reachability; overrides pin the fixed versions.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": ".github%2Fworkflows%2Fsemgrep.yml%23sast::SAST%20scanner%20supply%20chain::apps%2Fci::Chained%20vulnerabilities%20and%20trust%20boundaries",
+    "canonical_refs": {
+      "surface": ".github/workflows/semgrep.yml#sast",
+      "boundary": "SAST scanner supply chain",
+      "subsystem": "apps/ci",
+      "attack_class": "Chained vulnerabilities and trust boundaries"
+    },
+    "surface": ".github/workflows/semgrep.yml#sast",
+    "boundary": "SAST scanner supply chain",
+    "subsystem": "apps/ci",
+    "attack_class": "Chained vulnerabilities and trust boundaries",
+    "starting_paths": [
+      ".github/workflows/semgrep.yml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Dependency and build-input attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules",
+      "CLOUD-AND-DEPLOYMENT.md#Container and orchestration attack classes"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/semgrep.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/semgrep.yml"
+        ],
+        "invariant": "The scanner container is immutable and the custom rules gate the run.",
+        "method": "source",
+        "result": "FINDING F5 (confirmed, low): the base ran returntocorp/semgrep:latest (and the DAST workflow ghcr.io/zaproxy/zaproxy:stable); both are mutable and run on PR events with security-events/write. Fixed by digest pins.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "ci/scanners/mutable-images"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2FDockerfile%23base-image::Container%20build%20inputs::apps%2Fci::Chained%20vulnerabilities%20and%20trust%20boundaries",
+    "canonical_refs": {
+      "surface": "apps/web/Dockerfile#base-image",
+      "boundary": "Container build inputs",
+      "subsystem": "apps/ci",
+      "attack_class": "Chained vulnerabilities and trust boundaries"
+    },
+    "surface": "apps/web/Dockerfile#base-image",
+    "boundary": "Container build inputs",
+    "subsystem": "apps/ci",
+    "attack_class": "Chained vulnerabilities and trust boundaries",
+    "starting_paths": [
+      "apps/web/Dockerfile"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Dependency and build-input attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules",
+      "CLOUD-AND-DEPLOYMENT.md#Container and orchestration attack classes"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/Dockerfile"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/Dockerfile"
+        ],
+        "invariant": "Base images are immutable and the runner carries only what it needs.",
+        "method": "source",
+        "result": "FINDING F7 (confirmed, low): both node:22-alpine stages used the mutable tag. Fixed by digest. Hardening note: the runner copies the full node_modules (dev dependencies included) because Next tracing misses packages; recorded, not changed.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "ci/docker/mutable-base-image"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "pnpm-lock.yaml%23dependency-tree::Lockfile%20integrity::apps%2Fci::Chained%20vulnerabilities%20and%20trust%20boundaries",
+    "canonical_refs": {
+      "surface": "pnpm-lock.yaml#dependency-tree",
+      "boundary": "Lockfile integrity",
+      "subsystem": "apps/ci",
+      "attack_class": "Chained vulnerabilities and trust boundaries"
+    },
+    "surface": "pnpm-lock.yaml#dependency-tree",
+    "boundary": "Lockfile integrity",
+    "subsystem": "apps/ci",
+    "attack_class": "Chained vulnerabilities and trust boundaries",
+    "starting_paths": [
+      "pnpm-lock.yaml",
+      "package.json",
+      "pnpm-workspace.yaml",
+      ".pnpmfile.cjs",
+      "patches"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Dependency and build-input attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in CI."
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native target-controlled binary is built or fuzzed."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "pnpm-lock.yaml",
+      "package.json",
+      "pnpm-workspace.yaml",
+      ".pnpmfile.cjs",
+      "patches"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "pnpm-lock.yaml",
+          "package.json",
+          "pnpm-workspace.yaml",
+          ".pnpmfile.cjs",
+          "patches"
+        ],
+        "invariant": "CI installs the committed tree; overrides pin vulnerable transitive versions; patches are local files.",
+        "method": "source",
+        "result": "PASS: every install in ci/gates/deploy uses --frozen-lockfile after this loop; pnpm.overrides pin cross-spawn, node-forge, decode-uri-component and others; the audit gate documents the remaining dev-only exceptions.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  }
+]

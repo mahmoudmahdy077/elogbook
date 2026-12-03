@@ -1,0 +1,115 @@
+[
+  {
+    "verdict": "rejected",
+    "fingerprint": "admin/assign-role/app-metadata-replace",
+    "title": "A role change wipes the target's tenant and epoch claims",
+    "description": "The assign-role route writes only { user_role } through the admin update, which looked like it would replace tenant_id, auth_epoch and the provider fields.",
+    "claimed_root_cause": "GoTrue's admin user update replaces app_metadata instead of merging it.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "apps/web/app/api/[tenant]/admin/assign-role/route.ts",
+        "line": 26,
+        "scope": "POST /api/[tenant]/admin/assign-role",
+        "description": "An institution admin changes a member's role."
+      },
+      {
+        "kind": "sink",
+        "file": "apps/web/app/api/[tenant]/admin/assign-role/route.ts",
+        "line": 88,
+        "scope": "app_metadata: { user_role: role }",
+        "description": "The partial object is passed to the admin update."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "apps/web/app/api/[tenant]/admin/assign-role/route.ts",
+        "line": 88,
+        "description": "The route writes { user_role }. Checked against supabase/auth v2.50.0 internal/models/user.go:189 UpdateAppMetaData (loops the update map into the existing AppMetaData, deletes only on null) and internal/api/admin.go adminUserUpdate calls it, so top-level keys merge."
+      },
+      {
+        "file": "apps/web/app/api/[tenant]/admin/assign-role/route.ts",
+        "line": 88,
+        "description": "Same check on supabase/auth master internal/models/user.go:246 and internal/api/admin.go:364 (read 2026-12-02): still a top-level merge, so tenant_id, auth_epoch and provider survive."
+      },
+      {
+        "file": "apps/web/app/api/[tenant]/admin/users/[id]/route.ts",
+        "line": 157,
+        "description": "The other admin user update in this repository writes app_metadata the same way and is safe for the same reason; it was not changed."
+      }
+    ],
+    "reason": "GoTrue merges top-level app_metadata keys on the admin update, so { user_role } preserves tenant_id, auth_epoch and provider. The lockout does not happen. A partial write would only drop keys if the implementation replaced the object; that is not the code in v2.50.0 or master. The speculative helper and its test were removed and the route restored."
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "admin/invite/role-escalation",
+    "title": "An invite can create a privileged account",
+    "description": "The invite route accepts a role from the body.",
+    "claimed_root_cause": "An institution admin could invite a director or admin directly.",
+    "trace": [
+      {
+        "kind": "sink",
+        "file": "apps/web/app/api/[tenant]/admin/invite/route.ts",
+        "line": 76,
+        "scope": "validRoles = ['resident','supervisor']",
+        "description": "Director+ invites are refused; those roles are promoted after MFA enrolment."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/00086_security_hardening.sql",
+        "line": 15,
+        "description": "A director+ profile insert is refused without a verified factor."
+      }
+    ],
+    "reason": "The route bounds the role to resident/supervisor and the profile trigger refuses director+ without MFA, so the invite path cannot mint a privileged account."
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "admin/plans/tenant-admin-writes-catalogue",
+    "title": "A tenant admin can change the plan catalogue",
+    "description": "The plans route lists institution_admin in ADMIN_ROLES.",
+    "claimed_root_cause": "A tenant admin could create or edit subscription_plans.",
+    "trace": [
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/00004_subscription_plans.sql",
+        "line": 1,
+        "scope": "Admin can manage subscription plans",
+        "description": "The write policy requires get_user_role() = 'admin'."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "apps/web/app/api/[tenant]/admin/plans/route.ts",
+        "line": 29,
+        "description": "The route is reachable by institution_admin, but every write goes through RLS with role admin."
+      }
+    ],
+    "reason": "The route's broader role list is a UI convenience; the database policy admits only the platform admin role, so a tenant admin's write is refused."
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "admin/webhooks/ssrf",
+    "title": "A tenant webhook URL reaches internal services",
+    "description": "A tenant admin supplies the URL the server later fetches.",
+    "claimed_root_cause": "No allow-list, so http://169.254.169.254 or http://db:5432 could be fetched.",
+    "trace": [
+      {
+        "kind": "sink",
+        "file": "apps/web/lib/webhook-url-guard.ts",
+        "line": 20,
+        "scope": "assertSafeWebhookUrl",
+        "description": "Scheme, credentials, blocked hostnames and resolved IP ranges are rejected."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "apps/web/lib/webhook-url-guard.ts",
+        "line": 88,
+        "description": "Delivery disables redirects so a 30x cannot bounce to a blocked address."
+      }
+    ],
+    "reason": "The guard rejects loopback, private, CGNAT, metadata and credential-bearing URLs with DNS resolution, and delivery does not follow redirects. The residual DNS-rebinding gap is documented in the guard."
+  }
+]
