@@ -37,7 +37,7 @@ export function StatusBadge({ status, size = 'md', children, className = '', sty
   const config = statusConfig[status];
   const label = children || status.charAt(0).toUpperCase() + status.slice(1);
   const background = `color-mix(in srgb, ${config.fg} ${config.tint}%, transparent)`;
-  const border = `1px solid color-mix(in srgb, ${config.fg} 22%, transparent)`;
+  const border = `1px solid color-mix(in srgb, ${config.fg} 40%, transparent)`;
 
   return (
     <span

@@ -502,7 +502,7 @@ body {
   margin: 0 auto;
   padding: var(--o-space-2xl);
   border: 1px solid var(--o-rule);
-  border-radius: var(--o-radius-lg);
+  border-radius: var(--o-radius-xl);
   background: var(--o-surface);
   color: var(--o-ink);
 }
@@ -511,9 +511,9 @@ body {
   margin: 0;
   text-wrap: balance;
   font-family: var(--font-heading);
-  font-size: 1.25rem;
-  line-height: 1.25;
-  letter-spacing: -0.018em;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  letter-spacing: -0.024em;
   font-weight: 600;
 }
 
@@ -522,6 +522,12 @@ body {
   font-size: 0.875rem;
   line-height: 1.6;
   color: var(--o-muted);
+}
+
+.o-inline-error__actions {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--o-space-lg);
 }
 
 /* Error pages: a stopped door, not a mascot. */
