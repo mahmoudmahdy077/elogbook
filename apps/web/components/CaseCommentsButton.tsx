@@ -25,7 +25,7 @@ export default function CaseCommentsButton({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center min-h-[40px] rounded-full border border-border px-4 text-sm font-medium text-text-secondary hover:bg-backdrop transition-colors"
+          className="inline-flex items-center min-h-[40px] whitespace-nowrap rounded-full border border-border px-4 text-sm font-medium text-text-secondary hover:bg-backdrop transition-colors"
         >
           Open comments
         </button>

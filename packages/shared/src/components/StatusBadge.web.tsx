@@ -29,20 +29,20 @@ const statusConfig: Record<StatusVariant, { fg: string; tint: number }> = {
 };
 
 const sizeStyles: Record<BadgeSize, string> = {
-  sm: 'px-2 py-0.5 text-[0.65rem] gap-1',
-  md: 'px-2.5 py-1 text-[0.7rem] gap-1',
+  sm: 'px-2 py-0.5 text-xs',
+  md: 'px-2.5 py-1 text-xs',
 };
 
 export function StatusBadge({ status, size = 'md', children, className = '', style }: StatusBadgeProps) {
   const config = statusConfig[status];
   const label = children || status.charAt(0).toUpperCase() + status.slice(1);
   const background = `color-mix(in srgb, ${config.fg} ${config.tint}%, transparent)`;
-  const border = `1px solid color-mix(in srgb, ${config.fg} 22%, transparent)`;
+  const border = `1px solid color-mix(in srgb, ${config.fg} 40%, transparent)`;
 
   return (
     <span
       className={`
-        inline-flex items-center font-semibold tracking-wide
+        inline-flex items-center font-medium
         ${sizeStyles[size]}
         ${className}
       `}
@@ -54,15 +54,6 @@ export function StatusBadge({ status, size = 'md', children, className = '', sty
         ...style,
       }}
     >
-      <span
-        style={{
-          width: size === 'sm' ? 5 : 6,
-          height: size === 'sm' ? 5 : 6,
-          borderRadius: '50%',
-          backgroundColor: config.fg,
-          flexShrink: 0,
-        }}
-      />
       {label}
     </span>
   );

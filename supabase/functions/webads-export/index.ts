@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { authenticate, corsHeaders } from '../_shared/auth.ts';
+import { buildResourceAuditRows } from '../_shared/export-audit.ts';
 
 interface WebadsExportPayload {
   tenant_id: string;
@@ -213,13 +214,16 @@ serve(async (req) => {
 
   const xml = buildWebadsXml(cases, tenantId, date_from, date_to);
 
-  // Audit log
-  await serviceSupabase.from('audit_logs').insert({
-    tenant_id: tenantId,
-    user_id: (await supabase.auth.getUser()).data.user?.id,
+  // Audit log: resource_id is a uuid column, so a joined id list used to fail
+  // the insert silently and no export was recorded. One row per resident, and
+  // the export fails closed when it cannot be audited.
+  const userId = (await supabase.auth.getUser()).data.user?.id ?? null;
+  const auditRows = buildResourceAuditRows({
+    tenantId,
+    userId,
     action: 'webads_export',
-    resource_type: 'case_entries',
-    resource_id: resident_ids.join(','),
+    resourceType: 'case_entries',
+    resourceIds: resident_ids,
     changes: {
       resident_count: resident_ids.length,
       case_count: cases.length,
@@ -228,6 +232,14 @@ serve(async (req) => {
       format: 'webads_xml',
     },
   });
+  const { error: auditError } = await serviceSupabase.from('audit_logs').insert(auditRows);
+  if (auditError) {
+    console.error('Failed to write webads_export audit rows', { error: auditError.message });
+    return new Response(
+      JSON.stringify({ error: 'Export could not be audited' }),
+      { status: 500, headers: { ...headers, 'Content-Type': 'application/json' } },
+    );
+  }
 
   return new Response(xml, {
     status: 200,

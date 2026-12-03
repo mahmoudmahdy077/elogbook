@@ -1,9 +1,11 @@
 import { createServerSupabase } from '@/lib/supabase/server';
+import { enforceSessionEpoch } from '@/lib/supabase/session-guard';
 import { NextResponse } from 'next/server';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit-redis';
 import { getClientIp } from '@/lib/client-ip';
 import { validateOrigin, defaultTrustedOrigins } from '@/lib/csrf';
 import { escapeCsvCell } from '@/lib/csv';
+import { createServiceRoleClient } from '@/lib/supabase/admin';
 import type { UserRole } from '@/lib/supabase/auth';
 
 const ALLOWED_ROLES: UserRole[] = ['director', 'institution_admin', 'admin'];
@@ -55,6 +57,9 @@ export async function GET(
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+
+  const epochError = await enforceSessionEpoch(supabase, user);
+  if (epochError) return epochError;
 
   // ---- Get caller's profile + tenant ----
   const { data: profile } = await supabase
@@ -124,7 +129,13 @@ export async function GET(
   const rows = (logs ?? []) as AuditLogRow[];
 
   // ---- Log the export in the audit trail ----
-  await supabase.from('audit_logs').insert({
+  // audit_logs blocks client INSERTs (RLS: pg_trigger_depth() >= 1), so the
+  // caller's client cannot write this row. The service-role client is used
+  // only after the caller's tenant and role were verified above. If the row
+  // cannot be written the export fails closed: no bulk audit export leaves
+  // without its own audit record.
+  const adminClient = createServiceRoleClient();
+  const { error: auditError } = await adminClient.from('audit_logs').insert({
     tenant_id: profile.tenant_id,
     user_id: user.id,
     action: 'audit_export',
@@ -135,7 +146,15 @@ export async function GET(
       format,
       date_range: { start: startDate ?? null, end: endDate ?? null },
     },
-  }).maybeSingle();
+  });
+
+  if (auditError) {
+    console.error('Failed to record audit export', { error: auditError.message });
+    return NextResponse.json(
+      { error: 'Failed to record the audit export' },
+      { status: 500 },
+    );
+  }
 
   // ---- CSV response ----
   const filename = `audit-export-${new Date().toISOString().slice(0, 10)}.csv`;

@@ -1,4 +1,13 @@
 @import "tailwindcss";
+@import "./auth.css";
+@import "./dashboard.css";
+@import "./cases.css";
+@import "./case-form.css";
+@import "./admin-people.css";
+@import "./billing-reports.css";
+@import "./exports.css";
+@import "./platform.css";
+@import "./onboarding.css";
 @config "../tailwind.config.ts";
 @source "../../../packages/shared/src/**/*.{js,ts,jsx,tsx}";
 
@@ -14,6 +23,54 @@
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
   --font-heading: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
   --font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, monospace;
+
+
+  /* Design-system scale (loop 22): one spacing, radius, type and motion set.
+     Surface stylesheets alias their local names to these. */
+  --ds-space-2xs: 2px;
+  --ds-space-xs: 4px;
+  --ds-space-sm: 8px;
+  --ds-space-md: 12px;
+  --ds-space-lg: 16px;
+  --ds-space-xl: 24px;
+  --ds-space-2xl: 32px;
+  --ds-space-3xl: 48px;
+  --ds-radius-sm: 6px;
+  --ds-radius-md: 8px;
+  --ds-radius-lg: 12px;
+  --ds-radius-xl: 16px;
+  --ds-radius-pill: 999px;
+  --ds-dur-fast: 120ms;
+  --ds-dur: 160ms;
+  --ds-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ds-text-xs: 0.75rem;
+  --ds-text-sm: 0.8125rem;
+  --ds-text-base: 0.875rem;
+  --ds-text-md: 0.9375rem;
+  --ds-text-lg: 1rem;
+  --ds-text-xl: 1.5rem;
+  /* Field edges: 60% ink keeps the control edge >= 3:1 on the sheet. */
+  --ds-field-line: color-mix(in srgb, var(--color-text-primary) 60%, var(--color-surface-solid));
+
+  /* Status tokens: one pair per state, dark overrides below. */
+  --badge-draft-bg: rgba(109, 109, 115, 0.12);
+  --badge-draft-border: rgba(109, 109, 115, 0.18);
+  --badge-draft-fg: #48484A;
+  --badge-pending-bg: rgba(143, 66, 0, 0.10);
+  --badge-pending-border: rgba(143, 66, 0, 0.20);
+  --badge-pending-fg: #8F4200;
+  --badge-approved-bg: rgba(24, 107, 46, 0.10);
+  --badge-approved-border: rgba(24, 107, 46, 0.20);
+  --badge-approved-fg: #186B2E;
+  --badge-rejected-bg: rgba(194, 0, 18, 0.10);
+  --badge-rejected-border: rgba(194, 0, 18, 0.20);
+  --badge-rejected-fg: #C20012;
+  --banner-warning-bg: rgba(143, 66, 0, 0.08);
+  --banner-warning-border: rgba(143, 66, 0, 0.18);
+  --banner-warning-fg: #8F4200;
+  --banner-danger-bg: rgba(194, 0, 18, 0.08);
+  --banner-danger-border: rgba(194, 0, 18, 0.18);
+  --banner-danger-fg: #C20012;
 
   --color-backdrop: #F2F2F7;
   --color-surface: rgba(255, 255, 255, 0.72);
@@ -33,7 +90,7 @@
   --color-border: rgba(60, 60, 67, 0.10);
   --color-border-active: rgba(60, 60, 67, 0.20);
   --color-border-glow: rgba(0, 122, 255, 0.20);
-  --color-text-primary: #000000;
+  --color-text-primary: #111C2B;
   --color-text-secondary: #3C3C43;
   --color-text-muted: #6D6D73; /* mirrors clinicalTokens.text.muted (T21 drift gate); AA measured in T23 */
   --color-text-on-primary: #FFFFFF;
@@ -107,9 +164,14 @@
   --glass-bg: rgba(255, 255, 255, 0.72);
   --glass-blur: 20px;
   --glass-border: rgba(255, 255, 255, 0.6);
-  --transition-fast: 200ms cubic-bezier(0.25, 0.1, 0.25, 1);
-  --transition-medium: 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
-  --motion-default: 200ms cubic-bezier(0.25, 0.1, 0.25, 1);
+  --transition-fast: var(--ds-dur-fast) var(--ds-ease);
+  --transition-medium: var(--ds-dur) var(--ds-ease);
+  --motion-default: var(--ds-dur) var(--ds-ease);
+}
+
+html,
+body {
+  overflow-x: clip;
 }
 
 body {
@@ -141,7 +203,8 @@ h1, h2, h3 {
   .panel {
     background: var(--color-surface-solid);
     border: 1px solid var(--color-border);
-    border-radius: 0.875rem;
+    border-radius: var(--ds-radius-lg);
+    color: var(--color-text-primary);
     padding: 1.25rem;
   }
 
@@ -151,7 +214,8 @@ h1, h2, h3 {
     backdrop-filter: blur(var(--glass-blur));
     -webkit-backdrop-filter: blur(var(--glass-blur));
     border: 1px solid var(--glass-border);
-    border-radius: 0.875rem;
+    border-radius: var(--ds-radius-lg);
+    color: var(--color-text-primary);
     padding: 1.25rem;
   }
 
@@ -166,48 +230,43 @@ h1, h2, h3 {
 
 /* Status Badges — flat pills, no glow */
 .badge-draft {
-  background: rgba(109, 109, 115, 0.12);
-  color: #48484A; /* WCAG AA 5.56-8.08:1 on this tint bg (raw #6D6D73 was 4.39 on white-tint, 3.98 over #F2F2F7 glass) */
-  border: 1px solid rgba(109, 109, 115, 0.18);
+  background: var(--badge-draft-bg);
+  color: var(--badge-draft-fg);
+  border: 1px solid var(--badge-draft-border);
   padding: 2px 8px;
-  border-radius: 9999px;
-  font-size: 0.7rem;
+  border-radius: var(--ds-radius-pill);
+  font-size: var(--ds-text-xs);
   font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: none;
 }
 
 .badge-pending {
-  background: rgba(143, 66, 0, 0.10);
-  color: #8F4200; /* WCAG AA 4.62:1 on this tint bg (raw #FF9500 was 2.2:1 on white) */
-  border: 1px solid rgba(143, 66, 0, 0.20);
+  background: var(--badge-pending-bg);
+  color: var(--badge-pending-fg);
+  border: 1px solid var(--badge-pending-border);
   padding: 2px 8px;
-  border-radius: 9999px;
-  font-size: 0.7rem;
+  border-radius: var(--ds-radius-pill);
+  font-size: var(--ds-text-xs);
   font-weight: 600;
-  letter-spacing: 0.02em;
 }
 
 .badge-approved {
-  background: rgba(24, 107, 46, 0.10);
-  color: #186B2E; /* WCAG AA 4.92:1 on this tint bg (raw #34C759 was 2.22:1 on white) */
-  border: 1px solid rgba(24, 107, 46, 0.20);
+  background: var(--badge-approved-bg);
+  color: var(--badge-approved-fg);
+  border: 1px solid var(--badge-approved-border);
   padding: 2px 8px;
-  border-radius: 9999px;
-  font-size: 0.7rem;
+  border-radius: var(--ds-radius-pill);
+  font-size: var(--ds-text-xs);
   font-weight: 600;
-  letter-spacing: 0.02em;
 }
 
 .badge-rejected {
-  background: rgba(194, 0, 18, 0.10);
-  color: #C20012; /* WCAG AA 4.57:1 on this tint bg (raw #FF3B30 was 3.55:1 on white) */
-  border: 1px solid rgba(194, 0, 18, 0.20);
+  background: var(--badge-rejected-bg);
+  color: var(--badge-rejected-fg);
+  border: 1px solid var(--badge-rejected-border);
   padding: 2px 8px;
-  border-radius: 9999px;
-  font-size: 0.7rem;
+  border-radius: var(--ds-radius-pill);
+  font-size: var(--ds-text-xs);
   font-weight: 600;
-  letter-spacing: 0.02em;
 }
 
 /* Clinical data — monospace */
@@ -218,23 +277,23 @@ h1, h2, h3 {
 
 /* Banners — subtle tinted backgrounds */
 .warning-banner {
-  background: rgba(143, 66, 0, 0.08);
-  border: 1px solid rgba(143, 66, 0, 0.18);
-  color: #8F4200; /* WCAG AA 5.00:1 on this tint bg */
+  background: var(--banner-warning-bg);
+  border: 1px solid var(--banner-warning-border);
+  color: var(--banner-warning-fg); /* WCAG AA 5.00:1 on this tint bg */
 }
 
 .danger-banner {
-  background: rgba(194, 0, 18, 0.08);
-  border: 1px solid rgba(194, 0, 18, 0.18);
-  color: #C20012; /* WCAG AA 4.83:1 on this tint bg */
+  background: var(--banner-danger-bg);
+  border: 1px solid var(--banner-danger-border);
+  color: var(--banner-danger-fg); /* WCAG AA 4.83:1 on this tint bg */
 }
 
-/* Dark theme overrides */
-.dark {
+/* Dark theme overrides (token context; the app toggles .light/.dark) */
+:root:not(.light) {
   /* Note: solid-button fill steps (success/danger/warning-700) are deliberately
      kept to the darkened light-theme values further down — white label text
      needs them (the lightened dark 700s like #FF6961 fail with white text). */
-  --color-backdrop: #000000;
+  --color-backdrop: #0B0B0F;
   --color-surface: rgba(28, 28, 30, 0.72);
   --color-surface-solid: #1C1C1E;
   --color-surface-raised: rgba(44, 44, 46, 0.88);
@@ -275,6 +334,25 @@ h1, h2, h3 {
   --color-fg-approved: #30D158;
   --color-fg-rejected: #FF453A;
   --color-fg-primary: #339DFF;
+
+  --badge-draft-bg: rgba(255, 255, 255, 0.12);
+  --badge-draft-border: rgba(255, 255, 255, 0.20);
+  --badge-draft-fg: rgba(255, 255, 255, 0.72);
+  --badge-pending-bg: rgba(255, 159, 10, 0.15);
+  --badge-pending-border: rgba(255, 159, 10, 0.35);
+  --badge-pending-fg: #FF9F0A;
+  --badge-approved-bg: rgba(48, 209, 88, 0.15);
+  --badge-approved-border: rgba(48, 209, 88, 0.35);
+  --badge-approved-fg: #30D158;
+  --badge-rejected-bg: rgba(255, 69, 58, 0.15);
+  --badge-rejected-border: rgba(255, 69, 58, 0.35);
+  --badge-rejected-fg: #FF453A;
+  --banner-warning-bg: rgba(255, 159, 10, 0.12);
+  --banner-warning-border: rgba(255, 159, 10, 0.30);
+  --banner-warning-fg: #FF9F0A;
+  --banner-danger-bg: rgba(255, 69, 58, 0.12);
+  --banner-danger-border: rgba(255, 69, 58, 0.30);
+  --banner-danger-fg: #FF453A;
 
   --color-default-50: #1c1c1e;
   --color-default-100: #2c2c2e;
@@ -321,55 +399,26 @@ h1, h2, h3 {
   --color-danger-900: #FFB3AE;
 }
 
-/* Dark mode badge adjustments */
-.dark .badge-draft {
-  background: rgba(109, 109, 115, 0.18);
-  color: rgba(255, 255, 255, 0.65);
-  border-color: rgba(109, 109, 115, 0.25);
-}
-
-.dark .badge-pending {
-  background: rgba(255, 149, 0, 0.18);
-  color: #FF9F0A;
-  border-color: rgba(255, 149, 0, 0.28);
-}
-
-.dark .badge-approved {
-  background: rgba(52, 199, 89, 0.18);
-  color: #30D158;
-  border-color: rgba(52, 199, 89, 0.28);
-}
-
-.dark .badge-rejected {
-  background: rgba(255, 59, 48, 0.18);
-  color: #FF453A;
-  border-color: rgba(255, 59, 48, 0.28);
-}
-
-/* Dark mode banner adjustments */
-.dark .warning-banner {
-  background: rgba(255, 149, 0, 0.12);
-  border-color: rgba(255, 149, 0, 0.25);
-  color: #FF9F0A;
-}
-
-.dark .danger-banner {
-  background: rgba(255, 59, 48, 0.12);
-  border-color: rgba(255, 59, 48, 0.25);
-  color: #FF453A;
-}
+/* Dark mode badge/banner values live in the status tokens above. */
+.dark .badge-draft { background: var(--badge-draft-bg); color: var(--badge-draft-fg); border-color: var(--badge-draft-border); }
+.dark .badge-pending { background: var(--badge-pending-bg); color: var(--badge-pending-fg); border-color: var(--badge-pending-border); }
+.dark .badge-approved { background: var(--badge-approved-bg); color: var(--badge-approved-fg); border-color: var(--badge-approved-border); }
+.dark .badge-rejected { background: var(--badge-rejected-bg); color: var(--badge-rejected-fg); border-color: var(--badge-rejected-border); }
+.dark .warning-banner { background: var(--banner-warning-bg); border-color: var(--banner-warning-border); color: var(--banner-warning-fg); }
+.dark .danger-banner { background: var(--banner-danger-bg); border-color: var(--banner-danger-border); color: var(--banner-danger-fg); }
 
 /* Dark mode panel adjustments */
 .dark .panel {
   background: var(--color-surface-solid);
   border-color: var(--color-border);
+  color: var(--color-text-primary);
 }
 
 /* Dark mode kbd element */
 .dark kbd {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.70);
+  background: var(--color-default-100);
+  border-color: var(--color-border);
+  color: var(--color-text-secondary);
 }
 
 /* RTL support — mirror margins, paddings, and transforms for Arabic */
