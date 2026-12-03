@@ -1,0 +1,440 @@
+[
+  {
+    "verdict": "confirmed",
+    "fingerprint": "phi/case-entries/raw-columns",
+    "title": "Raw patient identifiers are still readable directly from case_entries by supervisor+/admin roles (carried from loop 17)",
+    "description": "The application treats patient_mrn and patient_dob as PHI that leaves the server only through POST /api/[tenant]/cases/[id]/phi-reveal, which writes a phi_view row. authenticated holds table-level privileges on case_entries (the 20261028 grant matrix) and RLS is row-level only, so supervisor, director, institution_admin and admin can request ?select=patient_mrn,patient_dob from PostgREST and read the raw identifiers for the whole tenant with no phi_view row. This loop re-checked the source: the grant and the tenant-wide supervisor policy are unchanged.",
+    "root_cause": "PHI protection is enforced in UI code and in the reveal endpoint, while the database grant is table-wide and RLS cannot restrict columns.",
+    "intended_behavior": "Raw patient_mrn and patient_dob leave the database only through a path that checks the caller, records phi_view, and returns the values.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/00001_schema.sql",
+        "line": 53,
+        "scope": "public.case_entries",
+        "description": "The table stores patient_mrn and patient_dob as ordinary columns exposed through PostgREST."
+      },
+      {
+        "kind": "propagation",
+        "file": "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+        "line": 23,
+        "scope": "GRANT ALL ON ALL TABLES",
+        "description": "Authenticated receives table-level SELECT, so the identifier columns cannot be withheld by the grant layer."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/00012_rls_security_fixes.sql",
+        "line": 322,
+        "scope": "Supervisor+ reads all tenant entries",
+        "description": "The row policy admits supervisor through admin to every tenant case, so the raw columns are readable for the whole tenant."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+        "line": 23,
+        "description": "GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated, service_role; the comment states RLS, not the grant, restricts rows."
+      },
+      {
+        "file": "supabase/migrations/00012_rls_security_fixes.sql",
+        "line": 322,
+        "description": "The supervisor+ policy is tenant-wide; no column privilege or view separates the identifiers."
+      },
+      {
+        "file": "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts",
+        "line": 57,
+        "description": "The intended raw path reads the columns through the same RLS-bound client and writes phi_view first; nothing prevents a direct read."
+      },
+      {
+        "file": "audit/skills25/loop-17/REPORT.md",
+        "line": 1,
+        "description": "Loop 17 confirmed the same record and deferred the schema change; this loop revalidated and records the migration plan below."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authorization_role",
+        "description": "Supervisor, director, institution_admin or admin of the tenant."
+      },
+      {
+        "kind": "system_configuration",
+        "description": "The Supabase REST endpoint is exposed to the web client, which is the deployed architecture."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "A supervisor or non-clinical institution admin of the tenant using the session token the app gives the browser.",
+      "payloads": [
+        "GET /rest/v1/case_entries?select=patient_mrn,patient_dob&limit=1000"
+      ],
+      "instructions": [
+        "Use a tenant supervisor or institution_admin session.",
+        "Request the case_entries rows with only the identifier columns selected.",
+        "Compare with audit_logs: no phi_view row is required for this read."
+      ],
+      "observed_result": "Source establishes the result: authenticated has table-level SELECT, the supervisor+ RLS policy covers every tenant row, and no column privilege or definer view stands between the request and the columns. The read returns raw identifiers with no phi_view row. No live endpoint was probed; the finding is source-derived as the loop requires."
+    },
+    "remediation": {
+      "strategy": "MIGRATION PLAN (owner decision, not applied in this loop): (1) create a definer RPC get_case_identifiers(p_case_id) that checks the caller's tenant and (for residents) ownership, writes the phi_view row and returns mrn/dob; (2) revoke table-level SELECT/INSERT/UPDATE on case_entries from authenticated and grant SELECT on every non-PHI column plus INSERT/UPDATE on patient_mrn/patient_dob for the write path (column privileges can allow writes without reads); (3) point the case list/detail at a security-invoker view that exposes a masked_mrn and no raw columns, and the edit form at the reveal RPC; (4) change phi-reveal and sync_pull_changes to use the definer read after their checks; (5) run the full db-test matrix and the mobile loop (11) against the new grants. OWNER DECISION: land it with the mobile owner because sync_pull_changes and the offline payload read the raw columns; until then the mask and reveal audit remain advisory for supervisor+/admin."
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "Any supervisor or admin can issue the request with the token the app already gives the browser; no special condition is needed."
+      },
+      "impact": {
+        "score": "high",
+        "reason": "Every patient identifier in the tenant is readable in bulk with no accounting record by roles that include non-clinical administrators, defeating the audit control the product built for exactly this data."
+      },
+      "overall_severity": "high"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The grant matrix and the RLS policy are explicit in source; the only inference is that PostgREST exposes the table, which the app's own client queries already demonstrate."
+    }
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "storage/bucket/public",
+    "title": "The case-attachment bucket is public or accepts arbitrary files",
+    "description": "A candidate claimed the storage bucket is public or its MIME/size limits are missing.",
+    "claimed_root_cause": "Bucket creation or policy configuration exposes objects or accepts any MIME type.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/20260713221000_attachment_constraints.sql",
+        "line": 11,
+        "scope": "INSERT INTO storage.buckets",
+        "description": "The bucket is created with public, file_size_limit and allowed_mime_types."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/20260825260000_storage_case_attachments_policies.sql",
+        "line": 25,
+        "scope": "storage.objects policies",
+        "description": "Access is TO authenticated and tenant-folder scoped."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/20260713221000_attachment_constraints.sql",
+        "line": 15,
+        "description": "public = false, 20 MB limit, explicit MIME list."
+      },
+      {
+        "file": "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql",
+        "line": 37,
+        "description": "Supervisor access is narrowed to the case owner relation."
+      }
+    ],
+    "reason": "The bucket is private, capped at 20 MB, restricted to an explicit MIME allowlist (HEIC added later), and every object policy is authenticated + tenant-folder scoped. No public URL or anon policy exists."
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "supabase/grants/anon-all",
+    "title": "The grant matrix gives anon ALL on every public table and sequence and the same default privileges on future objects",
+    "description": "20261028000000 restored the deployed grant matrix with GRANT ALL ON ALL TABLES/SEQUENCES IN SCHEMA public TO anon and ALTER DEFAULT PRIVILEGES for future objects. The signed-out key therefore holds SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES and TRIGGER on every public table, leaving RLS as the only gate; any missing or PUBLIC policy exposes that table, and custom_plan_features was already readable this way. Future tables inherit the same grant.",
+    "root_cause": "A blanket grant to anon was used to reproduce deployed privileges, and the default ACLs make the exposure permanent.",
+    "intended_behavior": "The signed-out role holds no public table privileges, and new tables do not inherit any.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+        "line": 24,
+        "scope": "GRANT ALL ON ALL TABLES",
+        "description": "Anon gets every table privilege in one statement."
+      },
+      {
+        "kind": "propagation",
+        "file": "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+        "line": 29,
+        "scope": "ALTER DEFAULT PRIVILEGES",
+        "description": "Future tables created by postgres inherit the same anon ALL."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/20260818140000_admin_user_management.sql",
+        "line": 74,
+        "scope": "custom_plan_features SELECT policy",
+        "description": "A policy without TO applies to PUBLIC; with the anon grant it is anonymously readable."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+        "line": 24,
+        "description": "Base: GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated, service_role."
+      },
+      {
+        "file": "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+        "line": 29,
+        "description": "Base: ALTER DEFAULT PRIVILEGES ... GRANT ALL ON TABLES TO anon."
+      },
+      {
+        "file": "supabase/migrations/20261203000100_loop21_anon_privileges.sql",
+        "line": 19,
+        "description": "Fix: REVOKE ALL ON ALL TABLES/SEQUENCES/FUNCTIONS FROM anon; revoke the anon defaults; restrict the plan-feature policy."
+      },
+      {
+        "file": "scripts/verify-supabase-grants.mjs",
+        "line": 1,
+        "description": "New replay gate: base reports 4 failures (anon ALL, plan-feature policy, two helpers); head reports OK with no anon reads."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authentication_level",
+        "description": "The caller uses only the public anon key, with no session."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "An unauthenticated caller holding the project's publishable key.",
+      "payloads": [
+        "GET /rest/v1/custom_plan_features?select=*"
+      ],
+      "instructions": [
+        "Use the anon key with no Authorization header.",
+        "Request custom_plan_features; the public SELECT policy and the anon grant return the rows.",
+        "The same grant would carry any future table whose policy forgets TO authenticated."
+      ],
+      "observed_result": "On the base migration set the gate reports anon ALL on every table and the plan-feature policy is not restricted, so the read succeeds. On the fixed head anon has no table privileges and no defaults; the gate reports no anon reads. No live project was queried."
+    },
+    "remediation": {
+      "strategy": "Revoke anon's table, sequence and function privileges and its default ACLs; restrict the plan-feature read policy to authenticated; add a replay gate that fails if a future migration restores a blanket anon grant.",
+      "code_changes": [
+        {
+          "file_name": "supabase/migrations/20261203000100_loop21_anon_privileges.sql",
+          "fixed_code": "REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon;\nREVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon;\nALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon;"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "The privileges are present for every table and inherited by new ones."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "The demonstrated read is plan-feature metadata, but the same grant would expose any table with a policy gap and hands anon write/truncate privileges that RLS does not govern for TRUNCATE."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The grant statements and the policy are explicit; the gate replays the end state."
+    }
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "supabase/grants/anon-write-path",
+    "title": "Anon can write or truncate any public table through PostgREST",
+    "description": "A candidate inferred from GRANT ALL that anon can insert, update, delete or truncate rows through the REST API.",
+    "claimed_root_cause": "The anon role holds ALL on every table, so the API accepts writes.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+        "line": 24,
+        "scope": "GRANT ALL",
+        "description": "Anon holds the privileges."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/00012_rls_security_fixes.sql",
+        "line": 1,
+        "scope": "RLS policies",
+        "description": "Every write policy is TO authenticated; no anon write policy exists."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/20261203000100_loop21_anon_privileges.sql",
+        "line": 19,
+        "description": "The privilege is removed anyway; TRUNCATE is not reachable through PostgREST regardless."
+      },
+      {
+        "file": "supabase/migrations/00002_rls_policies.sql",
+        "line": 55,
+        "description": "Write policies name authenticated/role-gated roles; anon has none."
+      }
+    ],
+    "reason": "The table grant is necessary but not sufficient: every INSERT/UPDATE/DELETE policy is scoped to authenticated or a role function, so anon writes are denied by default-deny RLS. TRUNCATE is not exposed by PostgREST. The demonstrated anon exposure is the PUBLIC SELECT policy (separate finding), not a write path."
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "supabase/policy/custom-plan-features",
+    "title": "The plan-feature SELECT policy applied to PUBLIC, so anon could read it under the blanket grant",
+    "description": "custom_plan_features had 'All authenticated can read custom plan features' FOR SELECT USING (true) without a TO clause. A policy without TO applies to every role, and with the anon table grant an unauthenticated caller could read the plan-feature catalogue.",
+    "root_cause": "A read policy was written without a role clause, and the grant layer admitted anon.",
+    "intended_behavior": "The read policy applies to authenticated only.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/20260818140000_admin_user_management.sql",
+        "line": 74,
+        "scope": "custom_plan_features SELECT",
+        "description": "The policy has no TO clause."
+      },
+      {
+        "kind": "propagation",
+        "file": "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+        "line": 24,
+        "scope": "anon table grant",
+        "description": "Anon holds SELECT on the table."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/20260818140000_admin_user_management.sql",
+        "line": 74,
+        "scope": "USING (true)",
+        "description": "Any role, including anon, passes the policy."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/20260818140000_admin_user_management.sql",
+        "line": 74,
+        "description": "Base policy: FOR SELECT USING (true) with no TO."
+      },
+      {
+        "file": "supabase/migrations/20261203000100_loop21_anon_privileges.sql",
+        "line": 33,
+        "description": "Fix: drop the PUBLIC policy and recreate it TO authenticated."
+      },
+      {
+        "file": "scripts/verify-supabase-grants.mjs",
+        "line": 1,
+        "description": "Gate failure on the base: 'custom_plan_features policy ... is not restricted to authenticated'; clean on the head."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authentication_level",
+        "description": "An unauthenticated caller with the anon key."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "A signed-out visitor using the publishable key.",
+      "payloads": [
+        "GET /rest/v1/custom_plan_features?select=*"
+      ],
+      "instructions": [
+        "Request the table with the anon key and no session.",
+        "The PUBLIC policy and the table grant return the rows."
+      ],
+      "observed_result": "Base: the gate flags the policy and the anon grant; the read is permitted by the policy expression. Head: the policy is TO authenticated and the grant is gone, so the same request returns no rows. No live project was queried."
+    },
+    "remediation": {
+      "strategy": "Scope the policy to authenticated and remove the anon grant.",
+      "code_changes": [
+        {
+          "file_name": "supabase/migrations/20261203000100_loop21_anon_privileges.sql",
+          "fixed_code": "CREATE POLICY \"Authenticated can read custom plan features\" ON public.custom_plan_features FOR SELECT TO authenticated USING (true);"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "The policy and grant are always present."
+      },
+      "impact": {
+        "score": "low",
+        "reason": "Plan feature metadata only; no tenant or clinical data."
+      },
+      "overall_severity": "low"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The policy text and the gate reproduce it."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "supabase/rpc/anon-definer-helpers",
+    "title": "Two security-definer helpers were executable by anon, one disclosing a tenant's data-mode policy",
+    "description": "invite_user (a SECURITY DEFINER no-op stub today) and tenant_identifiable_allowed (a SECURITY DEFINER helper that reads installation_policy and tenants for a supplied tenant id) had the default PUBLIC EXECUTE and no revoke. Anon could call them through PostgREST; the second returns whether a given tenant allows identifiable data, a tenant-policy fact an anonymous caller should not query.",
+    "root_cause": "Definer functions created without an explicit revoke keep PostgreSQL's default PUBLIC EXECUTE.",
+    "intended_behavior": "Only the roles that call a definer helper can execute it; the anonymous role cannot.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/00078_restore_missing_functions.sql",
+        "line": 34,
+        "scope": "invite_user",
+        "description": "SECURITY DEFINER stub, no EXECUTE revoke."
+      },
+      {
+        "kind": "propagation",
+        "file": "supabase/migrations/20260907000004_data_mode_policy.sql",
+        "line": 35,
+        "scope": "tenant_identifiable_allowed",
+        "description": "SECURITY DEFINER helper taking a tenant id, no revoke."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/20260907000004_data_mode_policy.sql",
+        "line": 48,
+        "scope": "SELECT ... FROM tenants WHERE id = p_tenant_id",
+        "description": "Returns the tenant's data-mode policy for any supplied id."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/00078_restore_missing_functions.sql",
+        "line": 34,
+        "description": "The stub is SECURITY DEFINER with no REVOKE."
+      },
+      {
+        "file": "supabase/migrations/20260907000004_data_mode_policy.sql",
+        "line": 35,
+        "description": "The helper is SECURITY DEFINER and takes p_tenant_id."
+      },
+      {
+        "file": "supabase/migrations/20261203000100_loop21_anon_privileges.sql",
+        "line": 43,
+        "description": "Fix: revoke both from PUBLIC/anon and grant authenticated/service_role."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authentication_level",
+        "description": "An unauthenticated caller with the anon key, for the helper; the stub has no effect today."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "A signed-out caller with the publishable key.",
+      "payloads": [
+        "POST /rest/v1/rpc/tenant_identifiable_allowed {\"p_tenant_id\":\"<tenant uuid>\"}"
+      ],
+      "instructions": [
+        "Call the RPC with an arbitrary tenant id.",
+        "The boolean reveals whether that tenant allows identifiable data."
+      ],
+      "observed_result": "Source: both functions have default PUBLIC EXECUTE and no revoke, so PostgREST exposes them to anon; the helper's body reads the supplied tenant. Head: the revoke removes anon execute. No live project was queried."
+    },
+    "remediation": {
+      "strategy": "Revoke EXECUTE from PUBLIC/anon on the two helpers and grant only authenticated/service_role.",
+      "code_changes": [
+        {
+          "file_name": "supabase/migrations/20261203000100_loop21_anon_privileges.sql",
+          "fixed_code": "REVOKE ALL ON FUNCTION public.invite_user(TEXT, UUID, TEXT, TEXT) FROM PUBLIC, anon;\nREVOKE ALL ON FUNCTION public.tenant_identifiable_allowed(UUID) FROM PUBLIC, anon;"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "medium",
+        "reason": "The functions are exposed whenever the API is reachable, but the stub is inert and tenant ids are UUIDs."
+      },
+      "impact": {
+        "score": "low",
+        "reason": "A tenant-level policy boolean; the stub would become a future write path if implemented."
+      },
+      "overall_severity": "low"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The default EXECUTE and the missing revokes are explicit; the gate fails on the base."
+    }
+  }
+]

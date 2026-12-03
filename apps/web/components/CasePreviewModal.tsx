@@ -19,8 +19,6 @@ interface CaseDetail {
   case_date: string;
   status: string;
   is_deidentified: boolean;
-  patient_mrn: string | null;
-  patient_dob: string | null;
   field_values: Record<string, unknown>;
   profiles: { full_name: string; specialty: string | null }[];
   case_templates: { name: string; specialty: string; fields: TemplateField[] }[];
@@ -42,6 +40,9 @@ export default function CasePreviewModal({ isOpen, entryId, tenantSlug, onClose 
   const [actionLoading, setActionLoading] = useState<'approve' | 'reject' | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmReject, setConfirmReject] = useState(false);
+  const [phi, setPhi] = useState<{ mrn: string | null; dob: string | null } | null>(null);
+  const [revealing, setRevealing] = useState(false);
+  const [revealError, setRevealError] = useState<string | null>(null);
   const reduceMotion = useReducedMotion();
   const panelRef = useRef<HTMLDivElement>(null);
   const supabase = createClient();
@@ -54,7 +55,7 @@ export default function CasePreviewModal({ isOpen, entryId, tenantSlug, onClose 
     const { data, error: fetchErr } = await supabase
       .from('case_entries')
       .select(`
-        id, case_date, status, is_deidentified, patient_mrn, patient_dob, field_values,
+        id, case_date, status, is_deidentified, field_values,
         profiles:resident_id(full_name, specialty),
         case_templates:template_id(name, specialty, fields),
         approval_requests(id, status, comment, requested_at)
@@ -77,6 +78,8 @@ export default function CasePreviewModal({ isOpen, entryId, tenantSlug, onClose 
       setComment('');
       setActionError(null);
       setConfirmReject(false);
+      setPhi(null);
+      setRevealError(null);
     }
   }, [isOpen, entryId, fetchCase]);
 
@@ -102,6 +105,30 @@ export default function CasePreviewModal({ isOpen, entryId, tenantSlug, onClose 
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
   }, [isOpen, onClose]);
+
+  const revealPhi = async () => {
+    if (!caseData) return;
+    setRevealing(true);
+    setRevealError(null);
+    try {
+      const res = await fetch(`/api/${tenantSlug}/cases/${caseData.id}/phi-reveal`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        mrn?: string | null;
+        dob?: string | null;
+        revealed?: boolean;
+        error?: string;
+      };
+      if (!res.ok) throw new Error(data.error || 'Could not reveal identifiers.');
+      setPhi({ mrn: data.revealed ? data.mrn ?? null : null, dob: data.revealed ? data.dob ?? null : null });
+    } catch (err) {
+      setRevealError(err instanceof Error ? err.message : 'Network error.');
+    } finally {
+      setRevealing(false);
+    }
+  };
 
   const handleAction = async (action: 'approve' | 'reject') => {
     if (!caseData) return;
@@ -224,19 +251,38 @@ export default function CasePreviewModal({ isOpen, entryId, tenantSlug, onClose 
                   </div>
 
                   {/* Patient Info */}
-                  {!caseData.is_deidentified && (caseData.patient_mrn || caseData.patient_dob) && (
-                    <div className="grid grid-cols-2 gap-4">
-                      {caseData.patient_mrn && (
-                        <div>
-                          <p className="text-xs font-medium text-text-muted uppercase tracking-wider">Patient MRN</p>
-                          <p className="text-sm font-medium text-text-primary mt-0.5">{caseData.patient_mrn}</p>
+                  {!caseData.is_deidentified && (
+                    <div>
+                      <p className="text-xs font-medium text-text-muted uppercase tracking-wider">Patient identifiers</p>
+                      {phi ? (
+                        <>
+                          <div className="grid grid-cols-2 gap-4 mt-1">
+                            <div>
+                              <p className="text-xs text-text-muted">MRN</p>
+                              <p className="text-sm font-medium text-text-primary">{phi.mrn ?? '—'}</p>
+                            </div>
+                            <div>
+                              <p className="text-xs text-text-muted">DOB</p>
+                              <p className="text-sm font-medium text-text-primary">{phi.dob ?? '—'}</p>
+                            </div>
+                          </div>
+                          <p className="text-xs text-text-muted mt-1">Revealed and recorded in the audit trail.</p>
+                        </>
+                      ) : (
+                        <div className="flex items-center gap-3 mt-1">
+                          <p className="text-sm text-text-muted">Identifiers are hidden.</p>
+                          <button
+                            type="button"
+                            onClick={() => void revealPhi()}
+                            disabled={revealing}
+                            className="inline-flex items-center rounded-full border border-border px-3 py-1.5 text-sm font-medium text-text-secondary hover:bg-neutral-dark transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                          >
+                            {revealing ? 'Revealing…' : 'Reveal identifiers'}
+                          </button>
                         </div>
                       )}
-                      {caseData.patient_dob && (
-                        <div>
-                          <p className="text-xs font-medium text-text-muted uppercase tracking-wider">Patient DOB</p>
-                          <p className="text-sm font-medium text-text-primary mt-0.5">{caseData.patient_dob}</p>
-                        </div>
+                      {revealError && (
+                        <p className="text-sm text-fg-danger mt-1" role="alert">{revealError}</p>
                       )}
                     </div>
                   )}

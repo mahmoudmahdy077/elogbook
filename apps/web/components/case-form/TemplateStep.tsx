@@ -5,6 +5,7 @@ import { TemplateWithMeta } from '@elogbook/shared';
 import HelpPopover from '@/components/HelpPopover';
 
 interface TemplateStepProps {
+  loading?: boolean;
   templates: TemplateWithMeta[];
   selectedTemplateId: string;
   onSelect: (id: string) => void;
@@ -12,11 +13,8 @@ interface TemplateStepProps {
   onSearch: (q: string) => void;
 }
 
-function getMonogram(specialty: string): string {
-  return specialty.slice(0, 2).toUpperCase();
-}
-
 export default function TemplateStep({
+  loading = false,
   templates,
   selectedTemplateId,
   onSelect,
@@ -29,13 +27,35 @@ export default function TemplateStep({
     const timer = setTimeout(() => onSearch(searchInput), 200);
     return () => clearTimeout(timer);
   }, [searchInput, onSearch]);
+  if (loading) {
+    return (
+      <div className="space-y-4" aria-busy="true" aria-live="polite">
+        <h3 className="text-lg font-semibold text-text-primary tracking-[-0.02em] font-sans">
+          Select Case Template
+        </h3>
+        <div className="cf-templates" aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <div className="cf-template" key={`tpl-skel-${i}`}>
+              <span className="cf-template__main">
+                <span className="case-skel" style={{ width: 240, height: 14 }} />
+                <span className="case-skel" style={{ width: 140, height: 11 }} />
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   if (templates.length === 0) {
     return (
       <div className="space-y-4">
         <h3 className="text-lg font-semibold text-text-primary tracking-[-0.02em] font-sans">
           Select Case Template
         </h3>
-        <p className="text-sm text-text-muted">No templates available.</p>
+        <p className="text-sm text-text-muted">
+          No templates available yet. Your programme director sets the templates for your institution, so ask them to add one or check again after they do.
+        </p>
       </div>
     );
   }
@@ -67,55 +87,41 @@ export default function TemplateStep({
         value={searchInput}
         onChange={(e) => setSearchInput(e.target.value)}
         placeholder="Search templates..."
-        className="w-full px-3 py-2 text-sm border border-border rounded-xl bg-surface-solid text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
+        className="cf-search"
       />
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="cf-templates">
         {templates.map((t) => {
           const isSelected = t.id === selectedTemplateId;
           return (
             <div
               key={t.id}
-              className={`relative rounded-2xl p-4 border cursor-pointer transition-colors duration-200 ${
-                isSelected
-                  ? 'bg-primary/5 border-primary'
-                  : 'bg-surface-solid border-border hover:border-primary/30 hover:bg-primary/[0.02]'
-              }`}
+              className="cf-template"
+              data-selected={isSelected ? 'true' : 'false'}
               onClick={() => onSelect(t.id)}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onSelect(t.id); }}
-              aria-label={`${t.specialty} - ${t.name} template`}
+              aria-label={`${t.specialty}, ${t.name} template`}
+              aria-pressed={isSelected}
             >
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                  <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary/10 text-fg-primary text-sm font-semibold" aria-hidden="true">{getMonogram(t.specialty)}</span>
-                  <div>
-                    <div className="text-text-primary font-sans font-semibold text-sm tracking-[-0.01em]">
-                      {t.specialty} — {t.name}
-                    </div>
-                    <div className="text-text-muted text-xs mt-1">
-                      {t.fields.length} field{t.fields.length !== 1 ? 's' : ''}
-                      {t.usage_count > 0 && (
-                        <span className="text-text-muted ml-2">
-                          {t.usage_count} used
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <button
-                  onClick={(e) => { e.stopPropagation(); onToggleFavorite(t.id); }}
-                  className={`text-lg p-1 rounded-full transition-colors ${
-                    t.is_favorite
-                      ? 'text-amber-400 hover:text-amber-500'
-                      : 'text-text-muted hover:text-text-muted'
-                  }`}
-                  aria-label={t.is_favorite ? 'Remove from favorites' : 'Add to favorites'}
-                  type="button"
-                >
-                  {t.is_favorite ? '★' : '☆'}
-                </button>
-              </div>
+              <span className="cf-template__main">
+                <span className="cf-template__name">{t.name}</span>
+                <span className="cf-template__meta">
+                  {t.specialty}
+                  {', '}
+                  {t.fields.length} field{t.fields.length !== 1 ? 's' : ''}
+                  {t.usage_count > 0 && `, ${t.usage_count} used`}
+                </span>
+              </span>
+              <button
+                onClick={(e) => { e.stopPropagation(); onToggleFavorite(t.id); }}
+                className="cf-star"
+                data-on={t.is_favorite ? 'true' : 'false'}
+                aria-label={t.is_favorite ? 'Remove from favorites' : 'Add to favorites'}
+                type="button"
+              >
+                {t.is_favorite ? '★' : '☆'}
+              </button>
             </div>
           );
         })}

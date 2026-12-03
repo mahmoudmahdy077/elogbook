@@ -1,0 +1,260 @@
+[
+  {
+    "verdict": "confirmed",
+    "fingerprint": "edge/auth/profile-status-epoch",
+    "title": "A suspended profile or a revoked session can still invoke the PDF export and gap-analysis edge functions",
+    "description": "The shared edge authenticator read the user returned by GoTrue and trusted its app_metadata for the tenant and role. It never read the caller's profile row, so an app-level suspension (profiles.status) was invisible and a token minted before a password/role/tenant change stayed usable until it expired. The web and mobile shells enforce both; a direct call to the edge function skips them.",
+    "root_cause": "authenticate() had no profile lookup. It used user.app_metadata.tenant_id/user_role from getUser() and stopped there, so the account-status and auth-epoch controls that gate every web/mobile path were absent at the edge boundary.",
+    "intended_behavior": "A token is accepted only when the caller's profile is active, in the same tenant, and the token's auth_epoch equals profiles.auth_epoch. Tenant and role come from the profile row, not from client-adjacent metadata.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/functions/_shared/auth.ts",
+        "line": 95,
+        "scope": "authenticate(): supabase.auth.getUser(token)",
+        "description": "A direct POST to generate-pdf or ai-gap-analysis enters here with the caller's bearer token."
+      },
+      {
+        "kind": "propagation",
+        "file": "supabase/functions/_shared/auth.ts",
+        "line": 108,
+        "scope": "profiles select tenant_id, role, status, auth_epoch",
+        "description": "The fixed path reads the authoritative profile; before the fix no profile read existed."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/functions/_shared/auth.ts",
+        "line": 127,
+        "scope": "profile.status !== 'active' -> 403; auth_epoch mismatch -> 401",
+        "description": "The edge returns before any case query or PDF render when the account is suspended or the session was revoked."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/functions/_shared/auth.ts",
+        "line": 155,
+        "description": "The fixed result takes tenantId/role from the profile; before the fix they came from user.app_metadata and a suspended profile passed."
+      },
+      {
+        "file": "supabase/functions/_shared/auth.test.ts",
+        "line": 1,
+        "description": "Red on the base: 3 of 6 failed (suspended refused, epoch refused, profile authoritative). Green after the fix: 6 passed."
+      },
+      {
+        "file": "supabase/functions/generate-pdf/index.ts",
+        "line": 112,
+        "description": "generate-pdf calls authenticate() before reading cases, so the fixed check covers the export."
+      },
+      {
+        "file": "supabase/functions/ai-gap-analysis/index.ts",
+        "line": 20,
+        "description": "ai-gap-analysis calls the same helper before its supervisor gate; a suspended supervisor passed that gate before the fix."
+      },
+      {
+        "file": "apps/web/app/api/[tenant]/export-pdf/route.ts",
+        "line": 19,
+        "description": "The web proxy checks the epoch but not profiles.status; the edge is the last trusted decision for a direct invoke."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authorization_role",
+        "description": "The caller is a tenant member whose profile status is suspended (or a deactivated user before the GoTrue ban stops refresh)."
+      },
+      {
+        "kind": "authentication_level",
+        "description": "The caller holds an unexpired access token; a direct call bypasses the web/mobile shell."
+      },
+      {
+        "kind": "data_state",
+        "description": "The token was minted before an auth_epoch bump (password, role or tenant change) for the epoch case."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "A suspended member with a still-valid access token, calling the function URL directly.",
+      "payloads": [
+        "POST /functions/v1/generate-pdf with {case_ids:[...]}; POST /functions/v1/ai-gap-analysis with {resident_id, is_deidentified:true}"
+      ],
+      "instructions": [
+        "Suspend the profile (status='suspended') without banning the GoTrue user, or mint a token and then bump profiles.auth_epoch.",
+        "Call the edge function with the old access token, bypassing the web proxy.",
+        "Before the fix the function runs; after it, 403 for the status and 401 for the epoch."
+      ],
+      "observed_result": "The Deno unit test drives the real authenticate() with a mocked client: a suspended profile and a stale epoch were accepted on the base and are refused after the fix."
+    },
+    "remediation": {
+      "strategy": "Read the authoritative profile in the shared helper, enforce status and auth_epoch, and take tenant/role from the profile.",
+      "code_changes": [
+        {
+          "file_name": "supabase/functions/_shared/auth.ts",
+          "fixed_code": "const { data: profileRow } = await supabase.from('profiles').select('tenant_id, role, status, auth_epoch').eq('user_id', user.id).maybeSingle();\nif (profile.status != null && profile.status !== 'active') return 403;\nif (jwtAuthEpoch(token) !== profileEpoch(profile)) return 401;\nreturn { supabase, user, tenantId: profile.tenant_id, role: profile.role };"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "medium",
+        "reason": "Requires a suspended or revoked member who keeps a token and calls the function URL directly; no special tooling."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "A tenant PDF export of approved cases and per-resident competency analysis stay reachable after the account was suspended or the session revoked."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The missing profile read is in source and the unit test reproduces acceptance before the fix and refusal after."
+    }
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "edge/cron/cleanup-ai-cache-public",
+    "title": "An anonymous caller can purge the AI cache",
+    "description": "cleanup_ai_response_cache has default PUBLIC execute and is documented for pg_cron.",
+    "claimed_root_cause": "No revoke, so PostgREST exposes it.",
+    "trace": [
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/00018_ai_response_cache.sql",
+        "line": 21,
+        "scope": "DELETE FROM ai_response_cache WHERE expires_at <= NOW()",
+        "description": "The function is SECURITY INVOKER and the table has RLS."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/00027_add_rls_ai_response_cache.sql",
+        "line": 1,
+        "description": "RLS is enabled on ai_response_cache, so an outside caller's delete is scoped to rows its policies allow (expired cache only)."
+      }
+    ],
+    "reason": "The delete only removes expired rows the caller can already see; no cross-tenant effect and no data disclosure."
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "edge/cron/log-backup-run-public",
+    "title": "Any caller can forge a backup-run record",
+    "description": "log_backup_run is a SECURITY DEFINER RPC documented for cron use.",
+    "claimed_root_cause": "No explicit caller check, so PUBLIC might execute it.",
+    "trace": [
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/00076_backup_schedule.sql",
+        "line": 55,
+        "scope": "public.log_backup_run",
+        "description": "The function inserts into scheduled_backup_log."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/20261125000300_tenant_isolation_hardening.sql",
+        "line": 164,
+        "description": "REVOKE ALL FROM PUBLIC, anon; GRANT service_role. authenticated does not inherit PUBLIC once revoked."
+      }
+    ],
+    "reason": "The RPC is already scheduler-only. No role can call it except service_role/postgres."
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "edge/gap/cross-tenant-resident",
+    "title": "A supervisor can analyze a resident of another tenant",
+    "description": "ai-gap-analysis takes resident_id from the body.",
+    "claimed_root_cause": "No profile lookup binds the resident to the caller's tenant.",
+    "trace": [
+      {
+        "kind": "sink",
+        "file": "supabase/functions/ai-gap-analysis/index.ts",
+        "line": 73,
+        "scope": ".eq('resident_id', resident_id).eq('tenant_id', tenantId)",
+        "description": "All three queries are tenant-filtered under RLS."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/functions/ai-gap-analysis/index.ts",
+        "line": 73,
+        "description": "A foreign resident id matches no row in the caller's tenant; the response is an empty gap list, not another tenant's data."
+      }
+    ],
+    "reason": "The tenant predicate plus RLS prevents a cross-tenant read; the result is empty, not disclosing."
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "edge/gap/error-message-leak",
+    "title": "ai-gap-analysis may return raw internal errors to the caller",
+    "description": "The outer catch returns err.message in the 500 body. If a client construction, auth network call or unexpected runtime error throws, the text reaches the caller and the web proxy forwards it.",
+    "claimed_root_cause": "The catch uses err instanceof Error ? err.message : 'Unknown error' instead of a constant public message.",
+    "trace": [
+      {
+        "kind": "sink",
+        "file": "supabase/functions/ai-gap-analysis/index.ts",
+        "line": 152,
+        "scope": "error: err.message",
+        "description": "Any thrown error is serialized into the response."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/functions/generate-pdf/index.ts",
+        "line": 130,
+        "description": "The PDF function returns constant messages for its failure branches, the safer pattern."
+      }
+    ],
+    "blockers": [
+      "No local Supabase/GoTrue stack was available to induce a real thrown error and observe which internal text (URL, library, table) reaches the body."
+    ],
+    "validation_plan": {
+      "local": "Run the function against a local stack with a deliberately broken client (bad SUPABASE_URL or revoked table grant), call it, and inspect the 500 body for internal identifiers.",
+      "deployment": "If internal text appears, replace the catch body with a constant message and log the detail server-side."
+    }
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "edge/pdf/case-id-idor",
+    "title": "A resident can export another resident's cases by id",
+    "description": "generate-pdf accepts case_ids from the body and queries them with the caller's client.",
+    "claimed_root_cause": "The ids are not checked against the caller before the query.",
+    "trace": [
+      {
+        "kind": "sink",
+        "file": "supabase/functions/generate-pdf/index.ts",
+        "line": 127,
+        "scope": ".in('id', case_ids).eq('tenant_id', tenantId).eq('status','approved')",
+        "description": "The query runs as the caller under RLS."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/functions/generate-pdf/index.ts",
+        "line": 126,
+        "description": "The RLS user client scopes case_entries: a resident sees only their own approved cases; a supervisor sees the tenant by design."
+      }
+    ],
+    "reason": "A resident passing another resident's ids gets no rows (RLS) and a 404; a supervisor is a tenant reader by design. No cross-principal read."
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "edge/sso/scim-stub-public",
+    "title": "The public SSO callback and the SCIM stub are unauthenticated",
+    "description": "Both functions return 503 without checking the caller.",
+    "claimed_root_cause": "The stubs do not authenticate.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/functions/sso-callback/index.ts",
+        "line": 7,
+        "scope": "serve(async () => new Response(...503...))",
+        "description": "Constant response, no input parsing or outbound request."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/functions/scim/index.ts",
+        "line": 4,
+        "description": "The SCIM stub is also a constant 503 and is non-public in the manifest."
+      }
+    ],
+    "reason": "The functions expose no data, no secret and no fetch path (SSRF impossible). The public flag on a disabled stub is not a boundary violation."
+  }
+]
