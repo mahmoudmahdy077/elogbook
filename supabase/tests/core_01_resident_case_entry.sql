@@ -51,7 +51,7 @@ INSERT INTO subscriptions (tenant_id, plan_id, status) VALUES
   ('00000000-0000-0000-0000-00000000d001', '00000000-0000-0000-0000-000000000001', 'active'),
   ('00000000-0000-0000-0000-00000000d003', '00000000-0000-0000-0000-000000000001', 'active'),
   ('00000000-0000-0000-0000-00000000d004', '00000000-0000-0000-0000-00000000d101', 'active'),
-  ('00000000-0000-0000-0000-00000000d005', '00000000-0000-0000-0000-000000000001', 'past_due')
+  ('00000000-0000-0000-0000-00000000d005', '00000000-0000-0000-0000-000000000001', 'active')
 ON CONFLICT DO NOTHING;
 
 -- Cases: d501 rejected (own), d502 rejected (other resident), d503 pending (own),
@@ -64,6 +64,11 @@ INSERT INTO case_entries (id, tenant_id, resident_id, template_id, case_date, st
   ('00000000-0000-0000-0000-00000000d505', '00000000-0000-0000-0000-00000000d003', '00000000-0000-0000-0000-00000000d203', '00000000-0000-0000-0000-00000000d403', '2026-12-01', 'draft', true, '{}'::jsonb),
   ('00000000-0000-0000-0000-00000000d506', '00000000-0000-0000-0000-00000000d005', '00000000-0000-0000-0000-00000000d205', '00000000-0000-0000-0000-00000000d405', '2026-12-01', 'draft', true, '{}'::jsonb),
   ('00000000-0000-0000-0000-00000000d507', '00000000-0000-0000-0000-00000000d001', '00000000-0000-0000-0000-00000000d201', '00000000-0000-0000-0000-00000000d401', '2026-12-01', 'draft', true, '{}'::jsonb);
+
+-- The lapsed tenant's draft has to exist before the subscription lapses: the
+-- INSERT guard refuses new cases on a lapsed institution (p2_30 pins that).
+UPDATE public.subscriptions SET status = 'past_due'
+ WHERE tenant_id = '00000000-0000-0000-0000-00000000d005';
 
 -- SEC-002 blocks a direct rejected INSERT even for this fixture, so the three
 -- rejected rows reach that state through the reject transition (same GUC the
