@@ -92,7 +92,9 @@ BEGIN
   ORDER BY created_at DESC
   LIMIT 1;
 
-  IF invite_record IS NOT NULL THEN
+  -- A row value (`RECORD`) is "not null" only when every field is non-null;
+  -- invited_by/accepted_at/consumed_* are legitimately NULL, so test the id.
+  IF invite_record.id IS NOT NULL THEN
     -- User was invited - assign to that tenant, but leave the row pending:
     -- acceptance happens when the invitee actually signs in.
     new_tenant_id := invite_record.tenant_id;

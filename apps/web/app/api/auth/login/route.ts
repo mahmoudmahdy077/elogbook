@@ -8,6 +8,7 @@ import {
   checkLoginIp,
   clearLoginFailures,
 } from '@/lib/auth-throttle';
+import { isEmailAddress, normalizeEmailAddress } from '@/lib/email-address';
 
 /**
  * POST /api/auth/login
@@ -22,7 +23,6 @@ import {
  *  - clears the account bucket on success
  */
 const MAX_BODY_BYTES = 8 * 1024;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const UNIFORM_ERROR = 'Invalid email or password.';
 
 export async function POST(request: Request) {
@@ -45,10 +45,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: UNIFORM_ERROR }, { status: 400 });
   }
 
-  const email = (body.email ?? '').trim().toLowerCase();
+  const email = normalizeEmailAddress(body.email ?? '');
   const password = typeof body.password === 'string' ? body.password : '';
 
-  if (!EMAIL_RE.test(email) || password.length === 0 || password.length > 1024) {
+  if (!isEmailAddress(email) || password.length === 0 || password.length > 1024) {
     return NextResponse.json({ error: UNIFORM_ERROR }, { status: 400 });
   }
 

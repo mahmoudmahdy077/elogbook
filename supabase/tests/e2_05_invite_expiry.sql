@@ -74,7 +74,7 @@ SELECT is(
 );
 
 SELECT is(
-  (SELECT status || ':' || COALESCE(consumed_by::text, '')) FROM public.tenant_invites WHERE email = 'e2-valid@example.com'),
+  (SELECT status || ':' || COALESCE(consumed_by::text, '') FROM public.tenant_invites WHERE email = 'e2-valid@example.com'),
   'accepted:00000000-0000-0000-0000-00000000e6a2',
   'acceptance records the consuming account'
 );

@@ -4,6 +4,7 @@ import { getClientIp } from '@/lib/client-ip';
 import { validateOrigin, defaultTrustedOrigins } from '@/lib/csrf';
 import { rateLimitResponse } from '@/lib/rate-limit-redis';
 import { checkResetAccount, checkResetIp } from '@/lib/auth-throttle';
+import { isEmailAddress, normalizeEmailAddress } from '@/lib/email-address';
 
 /**
  * POST /api/auth/reset
@@ -14,7 +15,6 @@ import { checkResetAccount, checkResetIp } from '@/lib/auth-throttle';
  * distributed probe of one mailbox; the IP bucket stops one host.
  */
 const MAX_BODY_BYTES = 4 * 1024;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const UNIFORM = {
   message: 'If an account exists for that email, a reset link is on its way.',
 };
@@ -39,8 +39,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'A valid email is required.' }, { status: 400 });
   }
 
-  const email = (body.email ?? '').trim().toLowerCase();
-  if (!EMAIL_RE.test(email)) {
+  const email = normalizeEmailAddress(body.email ?? '');
+  if (!isEmailAddress(email)) {
     return NextResponse.json({ error: 'A valid email is required.' }, { status: 400 });
   }
 

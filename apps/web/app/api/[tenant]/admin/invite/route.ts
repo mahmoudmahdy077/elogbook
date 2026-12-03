@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit-redis';
 import { validateOrigin, defaultTrustedOrigins } from '@/lib/csrf';
 import { inviteExpiresAt } from '@/lib/invites';
+import { isEmailAddress, normalizeEmailAddress } from '@/lib/email-address';
 
 /**
  * POST /api/[tenant]/admin/invite
@@ -46,12 +47,12 @@ export async function POST(
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
-  const email = (body.email ?? '').trim().toLowerCase();
+  const email = normalizeEmailAddress(body.email ?? '');
   const full_name = (body.full_name ?? '').trim().slice(0, 200);
   const inviteRole = body.role ?? 'resident';
   const specialty = (body.specialty ?? '').trim().slice(0, 120) || null;
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !full_name) {
+  if (!isEmailAddress(email) || !full_name) {
     return NextResponse.json({ error: 'A valid email and full name are required.' }, { status: 400 });
   }
 
