@@ -1,4 +1,5 @@
 import { createServerSupabase } from '@/lib/supabase/server';
+import { enforceSessionEpoch } from '@/lib/supabase/session-guard';
 import { createServiceRoleClient } from '@/lib/supabase/admin';
 import { NextResponse } from 'next/server';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit-redis';
@@ -27,6 +28,9 @@ export async function POST(
   if (authError || !user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+
+  const epochError = await enforceSessionEpoch(supabase, user);
+  if (epochError) return epochError;
 
   const { allowed, retryAfter } = await checkRateLimit(`phi-reveal:${user.id}`);
   if (!allowed) return rateLimitResponse(retryAfter);

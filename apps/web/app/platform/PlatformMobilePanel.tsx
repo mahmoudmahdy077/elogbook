@@ -66,119 +66,136 @@ export default function PlatformMobilePanel({
   };
 
   return (
-    <section className="panel p-5 mt-8">
-      <h2 className="text-lg font-heading font-semibold mb-1">Mobile app (all tenants)</h2>
-      <p className="text-sm text-text-muted mb-4">
-        Global floor for every tenant: maintenance applies everywhere, and a higher minimum version
-        wins over the tenant setting. Tenant announcements take precedence over the global one.
-      </p>
+    <section className="pf-sheet" aria-labelledby="pf-mobile-title">
+      <div className="pf-panel-head">
+        <h2 id="pf-mobile-title">Mobile policy, all tenants</h2>
+        <p>
+          Global floor for every tenant: maintenance applies everywhere, and a higher minimum version
+          wins over the tenant setting. Tenant announcements take precedence over the global one.
+        </p>
+      </div>
 
-      <label className="flex items-center gap-3 mb-3">
-        <input
-          type="checkbox"
-          checked={maintenance}
-          onChange={(e) => setMaintenance(e.target.checked)}
-          className="h-4 w-4 rounded border-border accent-primary"
-        />
-        <span className="text-sm text-text-primary">Global maintenance mode</span>
-      </label>
-      <textarea
-        value={message}
-        onChange={(e) => setMessage(e.target.value.slice(0, 500))}
-        rows={2}
-        placeholder="The app is undergoing scheduled maintenance. Please try again shortly."
-        className="w-full px-3 py-2 text-sm text-text-primary placeholder:text-text-muted bg-backdrop rounded-xl border border-border focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary resize-none mb-3"
-        aria-label="Global maintenance message"
-      />
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className="block text-sm font-medium text-text-primary mb-1" htmlFor="p-min-version">
-            Minimum app version
-          </label>
+      <div className="pf-group">
+        <h3 className="pf-group__title">Maintenance</h3>
+        <p className="pf-group__note">Applies to every tenant app until it is turned off.</p>
+        <label className="pf-switch-row">
           <input
-            id="p-min-version"
-            value={minVersion}
-            onChange={(e) => setMinVersion(e.target.value)}
-            placeholder="1.0.0"
-            className="w-full px-3 py-2 text-sm bg-backdrop rounded-xl border border-border focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+            type="checkbox"
+            checked={maintenance}
+            onChange={(e) => setMaintenance(e.target.checked)}
+            className="pf-check"
           />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-text-primary mb-1" htmlFor="p-update-url">
-            Update link
-          </label>
-          <input
-            id="p-update-url"
-            value={updateUrl}
-            onChange={(e) => setUpdateUrl(e.target.value)}
-            placeholder="https://apps.apple.com/app/id000000000"
-            className="w-full px-3 py-2 text-sm bg-backdrop rounded-xl border border-border focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+          Global maintenance mode
+        </label>
+        <div className="pf-field">
+          <label htmlFor="pf-maintenance-message">Maintenance message</label>
+          <textarea
+            id="pf-maintenance-message"
+            value={message}
+            onChange={(e) => setMessage(e.target.value.slice(0, 500))}
+            rows={2}
+            placeholder="The app is undergoing scheduled maintenance. Please try again shortly."
+            className="pf-textarea"
           />
         </div>
       </div>
 
-      <label className="flex items-center gap-3 mt-3">
-        <input
-          type="checkbox"
-          checked={forceUpdate}
-          onChange={(e) => setForceUpdate(e.target.checked)}
-          className="h-4 w-4 rounded border-border accent-primary"
-        />
-        <span className="text-sm text-text-primary">Force update below the minimum</span>
-      </label>
-
-      <div className="mt-5">
-        <h3 className="text-sm font-medium text-text-primary mb-2">Global announcement</h3>
-        <input
-          value={annTitle}
-          onChange={(e) => setAnnTitle(e.target.value.slice(0, 120))}
-          placeholder="Title"
-          aria-label="Global announcement title"
-          className="w-full px-3 py-2 text-sm bg-backdrop rounded-xl border border-border focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary mb-2"
-        />
-        <textarea
-          value={annBody}
-          onChange={(e) => setAnnBody(e.target.value.slice(0, 1000))}
-          rows={2}
-          placeholder="Message"
-          aria-label="Global announcement message"
-          className="w-full px-3 py-2 text-sm bg-backdrop rounded-xl border border-border focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary resize-none mb-2"
-        />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <select
-            value={annSeverity}
-            onChange={(e) => setAnnSeverity(e.target.value as 'info' | 'warning' | 'critical')}
-            aria-label="Global announcement severity"
-            className="w-full px-3 py-2 text-sm bg-backdrop rounded-xl border border-border"
-          >
-            <option value="info">Info</option>
-            <option value="warning">Warning</option>
-            <option value="critical">Critical</option>
-          </select>
+      <div className="pf-group">
+        <h3 className="pf-group__title">Version floor</h3>
+        <div className="pf-grid-2">
+          <div className="pf-field">
+            <label htmlFor="pf-min-version">Minimum app version</label>
+            <input
+              id="pf-min-version"
+              value={minVersion}
+              onChange={(e) => setMinVersion(e.target.value)}
+              placeholder="1.0.0"
+              className="pf-input"
+            />
+          </div>
+          <div className="pf-field">
+            <label htmlFor="pf-update-url">Update link</label>
+            <input
+              id="pf-update-url"
+              value={updateUrl}
+              onChange={(e) => setUpdateUrl(e.target.value)}
+              placeholder="https://apps.apple.com/app/id000000000"
+              className="pf-input"
+            />
+          </div>
+        </div>
+        <label className="pf-switch-row">
           <input
-            type="date"
-            value={annExpiry}
-            onChange={(e) => setAnnExpiry(e.target.value)}
-            aria-label="Global announcement expiry"
-            className="w-full px-3 py-2 text-sm bg-backdrop rounded-xl border border-border"
+            type="checkbox"
+            checked={forceUpdate}
+            onChange={(e) => setForceUpdate(e.target.checked)}
+            className="pf-check"
           />
+          Force update below the minimum
+        </label>
+      </div>
+
+      <div className="pf-group">
+        <h3 className="pf-group__title">Announcement</h3>
+        <p className="pf-group__note">
+          Shown in every tenant app while it has a title and a message, until it expires.
+        </p>
+        <div className="pf-field">
+          <label htmlFor="pf-ann-title">Announcement title</label>
+          <input
+            id="pf-ann-title"
+            value={annTitle}
+            onChange={(e) => setAnnTitle(e.target.value.slice(0, 120))}
+            placeholder="Title"
+            className="pf-input"
+          />
+        </div>
+        <div className="pf-field" style={{ marginTop: 'var(--pf-space-sm)' }}>
+          <label htmlFor="pf-ann-body">Announcement message</label>
+          <textarea
+            id="pf-ann-body"
+            value={annBody}
+            onChange={(e) => setAnnBody(e.target.value.slice(0, 1000))}
+            rows={2}
+            placeholder="Message"
+            className="pf-textarea"
+          />
+        </div>
+        <div className="pf-grid-2" style={{ marginTop: 'var(--pf-space-sm)' }}>
+          <div className="pf-field">
+            <label htmlFor="pf-ann-severity">Severity</label>
+            <select
+              id="pf-ann-severity"
+              value={annSeverity}
+              onChange={(e) => setAnnSeverity(e.target.value as 'info' | 'warning' | 'critical')}
+              className="pf-select"
+            >
+              <option value="info">Info</option>
+              <option value="warning">Warning</option>
+              <option value="critical">Critical</option>
+            </select>
+          </div>
+          <div className="pf-field">
+            <label htmlFor="pf-ann-expiry">Expires</label>
+            <input
+              id="pf-ann-expiry"
+              type="date"
+              value={annExpiry}
+              onChange={(e) => setAnnExpiry(e.target.value)}
+              className="pf-input"
+            />
+          </div>
         </div>
       </div>
 
-      <div className="flex items-center gap-3 mt-4">
-        <button
-          type="button"
-          onClick={save}
-          disabled={saving}
-          className="inline-flex items-center min-h-[44px] rounded-full bg-primary px-5 text-sm font-medium text-text-on-primary hover:opacity-90 transition-opacity disabled:opacity-50"
-        >
+      <div className="pf-savebar">
+        <button type="button" onClick={save} disabled={saving} className="pf-btn pf-btn--primary">
           {saving ? 'Saving…' : 'Save global settings'}
         </button>
         {result && (
           <p
             role="status"
-            className={`text-sm ${result.ok ? 'text-fg-success' : 'text-fg-danger'}`}
+            className={`pf-note ${result.ok ? 'pf-note--success' : 'pf-note--error'}`}
           >
             {result.text}
           </p>

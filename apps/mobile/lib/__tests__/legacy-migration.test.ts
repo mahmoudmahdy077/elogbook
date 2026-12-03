@@ -34,7 +34,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { setAccountContext, clearAccountContext } from '../account-context';
 import { enqueueCase, OFFLINE_QUEUE_KEY } from '../offline-queue';
 import { readDurableQueue } from '../durable-queue';
-import { migrateLegacyQueueOnce, migrateLegacyDraftOnce, migrateAuditBufferOnce } from '../legacy-migration';
+import { migrateLegacyQueueOnce, migrateLegacyDraftOnce, migrateAuditBufferOnce, runLegacyMigrationsOnce } from '../legacy-migration';
 
 beforeEach(async () => {
   await AsyncStorage.clear();
@@ -68,6 +68,21 @@ describe('legacy migration (M2/M3 upgrade safety)', () => {
     await AsyncStorage.setItem('case_form_draft', JSON.stringify({ patientMrn: 'OLD' }));
     await migrateLegacyDraftOnce();
     expect(await AsyncStorage.getItem('case_form_draft')).toBeNull();
+  });
+
+  it('clears the plaintext draft and scopes the audit buffer on the boot migration', async () => {
+    await AsyncStorage.setItem('case_form_draft', JSON.stringify({ patientMrn: 'OLD' }));
+    await AsyncStorage.setItem(
+      'audit_trail_buffer_v1',
+      JSON.stringify([{ user_id: 'u1', action: 'read' }]),
+    );
+
+    const result = await runLegacyMigrationsOnce();
+
+    expect(result.draftCleared).toBe(true);
+    expect(await AsyncStorage.getItem('case_form_draft')).toBeNull();
+    expect(result.auditMoved).toBe(1);
+    expect(await AsyncStorage.getItem('audit_trail_buffer_v1')).toBeNull();
   });
 
   it('moves only own audit entries to scope; quarantines the rest (no reattribution)', async () => {

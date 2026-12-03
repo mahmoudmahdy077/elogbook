@@ -1,29 +1,38 @@
-import CardSkeleton from '@/components/CardSkeleton';
-
 /**
- * P1.11: Dashboard loading state.
- * Apple Health design — KPI stat cards + content grid + quick links skeletons.
- * Matches the Suspense fallback layout in dashboard/page.tsx.
+ * Dashboard loading state.
+ * Paints the same ruled shapes as the page's Suspense fallback, so the first
+ * frame on navigation is the ledger layout, not the old card grid.
  */
 export default function DashboardLoading() {
   return (
-    <div className="space-y-7 p-6">
-      {/* KPI stat cards skeleton */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div className="dash" aria-hidden="true">
+      <div className="dash-head">
+        <span className="dash-skel dash-skel--title" />
+        <span className="dash-skel dash-skel--action" />
+      </div>
+
+      <div className="dash-stats">
         {Array.from({ length: 4 }).map((_, i) => (
-          <CardSkeleton key={`kpi-${i}`} />
+          <div className="dash-stat" key={`stat-${i}`}>
+            <span className="dash-skel dash-skel--label" />
+            <span className="dash-skel dash-skel--figure" />
+          </div>
         ))}
       </div>
-      {/* Main content grid skeleton — two columns on large screens */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <CardSkeleton />
-        <CardSkeleton />
-      </div>
-      {/* Quick links skeleton */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <CardSkeleton key={`link-${i}`} />
-        ))}
+
+      <div className="dash-grid">
+        <div className="dash-section">
+          <div className="dash-section__head"><span className="dash-skel dash-skel--head" /></div>
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div className="dash-row" key={`left-${i}`}><span className="dash-skel dash-skel--row" /></div>
+          ))}
+        </div>
+        <div className="dash-section">
+          <div className="dash-section__head"><span className="dash-skel dash-skel--head" /></div>
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div className="dash-row" key={`right-${i}`}><span className="dash-skel dash-skel--row" /></div>
+          ))}
+        </div>
       </div>
     </div>
   );
