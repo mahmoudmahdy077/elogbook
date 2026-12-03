@@ -51,12 +51,21 @@ export const getAuthContext = cache(async (): Promise<AuthResult> => {
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('id, tenant_id, role, full_name, specialty, onboarding_completed, auth_epoch')
+    .select('id, tenant_id, role, full_name, specialty, onboarding_completed, auth_epoch, status')
     .eq('user_id', user.id)
     .single();
 
   if (profileError || !profile) {
     throw new Error(`Profile not found: ${profileError?.message ?? 'unknown error'}`);
+  }
+
+  // CORE loop 4: deactivation must block reads too. A status change normally
+  // bumps auth_epoch (E2), but accounts deactivated before the epoch existed
+  // still present a matching claim, so check the account state explicitly.
+  const profileStatus = (profile as { status?: string | null }).status;
+  if (profileStatus != null && profileStatus !== 'active') {
+    try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* best effort */ }
+    throw new Error('Account is not active');
   }
 
   // A role, tenant or status change bumps profiles.auth_epoch. A token minted

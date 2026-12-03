@@ -68,6 +68,10 @@ export async function PUT(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+  // CORE loop 4: mutations run the same status/epoch/AAL2 guard as the reads.
+  const epochError = await enforceSessionEpoch(supabase, user);
+  if (epochError) return epochError;
+
   const { data: profile } = await supabase
     .from('profiles')
     .select('id, tenant_id, role, tenants!inner(slug)')
@@ -84,7 +88,7 @@ export async function PUT(
 
   const { data: existing } = await supabase
     .from('case_templates')
-    .select('id, tenant_id')
+    .select('*')
     .eq('id', id)
     .is('deleted_at', null)
     .single();
@@ -101,8 +105,25 @@ export async function PUT(
     return NextResponse.json({ error: 'Tenant mismatch' }, { status: 403 });
   }
 
-  const body = await request.json();
-  const parsed = caseTemplateSchema.partial().safeParse(body);
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
+
+  // Zod refuses `.partial()` on a schema with refinements (the template schema
+  // validates required_fields against fields and duplicate keys), which made
+  // every template edit throw. Merge the patch over the stored row and validate
+  // the merged object instead, so the same cross-field rules still hold.
+  const merged = {
+    name: body.name ?? (existing as { name?: string }).name,
+    specialty: body.specialty ?? (existing as { specialty?: string }).specialty,
+    fields: body.fields ?? (existing as { fields?: unknown }).fields,
+    required_fields:
+      body.required_fields ?? (existing as { required_fields?: unknown }).required_fields ?? [],
+  };
+  const parsed = caseTemplateSchema.safeParse(merged);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten().fieldErrors }, { status: 400 });
   }
@@ -131,6 +152,10 @@ export async function DELETE(
 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  // CORE loop 4: mutations run the same status/epoch/AAL2 guard as the reads.
+  const epochError = await enforceSessionEpoch(supabase, user);
+  if (epochError) return epochError;
 
   const { data: profile } = await supabase
     .from('profiles')
