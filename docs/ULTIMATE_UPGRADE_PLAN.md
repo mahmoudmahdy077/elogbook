@@ -55,6 +55,11 @@
 > but missing from `manifest.json` (manifest lists 11, disk lists 11, sets differ by this one) —
 > the plan mandates deploying it, so this task is still per-spec; consider adding it to the
 > manifest (jwt_mode: service_role, STRIPE_SECRET_KEY, owner: billing) during a later cleanup run.
+> RESOLVED (2026-12-03, commit d82aa94): create-portal-session added to the manifest
+> (service_role jwt, STRIPE_SECRET_KEY, owner=billing) — manifest 12 entries, deployed matrix
+> fully tracked. Same run: Task 67's Docker-free steps verified green (frozen-lockfile install;
+> tsc clean for shared/web/mobile/env; lint:all 0 errors; 573 web + 437 mobile tests pass).
+> Task 67's db reset/db test + Playwright steps remain blocked (Docker, browser deps).
 
 > **For agentic workers:** This plan was synthesized from a 7-agent deep audit swarm. Each task is self-contained (2–10 min), written so a small free LLM can vibecode it in one shot. Run the verification command exactly as written. Commit after each task. Tasks are ordered by revenue impact (blockers first).
 
