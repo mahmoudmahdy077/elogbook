@@ -97,6 +97,11 @@ export async function GET(
   // 23502 and the export went unrecorded. Surface a failure instead of losing it.
   if (auditError) {
     console.error('[audit] audit_export audit write failed:', auditError.message);
+    // Fail closed: a bulk audit export must not leave without its own record.
+    return NextResponse.json(
+      { error: 'Failed to record the audit export' },
+      { status: 500 },
+    );
   }
 
   const body = format === 'json' ? JSON.stringify(rows, null, 2) : toCsv(rows);

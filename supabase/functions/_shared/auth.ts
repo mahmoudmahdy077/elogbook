@@ -1,4 +1,4 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const DEFAULT_ORIGINS = [
   'https://elogbook.dev',
@@ -15,10 +15,42 @@ const ALLOWED_ORIGINS: string[] = (() => {
 })();
 
 interface AuthResult {
-  supabase: ReturnType<typeof createClient>;
+  supabase: SupabaseClient;
   user: Awaited<ReturnType<ReturnType<typeof createClient>['auth']['getUser']>>['data']['user'];
   tenantId: string;
   role: string;
+}
+
+export interface AuthDependencies {
+  /** Injectable for the offline unit test; production uses the real client. */
+  createClient?: typeof createClient;
+}
+
+/**
+ * Read the epoch from the access token itself. getUser() returns the current
+ * GoTrue user, whose app_metadata already carries a bumped epoch; only the
+ * token carries the value it was minted with, and that is what a revocation
+ * check must compare. The token has already been validated by getUser().
+ */
+function jwtAuthEpoch(token: string): number {
+  const part = token.split('.')[1];
+  if (!part) return 0;
+  try {
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(atob(padded)) as { app_metadata?: { auth_epoch?: number | string } };
+    const raw = payload.app_metadata?.auth_epoch;
+    const parsed = typeof raw === 'number' ? raw : Number.parseInt(String(raw ?? '0'), 10);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function profileEpoch(profile: { auth_epoch?: number | string | null }): number {
+  const raw = profile.auth_epoch;
+  const parsed = typeof raw === 'number' ? raw : Number.parseInt(String(raw ?? '0'), 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 }
 
 function getEnvVars(): { url: string; anonKey: string; serviceRoleKey: string } {
@@ -31,7 +63,10 @@ function getEnvVars(): { url: string; anonKey: string; serviceRoleKey: string } 
   return { url, anonKey, serviceRoleKey };
 }
 
-export async function authenticate(request: Request): Promise<AuthResult | Response> {
+export async function authenticate(
+  request: Request,
+  deps: AuthDependencies = {},
+): Promise<AuthResult | Response> {
   let envVars: { url: string; anonKey: string; serviceRoleKey: string };
   try {
     envVars = getEnvVars();
@@ -52,7 +87,8 @@ export async function authenticate(request: Request): Promise<AuthResult | Respo
 
   const token = authHeader.slice(7);
 
-  const supabase = createClient(envVars.url, envVars.anonKey, {
+  const clientFactory = deps.createClient ?? createClient;
+  const supabase = clientFactory(envVars.url, envVars.anonKey, {
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
 
@@ -64,24 +100,59 @@ export async function authenticate(request: Request): Promise<AuthResult | Respo
     );
   }
 
-  const tenantId = user.app_metadata?.tenant_id;
-  const role = user.app_metadata?.user_role;
+  // Authoritative account state: the profile row, not the token claims.
+  // A token stays valid after an app-level suspension or a password/role
+  // change; the app shells enforce both, and the edge functions are a second
+  // entry point that must enforce them too.
+  const { data: profileRow, error: profileError } = await supabase
+    .from('profiles')
+    .select('tenant_id, role, status, auth_epoch')
+    .eq('user_id', user.id)
+    .maybeSingle();
 
-  if (!tenantId) {
+  if (profileError || !profileRow) {
+    return new Response(
+      JSON.stringify({ error: 'Profile not found' }),
+      { status: 403, headers: { 'Content-Type': 'application/json' } }
+    );
+  }
+
+  const profile = profileRow as {
+    tenant_id?: string | null;
+    role?: string | null;
+    status?: string | null;
+    auth_epoch?: number | string | null;
+  };
+
+  if (profile.status != null && profile.status !== 'active') {
+    return new Response(
+      JSON.stringify({ error: 'Account is not active' }),
+      { status: 403, headers: { 'Content-Type': 'application/json' } }
+    );
+  }
+
+  if (jwtAuthEpoch(token) !== profileEpoch(profile)) {
+    return new Response(
+      JSON.stringify({ error: 'Session is no longer valid' }),
+      { status: 401, headers: { 'Content-Type': 'application/json' } }
+    );
+  }
+
+  if (!profile.tenant_id) {
     return new Response(
       JSON.stringify({ error: 'User has no tenant assignment' }),
       { status: 403, headers: { 'Content-Type': 'application/json' } }
     );
   }
 
-  if (!role) {
+  if (!profile.role) {
     return new Response(
       JSON.stringify({ error: 'User has no role assignment' }),
       { status: 403, headers: { 'Content-Type': 'application/json' } }
     );
   }
 
-  return { supabase, user, tenantId, role };
+  return { supabase, user, tenantId: profile.tenant_id, role: profile.role };
 }
 
 export { ALLOWED_ORIGINS };

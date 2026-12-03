@@ -1,0 +1,336 @@
+[
+  {
+    "verdict": "rejected",
+    "fingerprint": "grant/secret-tenant-webhooks/anon-select",
+    "title": "secret_tenant_webhooks is selectable by anon",
+    "description": "The view is a non-invoker (security_barrier) view with a grant to anon, and it decrypts webhook secrets, which looks like an anonymous secret read.",
+    "claimed_root_cause": "A view owned by postgres bypasses the underlying table's RLS, so the grant alone would expose every tenant's webhook secret.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/00074_tenant_webhooks_encrypt.sql",
+        "line": 142,
+        "scope": "public.secret_tenant_webhooks",
+        "description": "The view runs with the owner's rights and is granted to anon."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/20260812100000_fix_secret_views.sql",
+        "line": 39,
+        "description": "The view's WHERE is get_user_role() = 'admin' OR (tenant_id = get_tenant_id() AND get_user_role() = 'institution_admin'); for anon both functions resolve NULL and the view returns no rows."
+      }
+    ],
+    "reason": "The view's own tenant/role predicate is the control and it evaluates to false for an anonymous caller; get_tenant_id() derives from auth.uid(), which is NULL. The grant is unnecessary but not exploitable. Recorded, not fixed."
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "rlspol/payments/tenant-wide-read",
+    "title": "Any tenant member reads the institution's payment history",
+    "description": "The live database still carries 'Tenant members can read own payment history' with only tenant_id = get_tenant_id().",
+    "claimed_root_cause": "A tenant-wide SELECT on payments lets a resident read amounts.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/20261201000200_e1_payments_read_scope.sql",
+        "line": 16,
+        "scope": "public.payments SELECT",
+        "description": "The E1 migration replaces the policy with a role-checked one at the branch head."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/20261201000200_e1_payments_read_scope.sql",
+        "line": 18,
+        "description": "CREATE POLICY 'Admins read tenant payment history' requires institution_admin/admin."
+      }
+    ],
+    "reason": "At b4f31ba the policy is already fixed in source (PR #38 is in the stack). The live project is still on main, so its pg_policies view shows the old policy; that is a deployment gap already carried in STATE.md, not a defect in the reviewed revision."
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "rlspol/reflections/shared-cross-tenant",
+    "title": "A director can read and edit shared reflections in every tenant",
+    "description": "public.reflections' SELECT, UPDATE and DELETE policies grant the author access, or any director/institution_admin/admin access when shared is true, without a tenant predicate; the blanket tenant policy was dropped in 2026-11-26. A director of tenant A can therefore list every shared reflection in tenant B, read its body, and update or delete it. The INSERT policy has the same gap: a resident can create a reflection with another tenant's id.",
+    "root_cause": "20261022000000_reflections.sql defines the shared branch as (shared AND get_user_role() IN (...)) with no tenant_id comparison, and 20261126000200 drops reflections_tenant_isolation. get_user_role() is the caller's role in their own tenant, so it matches in every row.",
+    "intended_behavior": "A reflection is visible and mutable only inside its tenant: the author there, or a director+ of that same tenant once shared.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/20261022000000_reflections.sql",
+        "line": 49,
+        "scope": "PostgREST /rest/v1/reflections?shared=is.true with a user JWT",
+        "description": "A director queries or patches reflections directly through PostgREST."
+      },
+      {
+        "kind": "propagation",
+        "file": "supabase/migrations/20261126000200_tenant_only_policies_to_owner_scope.sql",
+        "line": 152,
+        "scope": "DROP POLICY IF EXISTS reflections_tenant_isolation",
+        "description": "No tenant policy remains; only the author/shared branch applies."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/20261022000000_reflections.sql",
+        "line": 69,
+        "scope": "reflections_update USING (author OR (shared AND director+))",
+        "description": "The update policy matches another tenant's shared row, and there is no WITH CHECK at all."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/20261022000000_reflections.sql",
+        "line": 49,
+        "description": "reflections_select: the shared branch has no tenant_id predicate."
+      },
+      {
+        "file": "supabase/migrations/20261022000000_reflections.sql",
+        "line": 79,
+        "description": "reflections_delete: same branch, so a foreign shared reflection can be deleted."
+      },
+      {
+        "file": "supabase/tests/s3_01_cross_tenant_write_scope.sql",
+        "line": 108,
+        "description": "The matrix reads, updates and deletes a tenant B shared reflection as a director of tenant A."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authorization_role",
+        "description": "An authenticated director, institution_admin or admin account."
+      },
+      {
+        "kind": "data_state",
+        "description": "The other tenant has at least one reflection with shared = true."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "A director of one institution with a valid JWT.",
+      "payloads": [
+        "GET /rest/v1/reflections?select=title,body&shared=is.true",
+        "PATCH /rest/v1/reflections?id=eq.<tenant-B-reflection> {\"body\":\"hijacked\"}"
+      ],
+      "instructions": [
+        "Run supabase/tests/s3_01_cross_tenant_write_scope.sql against the branch base schema.",
+        "The shared reflection in tenant B is seeded by the test."
+      ],
+      "observed_result": "Before 20261202000500 the select returns the tenant B row (have: 1, want: 0) and the update and delete probes each report 1 affected row; the read is what makes the writes reachable."
+    },
+    "remediation": {
+      "strategy": "Add tenant_id = get_tenant_id() to all four reflections policies and add a WITH CHECK to the update policy.",
+      "code_changes": [
+        {
+          "file_name": "supabase/migrations/20261202000500_s3_write_scope.sql",
+          "fixed_code": "CREATE POLICY reflections_select ON public.reflections FOR SELECT TO authenticated USING (tenant_id = get_tenant_id() AND (author_id = (SELECT id FROM public.profiles WHERE user_id = auth.uid()) OR (shared AND get_user_role() IN ('director','institution_admin','admin'))));"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "A single PostgREST query from any director account lists the rows."
+      },
+      "impact": {
+        "score": "high",
+        "reason": "Cross-tenant read of reflective narrative content and modification or deletion of another institution's records."
+      },
+      "overall_severity": "high"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "Policy text and the absence of a tenant policy are explicit; the pgTAP probe reproduces it."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "rlspol/rotations-scholarly/cross-tenant-write",
+    "title": "A director can insert records into another tenant's rotations and scholarly activities",
+    "description": "The INSERT policy on public.rotations and the INSERT/UPDATE/DELETE policies on public.scholarly_activities check only get_user_role(), which reads the caller's role in any tenant. The blanket tenant policy on both tables was dropped by the 2026-11-26 owner-scope migration, and permissive policies are OR'd, so a director, institution_admin or admin of tenant A can insert a row with tenant B's id and any tenant B resident. The UPDATE/DELETE policies have the same gap, but PostgreSQL also needs the row to be visible through a SELECT policy to update or delete it, and both tables' SELECT policies are tenant-scoped, so in practice the reachable write is the INSERT. The defect is real: another institution's schedule accepts a planted rotation.",
+    "root_cause": "20261126000200_tenant_only_policies_to_owner_scope.sql drops rotations_tenant_isolation and scholarly_tenant_isolation but leaves the older role-only write policies from 00079 and 00091 in place. With FORCE ROW LEVEL SECURITY on and no tenant predicate on the remaining write policies, the role check becomes the only predicate.",
+    "intended_behavior": "Every write policy on a tenant-owned table must restrict both the visible and the resulting row to tenant_id = get_tenant_id(); a role check alone never grants cross-tenant authority.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/20261201000400_e1_case_status_guard.sql",
+        "line": 1,
+        "scope": "PostgREST /rest/v1/rotations and /rest/v1/scholarly_activities with a user JWT",
+        "description": "An authenticated director calls PostgREST directly; no web route is needed."
+      },
+      {
+        "kind": "propagation",
+        "file": "supabase/migrations/00079_rotations.sql",
+        "line": 88,
+        "scope": "rotations_update_director USING (get_user_role() IN ('director','institution_admin','admin'))",
+        "description": "The role-only policy is permissive and OR'd with nothing else for UPDATE, because the blanket tenant policy was dropped."
+      },
+      {
+        "kind": "propagation",
+        "file": "supabase/migrations/20261126000200_tenant_only_policies_to_owner_scope.sql",
+        "line": 125,
+        "scope": "DROP POLICY IF EXISTS rotations_tenant_isolation ON public.rotations",
+        "description": "Removing the tenant policy leaves the role-only policies as the only gate on writes."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/00091_scholarly_activity.sql",
+        "line": 36,
+        "scope": "scholarly_update_director and scholarly_delete_director",
+        "description": "Same pattern on scholarly activities: UPDATE and DELETE accept any tenant's row for a director+."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/00079_rotations.sql",
+        "line": 84,
+        "description": "rotations_insert_director WITH CHECK is the role only, so a row can be created with any tenant_id."
+      },
+      {
+        "file": "supabase/migrations/00079_rotations.sql",
+        "line": 92,
+        "description": "rotations_delete_director USING is the role only."
+      },
+      {
+        "file": "supabase/migrations/20261126000200_tenant_only_policies_to_owner_scope.sql",
+        "line": 138,
+        "description": "scholarly_tenant_isolation is dropped, leaving scholarly_update_director/delete_director alone."
+      },
+      {
+        "file": "supabase/tests/s3_01_cross_tenant_write_scope.sql",
+        "line": 60,
+        "description": "The new pgTAP matrix attacks these rows as a director of tenant A; it fails on the pre-fix schema and passes with 20261202000500."
+      },
+      {
+        "file": "supabase/tests/s3_01_cross_tenant_write_scope.sql",
+        "line": 88,
+        "description": "The red run at 3677da9 fails test 5 with 'caught: no exception, wanted 42501' for the tenant B insert; the update and delete probes report 0 rows because the SELECT policies hide the row."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authorization_role",
+        "description": "An authenticated account with role director, institution_admin or admin in any tenant (a normal customer role)."
+      },
+      {
+        "kind": "data_state",
+        "description": "The target tenant has at least one rotation or scholarly activity row; the write needs only its id."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "A director of one customer institution, with their own valid JWT.",
+      "payloads": [
+        "PATCH /rest/v1/rotations?id=eq.<tenant-B-rotation> {\"title\":\"hijacked\"}",
+        "DELETE /rest/v1/rotations?id=eq.<tenant-B-rotation>",
+        "POST /rest/v1/scholarly_activities {\"tenant_id\":\"<tenant-B>\",\"resident_id\":\"<B resident>\",\"activity_type\":\"poster\",\"title\":\"planted\"}"
+      ],
+      "instructions": [
+        "Run the pgTAP file supabase/tests/s3_01_cross_tenant_write_scope.sql against the schema at the branch base.",
+        "The test assumes the authenticated role with a director claim for tenant A and targets seeded tenant B rows."
+      ],
+      "observed_result": "Before 20261202000500 the tenant B insert succeeds (red run: 'caught: no exception', wanted 42501). The UPDATE and DELETE probes report 0 affected rows because no SELECT policy exposes the foreign row; the policies still carry the same missing tenant predicate and are fixed with the INSERT."
+    },
+    "remediation": {
+      "strategy": "Recreate every role-only write policy with tenant_id = get_tenant_id() in USING and WITH CHECK, so the role check can only ever act inside the caller's tenant.",
+      "code_changes": [
+        {
+          "file_name": "supabase/migrations/20261202000500_s3_write_scope.sql",
+          "fixed_code": "CREATE POLICY rotations_update_director ON public.rotations FOR UPDATE TO authenticated USING (tenant_id = get_tenant_id() AND get_user_role() IN ('director','institution_admin','admin')) WITH CHECK (tenant_id = get_tenant_id() AND get_user_role() IN ('director','institution_admin','admin'));"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "Any director-level account can call PostgREST directly; no unusual precondition beyond holding a normal privileged role."
+      },
+      "impact": {
+        "score": "high",
+        "reason": "Cross-tenant insertion into another institution's rotation/scholarly record set; the row is visible to that tenant's staff and can be referenced by their reports. Update/delete of foreign rows are not reachable through PostgREST today because the SELECT policies hide them, which is why the impact is bounded but still a full boundary defeat for the insert action."
+      },
+      "overall_severity": "high"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The policies, the dropped tenant policy and the permissive OR semantics are all in source; the pgTAP matrix proves the behaviour."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "rpc/get-duty-4wk/tenant-argument-trust",
+    "title": "get_duty_4wk_violations reads any tenant's duty-hour violations",
+    "description": "public.get_duty_4wk_violations(p_tenant_id) is SECURITY DEFINER, executable by authenticated, and filters with CASE WHEN p_tenant_id IS NOT NULL THEN v.tenant_id = p_tenant_id. It never compares the argument with the caller's tenant, so any authenticated user can pass another tenant's id and read its residents' 4-week duty-hour averages and violations. Every sibling RPC that takes a tenant id (get_dashboard_data, get_analytics_data, get_report_counts, get_template_usage_counts, check_case_quota, get_benchmark_comparison, get_case_stats) refuses a foreign id with 42501.",
+    "root_cause": "The function was written as a convenience wrapper over the duty_4wk_violations view and trusted its parameter; it predates the p_tenant_id guard pattern the other RPCs adopted.",
+    "intended_behavior": "A cookie/bearer caller reads only its own tenant; only service_role may target another tenant or all tenants.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/20260826170000_duty_4wk_rolling.sql",
+        "line": 128,
+        "scope": "POST /rest/v1/rpc/get_duty_4wk_violations with a user JWT",
+        "description": "Any authenticated user can call the RPC through PostgREST."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/20260826170000_duty_4wk_rolling.sql",
+        "line": 154,
+        "scope": "CASE WHEN p_tenant_id IS NOT NULL THEN v.tenant_id = p_tenant_id",
+        "description": "The WHERE clause uses the supplied tenant verbatim; no membership check exists."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/20260826170000_duty_4wk_rolling.sql",
+        "line": 118,
+        "description": "The view is security_invoker but the function is SECURITY DEFINER, so the function body reads it as the owner and only its WHERE filters rows."
+      },
+      {
+        "file": "supabase/migrations/20261202000500_s3_write_scope.sql",
+        "line": 142,
+        "description": "The fix adds the 42501 guard used by the sibling RPCs and keeps the service_role path."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authorization_role",
+        "description": "Any authenticated account, including a resident."
+      },
+      {
+        "kind": "data_state",
+        "description": "The target tenant has duty periods that produce a 4-week violation."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "A resident of tenant A with a valid JWT.",
+      "payloads": [
+        "POST /rest/v1/rpc/get_duty_4wk_violations {\"p_tenant_id\":\"<tenant B>\"}"
+      ],
+      "instructions": [
+        "Run supabase/tests/s3_01_cross_tenant_write_scope.sql: the final two assertions call the RPC with a foreign and with the own tenant."
+      ],
+      "observed_result": "Before 20261202000500 the foreign call returns rows (or an empty set) instead of raising 42501; with the fix it raises insufficient_privilege."
+    },
+    "remediation": {
+      "strategy": "Raise 42501 when a non-service caller passes a tenant other than get_tenant_id(), and scope the query to the caller's tenant.",
+      "code_changes": [
+        {
+          "file_name": "supabase/migrations/20261202000500_s3_write_scope.sql",
+          "fixed_code": "IF auth.role() IS NOT NULL AND auth.role() IS DISTINCT FROM 'service_role' AND p_tenant_id IS NOT NULL AND p_tenant_id IS DISTINCT FROM public.get_tenant_id() THEN RAISE EXCEPTION 'cross-tenant duty access denied' USING ERRCODE = '42501'; END IF;"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "One RPC call from any authenticated account; the tenant id is the only input."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "Cross-tenant read of resident duty-hour metrics; no patient data, but it is another institution's operational record set."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The missing guard is explicit and the sibling RPCs show the intended pattern."
+    }
+  }
+]

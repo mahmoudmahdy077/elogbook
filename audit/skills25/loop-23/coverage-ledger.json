@@ -1,0 +1,1090 @@
+[
+  {
+    "coverage_id": ".github%2Fworkflows%2Fbackup.yml%23nightly::Nightly%20backup::supabase::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": ".github/workflows/backup.yml#nightly",
+      "boundary": "Nightly backup",
+      "subsystem": "supabase",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": ".github/workflows/backup.yml#nightly",
+    "boundary": "Nightly backup",
+    "subsystem": "supabase",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      ".github/workflows/backup.yml",
+      "scripts/backup-db.sh"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+      "CLOUD-AND-DEPLOYMENT.md#Configuration and secret lifecycle attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile lifecycle is loop 11."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in retention or backup."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      ".github/workflows/backup.yml",
+      "scripts/backup-db.sh"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          ".github/workflows/backup.yml",
+          "scripts/backup-db.sh"
+        ],
+        "invariant": "The nightly dump is stored somewhere durable, encrypted, and restorable.",
+        "method": "source",
+        "result": "FINDING F1 (confirmed, high): the dump is written to the ephemeral runner (or /tmp) and never uploaded; attachments are not included and no restore is verified. Owner decision for a durable encrypted destination.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "backup/local-only"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Faudit%2Fexport%2Froute.ts%23audit-export::Audit%20export::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/audit/export/route.ts#audit-export",
+      "boundary": "Audit export",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/audit/export/route.ts#audit-export",
+    "boundary": "Audit export",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/audit/export/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile lifecycle is loop 11."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in retention or backup."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/audit/export/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/audit/export/route.ts"
+        ],
+        "invariant": "The audit export writes its own audit row and respects the date range.",
+        "method": "source",
+        "result": "PASS after loop 17: service-role audit_export insert, fail closed; CSV excludes changes.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fcompliance%2Fexport%2Froute.ts%23compliance::Compliance%20export::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/compliance/export/route.ts#compliance",
+      "boundary": "Compliance export",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/compliance/export/route.ts#compliance",
+    "boundary": "Compliance export",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/compliance/export/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile lifecycle is loop 11."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in retention or backup."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/compliance/export/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/compliance/export/route.ts"
+        ],
+        "invariant": "The compliance export carries counts/audit metadata/consent state, not patient rows.",
+        "method": "source",
+        "result": "PASS: director+ only, section allowlist, tenant-scoped; no patient_mrn/dob/field_values are selected. It leaves no export audit row; the content is de-identified inventory, recorded as acceptable.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fexport-pdf%2Froute.ts%23pdf::PDF%20export%20of%20PHI::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/export-pdf/route.ts#pdf",
+      "boundary": "PDF export of PHI",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/export-pdf/route.ts#pdf",
+    "boundary": "PDF export of PHI",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/export-pdf/route.ts",
+      "apps/web/app/api/[tenant]/export-pdf/__tests__/route.test.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile lifecycle is loop 11."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in retention or backup."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/export-pdf/route.ts",
+      "apps/web/app/api/[tenant]/export-pdf/__tests__/route.test.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/export-pdf/route.ts",
+          "apps/web/app/api/[tenant]/export-pdf/__tests__/route.test.ts"
+        ],
+        "invariant": "A PDF export of the caller's PHI writes its own audit row before releasing the file.",
+        "method": "source",
+        "result": "FINDING F3 (confirmed, low): the route released the PDF with no audit row. Fixed: service-role export_pdf insert, fail closed; test red -> green.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "export/pdf-unlogged"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Freports%2Fduty-hours.csv%2Froute.ts%23csv::Report%20CSV%20exports::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/reports/duty-hours.csv/route.ts#csv",
+      "boundary": "Report CSV exports",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/reports/duty-hours.csv/route.ts#csv",
+    "boundary": "Report CSV exports",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/reports/duty-hours.csv/route.ts",
+      "apps/web/app/api/[tenant]/reports/evaluations.csv/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile lifecycle is loop 11."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in retention or backup."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/reports/duty-hours.csv/route.ts",
+      "apps/web/app/api/[tenant]/reports/evaluations.csv/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/reports/duty-hours.csv/route.ts",
+          "apps/web/app/api/[tenant]/reports/evaluations.csv/route.ts"
+        ],
+        "invariant": "Report exports are role- and tenant-gated and leave nothing PHI-bearing unlogged.",
+        "method": "source",
+        "result": "PASS: supervisor+ only, tenant-scoped; specialty/status are aggregates; duty-hours/evaluations carry staff data, not patient identifiers. No export audit is required for these.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Freports%2Fwebads%2Froute.ts%23webads::WebADS%20export::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/reports/webads/route.ts#webads",
+      "boundary": "WebADS export",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/reports/webads/route.ts#webads",
+    "boundary": "WebADS export",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/reports/webads/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile lifecycle is loop 11."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in retention or backup."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/reports/webads/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/reports/webads/route.ts"
+        ],
+        "invariant": "The WebADS export is director+ and carries no patient identifiers.",
+        "method": "source",
+        "result": "PASS: role gate, tenant resident ids only, edge function out of scope (loop 13).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fcomponents%2FExportCsvButton.tsx%23case-csv::Case%20CSV%20export::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/components/ExportCsvButton.tsx#case-csv",
+      "boundary": "Case CSV export",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/components/ExportCsvButton.tsx#case-csv",
+    "boundary": "Case CSV export",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/components/ExportCsvButton.tsx",
+      "apps/web/lib/cases-csv.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile lifecycle is loop 11."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in retention or backup."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/components/ExportCsvButton.tsx",
+      "apps/web/lib/cases-csv.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/components/ExportCsvButton.tsx",
+          "apps/web/lib/cases-csv.ts"
+        ],
+        "invariant": "The case list export contains only masked identifiers and no PHI free text.",
+        "method": "source",
+        "result": "PASS after loop 17: MRN is masked in the payload and CSV; field_values and notes are not exported. No server-side export row exists to audit, which is acceptable for the masked rows.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "scripts%2Fbackup-config.sh%23config::Backup%20configuration::supabase::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "scripts/backup-config.sh#config",
+      "boundary": "Backup configuration",
+      "subsystem": "supabase",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": "scripts/backup-config.sh#config",
+    "boundary": "Backup configuration",
+    "subsystem": "supabase",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      "scripts/backup-config.sh"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile lifecycle is loop 11."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in retention or backup."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "scripts/backup-config.sh"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "scripts/backup-config.sh"
+        ],
+        "invariant": "Backup path/retention/logging are explicit and do not expose the URL.",
+        "method": "source",
+        "result": "PASS: defaults are documented; DB_URL is passed to pg_dump and not echoed; the log records only file paths and sizes.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "scripts%2Fbackup-db.sh%23dump::Backup%20dump%20content::supabase::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "scripts/backup-db.sh#dump",
+      "boundary": "Backup dump content",
+      "subsystem": "supabase",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": "scripts/backup-db.sh#dump",
+    "boundary": "Backup dump content",
+    "subsystem": "supabase",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      "scripts/backup-db.sh",
+      ".github/workflows/backup.yml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile lifecycle is loop 11."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in retention or backup."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "scripts/backup-db.sh",
+      ".github/workflows/backup.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "scripts/backup-db.sh",
+          ".github/workflows/backup.yml"
+        ],
+        "invariant": "The dump covers the schema/data needed to restore and is handled as sensitive.",
+        "method": "source",
+        "result": "FINDING F1 shares this script: pg_dump writes an unencrypted full dump to local disk; retention only prunes local files; no off-host copy.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fconfig.toml%23pitr::Hosted%20backup%20and%20PITR%20configuration::supabase::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "supabase/config.toml#pitr",
+      "boundary": "Hosted backup and PITR configuration",
+      "subsystem": "supabase",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": "supabase/config.toml#pitr",
+    "boundary": "Hosted backup and PITR configuration",
+    "subsystem": "supabase",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      "supabase/config.toml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+      "CLOUD-AND-DEPLOYMENT.md#Configuration and secret lifecycle attack classes"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile lifecycle is loop 11."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in retention or backup."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/config.toml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/config.toml"
+        ],
+        "invariant": "The hosted project has point-in-time recovery or daily backups with a tested restore.",
+        "method": "source",
+        "result": "NEEDS VALIDATION: the repository cannot show the hosted backup/PITR setting or whether a restore was tested.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "backup/pitr-unverified"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00001_schema.sql%23tenant-lifecycle::Tenant%20lifecycle::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00001_schema.sql#tenant-lifecycle",
+      "boundary": "Tenant lifecycle",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/00001_schema.sql#tenant-lifecycle",
+    "boundary": "Tenant lifecycle",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/00001_schema.sql",
+      "supabase/migrations/00095_delete_demo_accounts_in_prod.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile lifecycle is loop 11."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in retention or backup."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00001_schema.sql",
+      "supabase/migrations/00095_delete_demo_accounts_in_prod.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00001_schema.sql",
+          "supabase/migrations/00095_delete_demo_accounts_in_prod.sql"
+        ],
+        "invariant": "Tenant deletion is a deliberate operator action, not a client one; cascades do not silently skip rows.",
+        "method": "source",
+        "result": "PASS: no application hard-delete path; tenants are soft-suspended. Maintenance SQL runs as superuser and bypasses the audit triggers by design. The app-role path cannot delete tenants.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00051_audit_logs_append_only.sql%23audit-lifecycle::Audit%20retention%20and%20immutability::supabase::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00051_audit_logs_append_only.sql#audit-lifecycle",
+      "boundary": "Audit retention and immutability",
+      "subsystem": "supabase",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": "supabase/migrations/00051_audit_logs_append_only.sql#audit-lifecycle",
+    "boundary": "Audit retention and immutability",
+    "subsystem": "supabase",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      "supabase/migrations/00051_audit_logs_append_only.sql",
+      "supabase/migrations/00013_audit_phi_redaction.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Deletion, revocation, and lifecycle attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile lifecycle is loop 11."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in retention or backup."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00051_audit_logs_append_only.sql",
+      "supabase/migrations/00013_audit_phi_redaction.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00051_audit_logs_append_only.sql",
+          "supabase/migrations/00013_audit_phi_redaction.sql"
+        ],
+        "invariant": "Audit rows are append-only; PHI is stripped at write time; retention does not delete or rewrite them.",
+        "method": "source",
+        "result": "PASS on immutability and MRN/DOB redaction. Hardening: field_values free text is copied into the append-only trail, so retention cannot remove it (F2 plan must decide redaction).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00056_audit_triggers_and_cron.sql%23retention-cron::Retention%20scheduling::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00056_audit_triggers_and_cron.sql#retention-cron",
+      "boundary": "Retention scheduling",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/00056_audit_triggers_and_cron.sql#retention-cron",
+    "boundary": "Retention scheduling",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/00056_audit_triggers_and_cron.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile lifecycle is loop 11."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in retention or backup."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00056_audit_triggers_and_cron.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00056_audit_triggers_and_cron.sql"
+        ],
+        "invariant": "The retention job runs daily and only under the service role.",
+        "method": "source",
+        "result": "PASS: cron.schedule daily 03:00 UTC if pg_cron exists; execute revoked from PUBLIC/anon/authenticated.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00059_retention_admin_rpc.sql%23tenant-retention::Tenant%20retention%20setting::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00059_retention_admin_rpc.sql#tenant-retention",
+      "boundary": "Tenant retention setting",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/00059_retention_admin_rpc.sql#tenant-retention",
+    "boundary": "Tenant retention setting",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/00059_retention_admin_rpc.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile lifecycle is loop 11."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in retention or backup."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00059_retention_admin_rpc.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00059_retention_admin_rpc.sql"
+        ],
+        "invariant": "Only a tenant admin can change data_retention_days, within the allowed range.",
+        "method": "source",
+        "result": "PASS: definer RPC with tenant/role checks; the value feeds enforce_data_retention.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00076_backup_schedule.sql%23backup-log::Backup%20run%20logging::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00076_backup_schedule.sql#backup-log",
+      "boundary": "Backup run logging",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/00076_backup_schedule.sql#backup-log",
+    "boundary": "Backup run logging",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/00076_backup_schedule.sql",
+      "apps/web/lib/setup/backup-manager.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile lifecycle is loop 11."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in retention or backup."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00076_backup_schedule.sql",
+      "apps/web/lib/setup/backup-manager.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00076_backup_schedule.sql",
+          "apps/web/lib/setup/backup-manager.ts"
+        ],
+        "invariant": "Backup runs are recorded and admin-readable.",
+        "method": "source",
+        "result": "PASS: scheduled_backup_log records status/size/notes; the admin backup route reads it. It records runs, not a durable copy.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20260812140000_retention_v4.sql%23enforce_data_retention::Retention%20purge%20semantics::supabase::Chained%20vulnerabilities%20and%20trust%20boundaries",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20260812140000_retention_v4.sql#enforce_data_retention",
+      "boundary": "Retention purge semantics",
+      "subsystem": "supabase",
+      "attack_class": "Chained vulnerabilities and trust boundaries"
+    },
+    "surface": "supabase/migrations/20260812140000_retention_v4.sql#enforce_data_retention",
+    "boundary": "Retention purge semantics",
+    "subsystem": "supabase",
+    "attack_class": "Chained vulnerabilities and trust boundaries",
+    "starting_paths": [
+      "supabase/migrations/20260812140000_retention_v4.sql",
+      "supabase/migrations/00056_audit_triggers_and_cron.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Deletion, revocation, and lifecycle attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile lifecycle is loop 11."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in retention or backup."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20260812140000_retention_v4.sql",
+      "supabase/migrations/00056_audit_triggers_and_cron.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20260812140000_retention_v4.sql",
+          "supabase/migrations/00056_audit_triggers_and_cron.sql"
+        ],
+        "invariant": "Retention removes the rows and PHI it names, not just their visibility.",
+        "method": "source",
+        "result": "FINDING F2 (confirmed, medium): the function only sets deleted_at on old cases; rows, PHI and storage objects persist indefinitely; attachments are only removed after another retention period. Recorded plan + owner decision.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "retention/soft-delete-only"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20260824000000_allow_case_soft_delete_rls.sql%23soft-delete::Case%20soft%20delete%20and%20restore::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20260824000000_allow_case_soft_delete_rls.sql#soft-delete",
+      "boundary": "Case soft delete and restore",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/20260824000000_allow_case_soft_delete_rls.sql#soft-delete",
+    "boundary": "Case soft delete and restore",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/20260824000000_allow_case_soft_delete_rls.sql",
+      "supabase/migrations/20260824030000_hotfix_create_soft_delete_policies.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile lifecycle is loop 11."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in retention or backup."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20260824000000_allow_case_soft_delete_rls.sql",
+      "supabase/migrations/20260824030000_hotfix_create_soft_delete_policies.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20260824000000_allow_case_soft_delete_rls.sql",
+          "supabase/migrations/20260824030000_hotfix_create_soft_delete_policies.sql"
+        ],
+        "invariant": "Only the owner (draft/rejected) or supervisor+ can soft-delete, and every read hides deleted rows.",
+        "method": "source",
+        "result": "PASS: UPDATE policies pin deleted_at for the owner/tenant roles; every list/detail/RPC filters deleted_at IS NULL. No hard delete is exposed to clients.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261126000300_storage_attachment_owner_scope.sql%23storage-lifecycle::Attachment%20object%20deletion::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql#storage-lifecycle",
+      "boundary": "Attachment object deletion",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql#storage-lifecycle",
+    "boundary": "Attachment object deletion",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql",
+      "supabase/migrations/20260812140000_retention_v4.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Deletion, revocation, and lifecycle attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Mobile lifecycle is loop 11."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model surface in retention or backup."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "CI supply chain is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql",
+      "supabase/migrations/20260812140000_retention_v4.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql",
+          "supabase/migrations/20260812140000_retention_v4.sql"
+        ],
+        "invariant": "Deleting an attachment removes the storage object as well as the row.",
+        "method": "source",
+        "result": "PARTIAL: the delete policies let the owner/supervisor remove the object through the API; retention deletes case_attachments rows but never the storage.objects rows, so orphaned PHI files remain (part of F2).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  }
+]

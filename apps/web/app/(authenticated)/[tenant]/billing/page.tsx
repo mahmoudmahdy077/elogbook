@@ -78,17 +78,18 @@ export default async function BillingPage({ params }: { params: Promise<{ tenant
   const residentCount = residentCountResult.count;
   const payments = paymentsResult.data;
 
-  const plan = (subscription as Record<string, unknown> | null)?.plan as SubscriptionPlan | null;
+  const embeddedPlan = (subscription as Record<string, unknown> | null)?.plan as SubscriptionPlan | null;
+  // The embedded join can be absent (restricted relationship or a plan row
+  // outside the tenant type); the already-loaded catalogue is the fallback.
+  const plan = embeddedPlan
+    ?? (plans ?? []).find((candidate: { id: string }) => candidate.id === subscription?.plan_id) as SubscriptionPlan | undefined
+    ?? null;
 
   function StatusBadge({ status }: { status: string }) {
     const isSuccess = status === 'completed' || status === 'succeeded';
     return (
       <span
-        className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-          isSuccess
-            ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-            : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
-        }`}
+        className={`br-chip ${isSuccess ? 'br-chip--success' : 'br-chip--warning'}`}
       >
         {isSuccess ? 'Paid' : status}
       </span>
@@ -99,11 +100,7 @@ export default async function BillingPage({ params }: { params: Promise<{ tenant
     const isDelivered = status === 'completed';
     return (
       <span
-        className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-          isDelivered
-            ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-            : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
-        }`}
+        className={`br-chip ${isDelivered ? 'br-chip--success' : 'br-chip--warning'}`}
       >
         {isDelivered ? 'Delivered' : 'Pending'}
       </span>
@@ -111,74 +108,68 @@ export default async function BillingPage({ params }: { params: Promise<{ tenant
   }
 
   return (
-    <div className="space-y-8">
-      <h1 className="text-2xl font-bold">Billing &amp; Subscription</h1>
-
-      {subscription && (
-        <div className="bg-surface-solid rounded-2xl border border-border p-5">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-semibold">Current Plan</h2>
-            <ManageSubscriptionButton />
-          </div>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xl font-bold">
-                {plan?.name ?? 'Unknown Plan'}
-              </p>
-              <p className="text-sm text-text-muted">
-                ${Number(plan?.price_monthly ?? 0).toFixed(2)}/month
-              </p>
-            </div>
-            <div className="text-right">
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
-                Active
-              </span>
-              {subscription.current_period_end && (
-                <p className="text-sm text-text-muted mt-1 clinical-data">
-                  Next billing: {new Date(subscription.current_period_end).toLocaleDateString()}
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-      {subscription && <InvoiceHistory tenantSlug={tenantSlug} />}
-
-
-      <div className="bg-surface-solid rounded-2xl border border-border p-5">
-        <h2 className="text-lg font-semibold mb-3">Usage This Period</h2>
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <p className="text-sm text-text-muted">Cases Logged</p>
-            <p className="text-2xl font-bold">{caseCount ?? 0}</p>
-          </div>
-          <div>
-            <p className="text-sm text-text-muted">Team Members</p>
-            <p className="text-2xl font-bold">{residentCount ?? 0}</p>
-          </div>
+    <div className="br-page">
+      <div className="br-head">
+        <div>
+          <h1>Billing &amp; subscription</h1>
+          <p>The plan, the usage it is measured by, and every payment recorded for this institution.</p>
         </div>
       </div>
 
-      <div className="bg-surface-solid rounded-2xl border border-border p-5">
-        <h2 className="text-lg font-semibold mb-3">Payment History</h2>
+      {subscription && (
+        <section className="br-sheet" aria-labelledby="br-plan-title">
+          <div className="br-strip">
+            <div>
+              <h2 id="br-plan-title" className="br-section-title">Current plan</h2>
+              <p className="br-plan-name">{plan?.name ?? 'Unknown plan'}</p>
+              <p className="br-plan-price">${Number(plan?.price_monthly ?? 0).toFixed(2)}/month</p>
+            </div>
+            <div className="br-plan-meta">
+              <span className="br-chip br-chip--success">Active</span>
+              {subscription.current_period_end && (
+                <p className="br-next clinical-data">
+                  Next billing {new Date(subscription.current_period_end).toLocaleDateString()}
+                </p>
+              )}
+              <ManageSubscriptionButton />
+            </div>
+          </div>
+        </section>
+      )}
+      {subscription && <InvoiceHistory tenantSlug={tenantSlug} />}
+
+      <section className="br-sheet" aria-labelledby="br-usage-title">
+        <h2 id="br-usage-title" className="br-section-title">Usage this period</h2>
+        <div className="br-figures br-figures--two">
+          <div className="br-figure">
+            <p className="br-figure__value">{caseCount ?? 0}</p>
+            <p className="br-figure__label">Cases logged</p>
+          </div>
+          <div className="br-figure">
+            <p className="br-figure__value">{residentCount ?? 0}</p>
+            <p className="br-figure__label">Team members</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="br-sheet" aria-labelledby="br-payments-title">
+        <h2 id="br-payments-title" className="br-section-title">Payment history</h2>
         {!payments || payments.length === 0 ? (
-          <p className="text-sm text-text-muted">No payments recorded yet.</p>
+          <p className="br-empty">No payments recorded yet.</p>
         ) : (
-          <div className="space-y-2">
+          <div className="br-ledger">
             {payments.map((p: { id: string; amount: number; status: string; created_at: string }) => (
-              <div key={p.id} className="flex items-center justify-between border-b border-border pb-2">
-                <div>
-                  <p className="text-sm font-medium">${Number(p.amount).toFixed(2)}</p>
-                  <p className="text-xs text-text-muted clinical-data">
-                    {new Date(p.created_at).toLocaleDateString()}
-                  </p>
+              <div key={p.id} className="br-row">
+                <div className="br-row__main">
+                  <p className="br-row__title">${Number(p.amount).toFixed(2)}</p>
+                  <p className="br-row__meta clinical-data">{new Date(p.created_at).toLocaleDateString()}</p>
                 </div>
                 <StatusBadge status={p.status} />
               </div>
             ))}
           </div>
         )}
-      </div>
+      </section>
 
       <ClientSubscriptionPlans
         plans={plans ?? []}
@@ -188,30 +179,27 @@ export default async function BillingPage({ params }: { params: Promise<{ tenant
         currentPlanId={subscription?.plan_id ?? null}
       />
 
-      <div className="bg-surface-solid rounded-2xl border border-border p-5">
-        <h2 className="text-lg font-semibold mb-3">AI Report Credits</h2>
-        <p className="text-sm text-text-muted mb-4">
+      <section className="br-sheet" aria-labelledby="br-ai-title">
+        <h2 id="br-ai-title" className="br-section-title">AI report credits</h2>
+        <p className="br-note">
           Generate comprehensive AI analysis reports for your cases. One-time purchase of $4.99 per report.
         </p>
-
         {(!purchases || purchases.length === 0) ? (
-          <p className="text-sm text-text-muted">No AI report purchases yet.</p>
+          <p className="br-empty">No AI report purchases yet.</p>
         ) : (
-          <div className="space-y-2">
+          <div className="br-ledger">
             {purchases.map((p: { id: string; purchase_type: string; amount: number; created_at: string; status: string }) => (
-              <div key={p.id} className="flex items-center justify-between border-b border-border pb-2">
-                <div>
-                  <p className="text-sm font-medium">${Number(p.amount).toFixed(2)}</p>
-                  <p className="text-xs text-text-muted clinical-data">
-                    {new Date(p.created_at).toLocaleDateString()}
-                  </p>
+              <div key={p.id} className="br-row">
+                <div className="br-row__main">
+                  <p className="br-row__title">${Number(p.amount).toFixed(2)}</p>
+                  <p className="br-row__meta clinical-data">{new Date(p.created_at).toLocaleDateString()}</p>
                 </div>
                 <PurchaseBadge status={p.status} />
               </div>
             ))}
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

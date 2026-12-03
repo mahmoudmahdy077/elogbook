@@ -1,0 +1,268 @@
+[
+  {
+    "verdict": "confirmed",
+    "fingerprint": "backup/local-only",
+    "title": "The nightly database backup is written to the ephemeral CI runner and never stored or restored",
+    "description": "backup.yml runs scripts/backup-db.sh on ubuntu-latest. The script writes an unencrypted full pg_dump to BACKUP_DIR (default /var/elogbook/backups, or /tmp when unwritable) and prunes old local files; the workflow then ends. The runner is destroyed, so no backup survives the job, nothing is uploaded to durable storage, and there is no restore step or drill. Storage objects (case attachments) are not in a Postgres dump, so even a surviving dump could not restore them. Re-verified at be437d3: backup.yml still has no upload step and backup-db.sh still writes only to the runner; no restore drill exists.",
+    "root_cause": "The backup workflow performs a local dump and treats a logged file size as success, with no off-host destination, encryption, retention lifecycle or restore test.",
+    "intended_behavior": "Each run produces an encrypted, durable, access-controlled copy (database plus storage objects) and a documented, periodically tested restore.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": ".github/workflows/backup.yml",
+        "line": 45,
+        "scope": "Run backup via pooler",
+        "description": "The scheduled job runs the backup script on the ephemeral runner."
+      },
+      {
+        "kind": "propagation",
+        "file": "scripts/backup-db.sh",
+        "line": 124,
+        "scope": "pg_dump -f DUMP_FILE",
+        "description": "The full dump is written to the runner's local disk."
+      },
+      {
+        "kind": "sink",
+        "file": "scripts/backup-db.sh",
+        "line": 139,
+        "scope": "local file retained",
+        "description": "Only a local file and a log line remain; the job ends and the runner is discarded."
+      }
+    ],
+    "evidence": [
+      {
+        "file": ".github/workflows/backup.yml",
+        "line": 74,
+        "description": "The workflow's last backup step is the script run; there is no upload-artifact or object-store step."
+      },
+      {
+        "file": "scripts/backup-db.sh",
+        "line": 124,
+        "description": "pg_dump writes to the local BACKUP_DIR; the retention block only deletes local files older than RETENTION_DAYS."
+      },
+      {
+        "file": "scripts/backup-db.sh",
+        "line": 18,
+        "description": "The header documents local paths only; no remote target exists."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "system_configuration",
+        "description": "The backup workflow runs on a GitHub-hosted ephemeral runner."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Not attacker-driven; the failure is discovered when a restore is needed.",
+      "payloads": [
+        "workflow_dispatch Backup DB"
+      ],
+      "instructions": [
+        "Run the Backup DB workflow.",
+        "Look for the dump after the job: it was written under the runner's BACKUP_DIR and removed with the runner.",
+        "Check any artifact or storage destination: none is configured."
+      ],
+      "observed_result": "Source: the only sink is a local file; the workflow has no upload step and no remote credentials. A completed run leaves no recoverable copy. No production backup was run."
+    },
+    "remediation": {
+      "strategy": "OWNER DECISION: choose a durable, encrypted destination (private Supabase Storage bucket with lifecycle, or an S3-compatible bucket with SSE and versioning), add an upload step that fails the job when the copy is not durable, include storage objects in the backup set, and add a quarterly restore drill. This needs a bucket and credentials only the owner can create; it is not applied in this loop."
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "Every nightly run is lost; the control is absent by construction."
+      },
+      "impact": {
+        "score": "high",
+        "reason": "A medical logbook with no recoverable backup cannot restore after data loss or corruption; storage attachments are not covered at all."
+      },
+      "overall_severity": "high"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The workflow and script are explicit; there is no upload or remote target."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "phi/case-entries/raw-columns",
+    "title": "Raw patient identifiers are readable directly from case_entries through PostgREST by supervisor+/admin roles, bypassing the masked UI and the audited reveal",
+    "description": "The application treats patient_mrn and patient_dob as PHI that leaves the server only through POST /api/[tenant]/cases/[id]/phi-reveal, which writes a phi_view row. But authenticated holds table-level ALL on case_entries (restored by the 20261028 grant matrix) and RLS is row-level only: supervisor, director, institution_admin and admin rows cover the whole tenant. Any of those roles can request ?select=patient_mrn,patient_dob directly from PostgREST and read the raw identifiers for every case in the tenant with no phi_view row. The masks in the list, the detail page and the preview are presentation; the endpoint is not the enforcement point. Re-verified at be437d3: the grant matrix and tenant-wide supervisor policy are unchanged; the column-privilege plan remains an owner decision.",
+    "root_cause": "PHI protection is enforced in UI code and in the reveal endpoint, while the database grant is table-wide SELECT and RLS cannot restrict columns.",
+    "intended_behavior": "Raw patient_mrn and patient_dob leave the database only through a path that checks the caller, records phi_view, and returns the values.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/00001_schema.sql",
+        "line": 53,
+        "scope": "public.case_entries",
+        "description": "The table stores patient_mrn and patient_dob as ordinary columns exposed through PostgREST."
+      },
+      {
+        "kind": "propagation",
+        "file": "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+        "line": 23,
+        "scope": "GRANT ALL ON ALL TABLES",
+        "description": "Authenticated receives table-level SELECT, so column-level PHI cannot be withheld by the grant layer."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/00012_rls_security_fixes.sql",
+        "line": 322,
+        "scope": "Supervisor+ reads all tenant entries",
+        "description": "The row policy admits supervisor through admin to every tenant case, so the raw columns are readable for the whole tenant."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+        "line": 23,
+        "description": "GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated, service_role; the comment states RLS, not the grant, restricts rows."
+      },
+      {
+        "file": "supabase/migrations/00012_rls_security_fixes.sql",
+        "line": 322,
+        "description": "The supervisor+ policy is tenant-wide; no column privilege or view separates the identifiers."
+      },
+      {
+        "file": "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts",
+        "line": 57,
+        "description": "The intended raw path reads the columns and writes phi_view first, but nothing prevents the same caller from reading them directly."
+      },
+      {
+        "file": "apps/web/app/(authenticated)/[tenant]/cases/page.tsx",
+        "line": 161,
+        "description": "The UI masks the value, which is why the direct table read is easy to miss."
+      },
+      {
+        "file": "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts",
+        "line": 57,
+        "description": "The sanctioned endpoint reads the raw columns through the same RLS-bound authenticated client before writing phi_view, so the audit row records the reveal but is not the access gate."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authorization_role",
+        "description": "Supervisor, director, institution_admin or admin of the tenant."
+      },
+      {
+        "kind": "system_configuration",
+        "description": "The Supabase REST endpoint is exposed to the web client, which is the deployed architecture."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "A supervisor or non-clinical institution admin of the tenant using the same session token the web app uses.",
+      "payloads": [
+        "GET /rest/v1/case_entries?select=patient_mrn,patient_dob&limit=1000"
+      ],
+      "instructions": [
+        "Use a tenant supervisor or institution_admin session (the app itself supplies this token to the browser).",
+        "Request the case_entries rows with only the identifier columns selected.",
+        "Compare with audit_logs: no phi_view rows are required for this read."
+      ],
+      "observed_result": "Source establishes the result: authenticated has table-level SELECT, the supervisor+ RLS policy covers every tenant row, and no column privilege or definer view stands between the request and the columns. The request returns raw identifiers with no phi_view row. No live endpoint was probed; the finding is source-derived as the loop requires."
+    },
+    "remediation": {
+      "strategy": "Move the identifiers behind a database boundary: revoke the table-level grant on case_entries from authenticated and grant SELECT on every non-PHI column (or expose a definer view/RPC that returns them only after a phi_view write). Every select-* reader (case edit, detail, preview, mobile pull) must switch to an explicit column list. This is a schema-wide change that also affects the mobile client, so it needs the loop 3 owner and the full db-test matrix; the loop records it as an owner decision instead of applying it here."
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "Any supervisor or admin can issue the request with the token the app already gives the browser; no special condition is needed."
+      },
+      "impact": {
+        "score": "high",
+        "reason": "Every patient identifier in the tenant is readable in bulk with no accounting record by roles that include non-clinical administrators, defeating the audit control the product built for exactly this data."
+      },
+      "overall_severity": "high"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The grant matrix and the RLS policy are both explicit in source; the only inference is that PostgREST exposes the table, which the app's own client queries already demonstrate."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "retention/soft-delete-only",
+    "title": "Retention only soft-deletes old cases; the rows, PHI and storage objects persist indefinitely",
+    "description": "enforce_data_retention sets deleted_at on case_entries older than the tenant's retention window. It never deletes the row, so patient_mrn, patient_dob and field_values remain in the table (hidden from RLS reads but present for a DB reader or a backup), and the storage object for an attachment is never removed when its row is deleted. Attachments are only removed when the case was soft-deleted before the cutoff, so a case soft-deleted now keeps its attachments for another full retention window. Audit rows copy field_values and are append-only, so the audit copy outlives every retention period. Re-verified at be437d3: enforce_data_retention still only sets deleted_at, deletes no case rows and touches no storage objects.",
+    "root_cause": "The retention job implements visibility expiry (deleted_at) rather than data expiry, and has no storage-object or audit-metadata step.",
+    "intended_behavior": "After the retention window the record and its PHI are erased or irreversibly de-identified across the table, storage and audit metadata, or a documented legal-hold exception applies.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/20260812140000_retention_v4.sql",
+        "line": 30,
+        "scope": "UPDATE case_entries SET deleted_at",
+        "description": "Retention marks the case deleted instead of deleting it."
+      },
+      {
+        "kind": "propagation",
+        "file": "supabase/migrations/20260812140000_retention_v4.sql",
+        "line": 47,
+        "scope": "DELETE case_attachments",
+        "description": "Attachment rows are only removed when the case was already deleted before the cutoff."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/migrations/00013_audit_phi_redaction.sql",
+        "line": 28,
+        "scope": "audit row copy",
+        "description": "The audit trail keeps the non-identifier row content, including free-text field_values, forever."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/migrations/20260812140000_retention_v4.sql",
+        "line": 30,
+        "description": "The only case action is a soft delete."
+      },
+      {
+        "file": "supabase/migrations/20260812140000_retention_v4.sql",
+        "line": 47,
+        "description": "Attachments are removed by row, with no storage.objects deletion."
+      },
+      {
+        "file": "supabase/migrations/00051_audit_logs_append_only.sql",
+        "line": 62,
+        "description": "Audit rows cannot be deleted or rewritten by any application role."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "timing_dependency",
+        "description": "A case or attachment passes the tenant's data_retention_days window."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Not attacker-driven; a data-retention/compliance failure.",
+      "payloads": [
+        "SELECT count(*) FROM case_entries WHERE deleted_at IS NOT NULL"
+      ],
+      "instructions": [
+        "Run enforce_data_retention as service_role.",
+        "Inspect the rows older than the cutoff: they are still present with patient_mrn/dob.",
+        "Inspect storage.objects for the deleted case: the files remain."
+      ],
+      "observed_result": "Source: the function only writes deleted_at and never deletes case rows; storage objects are untouched. No production data was queried."
+    },
+    "remediation": {
+      "strategy": "OWNER DECISION + PLAN: (1) after the retention window, purge or irreversibly de-identify case rows (null identifiers, clear field_values) through a definer RPC with correct FK order; (2) delete the storage objects through the Storage API before the rows; (3) decide the audit policy (redact field_values on retention or hold a documented exception); (4) add a db test that a row past the window has no identifiers. Needs the audit/compliance decision and the storage API credentials, so it is not applied here."
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "Every tenant hits the window daily."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "PHI outlives its stated retention in the table, storage and audit; the data is hidden from the app but present at rest and in backups."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The function body and the append-only trigger are explicit."
+    }
+  }
+]
