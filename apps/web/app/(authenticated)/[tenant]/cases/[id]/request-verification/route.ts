@@ -2,6 +2,7 @@ import { createServerSupabase } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/admin';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit-redis';
 import { validateOrigin, defaultTrustedOrigins } from '@/lib/csrf';
+import { enforceSessionEpoch } from '@/lib/supabase/session-guard';
 import { NextResponse } from 'next/server';
 
 export async function POST(
@@ -15,6 +16,12 @@ export async function POST(
   const supabase = await createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  // CORE loop 6: this is an API route, so the tenant layout's getAuthContext
+  // does not protect it. Run the same account-status/auth_epoch guard as the
+  // other case APIs before any write.
+  const epochError = await enforceSessionEpoch(supabase, user);
+  if (epochError) return epochError;
 
   const { allowed, retryAfter } = await checkRateLimit(`request-verification:${user.id}:${id}`);
   if (!allowed) return rateLimitResponse(retryAfter);
@@ -30,6 +37,21 @@ export async function POST(
   }
   if (entry.status !== 'approved') {
     return NextResponse.json({ error: 'Only approved cases can request verification' }, { status: 400 });
+  }
+
+  // A verification request is a workflow act; a suspended/archived tenant is
+  // refused here as well as on the case transitions.
+  const { data: tenant } = await supabase
+    .from('tenants')
+    .select('status')
+    .eq('id', (entry as { tenant_id: string }).tenant_id)
+    .single();
+
+  if (tenant && (tenant as { status?: string | null }).status != null && (tenant as { status?: string }).status !== 'active') {
+    return NextResponse.json(
+      { error: `Tenant is ${(tenant as { status?: string }).status}: case workflow is disabled` },
+      { status: 403 },
+    );
   }
 
   const { data: profile } = await supabase
