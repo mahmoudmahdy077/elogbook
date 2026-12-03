@@ -1,0 +1,233 @@
+[
+  {
+    "verdict": "rejected",
+    "fingerprint": "billing/portal/return-url-open-redirect",
+    "title": "The portal return_url is an open redirect",
+    "description": "create-portal-session passes a caller-supplied return_url to Stripe.",
+    "claimed_root_cause": "Any URL is accepted, so the portal's return control could send a user elsewhere.",
+    "trace": [
+      {
+        "kind": "sink",
+        "file": "supabase/functions/create-portal-session/index.ts",
+        "line": 49,
+        "scope": "return_url: body.return_url",
+        "description": "The caller chooses where the portal returns."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/functions/create-portal-session/index.ts",
+        "line": 18,
+        "description": "Only the tenant's own director+ can create the session."
+      }
+    ],
+    "reason": "The URL returns only the caller who created the session; no other principal is redirected, and the caller could navigate their own browser anywhere. A real open-redirect finding would need a victim. Recorded, not fixed."
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "billing/subscriptions/customer-id-readable",
+    "title": "Any tenant member can read the tenant's Stripe customer id",
+    "description": "subscriptions is tenant-readable by design, including stripe_customer_id.",
+    "claimed_root_cause": "A resident can read the gateway customer id and use it.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/migrations/00002_core_schema.sql",
+        "line": 210,
+        "scope": "Tenant members can read own subscription",
+        "description": "The policy is tenant-wide."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/functions/create-portal-session/index.ts",
+        "line": 51,
+        "description": "The customer id is only usable through the portal function, which requires director+ and reads it server-side."
+      }
+    ],
+    "reason": "The id is not a bearer credential: opening a portal needs a director+ JWT, and the function ignores any customer id from the body. Resident pages select status/plan only. Recorded as the documented design."
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "checkout/plan/tenant-type-ignored",
+    "title": "An individual account could start a checkout for an institution plan",
+    "description": "create-checkout looked the plan up by id alone and used its stripe_price_id. The billing page filters plans by the tenant's tenant_type, but the edge function did not, so a director of an individual tenant could create a Stripe checkout for an institution plan (or the reverse) by calling the function with that plan id. Stripe would charge that price and the webhook would activate the plan, whose features assume the other tenant type.",
+    "root_cause": "The plan query lacked the tenant_type predicate the UI applies, and the edge function trusted the plan id from the body.",
+    "intended_behavior": "A plan is purchasable only by a tenant of the plan's own tenant_type.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/functions/create-checkout/index.ts",
+        "line": 96,
+        "scope": "body.plan_id",
+        "description": "The plan id is taken from the request body."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/functions/create-checkout/index.ts",
+        "line": 178,
+        "scope": "line_items: [{ price: priceId }]",
+        "description": "Any plan's price was used for any tenant."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "apps/web/app/(authenticated)/[tenant]/billing/page.tsx",
+        "line": 33,
+        "description": "The UI already filters .eq('tenant_type', auth.tenant.tenant_type), which is the intended rule."
+      },
+      {
+        "file": "supabase/functions/_shared/billing.test.ts",
+        "line": 18,
+        "description": "Eligibility is asserted for both directions and for missing inputs."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authorization_role",
+        "description": "A director, institution_admin or admin of an individual-type tenant."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "A director of an individual account calling create-checkout with an institution plan id.",
+      "payloads": [
+        "{\"plan_id\":\"<institution plan>\",\"gateway\":\"stripe\"}"
+      ],
+      "instructions": [
+        "Run the billing unit test at the base commit: isPlanEligible returned true for every plan."
+      ],
+      "observed_result": "Base: the eligibility assertions fail (always true). Fixed: only a matching tenant_type passes and the function returns 403 otherwise."
+    },
+    "remediation": {
+      "strategy": "Read the tenant's tenant_type with the slug and refuse a plan whose tenant_type differs.",
+      "code_changes": [
+        {
+          "file_name": "supabase/functions/create-checkout/index.ts",
+          "fixed_code": "const tenantType = (tenantRow as { tenant_type?: string } | null)?.tenant_type ?? null; if (!isPlanEligible(plan as { tenant_type?: string } | null, tenantType)) return new Response(JSON.stringify({ error: 'Plan is not available for this account type' }), { status: 403, headers: { ...headers, 'Content-Type': 'application/json' } });"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "low",
+        "reason": "Requires a director account and a deliberate call with a foreign plan id; the UI never offers it."
+      },
+      "impact": {
+        "score": "low",
+        "reason": "A wrong-priced purchase and a feature set meant for the other tenant type; no data exposure."
+      },
+      "overall_severity": "low"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The query and the UI filter disagree in source; the unit test pins the rule."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "stripe/webhook/retry-swallowed",
+    "title": "A failed Stripe event was never retried, and a retry duplicated the payment",
+    "description": "The webhook inserts a claim row into stripe_events (processed=false) before it applies the event. When processing throws, the row stays and the handler returns 500; Stripe retries with the same event id, the duplicate check finds the row and answers 200 'duplicate' without applying anything. A transient database error during checkout.session.completed therefore left a paid tenant without an active subscription, permanently. Once the retry path was opened, the invoice.paid handler would insert the same payments row again, because gateway_payment_intent_id had no uniqueness.",
+    "root_cause": "The duplicate test treated 'row exists' as 'event done' instead of 'this delivery is finished', and the failure path kept the claim. payments has no uniqueness on the gateway intent.",
+    "intended_behavior": "Only an event that finished processing is a duplicate; an unfinished claim is retried, and a reprocessed invoice cannot double-insert a payment.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/functions/payment-webhook/index.ts",
+        "line": 170,
+        "scope": "stripe_events duplicate check",
+        "description": "Any existing row short-circuits to a duplicate response."
+      },
+      {
+        "kind": "propagation",
+        "file": "supabase/functions/payment-webhook/index.ts",
+        "line": 458,
+        "scope": "catch -> markEventFailed -> throw",
+        "description": "The claim row is kept on failure, so the retry never applies the event."
+      },
+      {
+        "kind": "sink",
+        "file": "supabase/functions/payment-webhook/index.ts",
+        "line": 372,
+        "scope": "from('payments').insert({ gateway_payment_intent_id })",
+        "description": "Without uniqueness a reprocessed invoice inserts the same payment again."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/functions/_shared/billing.test.ts",
+        "line": 8,
+        "description": "An event row that never finished must be claimed again; the test failed against the base helper."
+      },
+      {
+        "file": "supabase/tests/s5_01_payment_intent_unique.sql",
+        "line": 15,
+        "description": "The duplicate-intent insert must raise 23505; it succeeded at the base."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "environmental_dependency",
+        "description": "A transient failure (database timeout, a Stripe API error inside the handler) during event processing."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Not an attacker step: a paying tenant after a transient webhook failure.",
+      "payloads": [
+        "decideDelivery({ processed: false })"
+      ],
+      "instructions": [
+        "Run `deno test supabase/functions/_shared/billing.test.ts` at the base commit."
+      ],
+      "observed_result": "Base: 3 of 5 assertions fail ('skip' instead of 'process', any plan eligible). Fixed: 5/5 pass."
+    },
+    "remediation": {
+      "strategy": "Treat only a finished row as a duplicate, release the claim on failure, and make the payment insert idempotent with a partial unique index.",
+      "code_changes": [
+        {
+          "file_name": "supabase/functions/_shared/billing.ts",
+          "fixed_code": "export function decideDelivery(existing: DeliveryRecord | null): DeliveryDecision { if (!existing) return 'process'; return existing.processed ? 'skip' : 'process'; }"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "medium",
+        "reason": "Needs an error during processing, but any webhook deployment has them and the loss is silent."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "A paid subscription or recorded payment never activates, with no automatic recovery; support has to replay it by hand."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The claim-before-processing order, the keep-on-failure path and the missing uniqueness are explicit."
+    }
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "stripe/webhook/tenant-from-unverified-body",
+    "title": "The webhook picks the tenant's secret from the unverified body",
+    "description": "readTenantIdFromEvent parses metadata.tenant_id before signature verification and resolves that tenant's webhook secret.",
+    "claimed_root_cause": "An attacker could point the lookup at a tenant and have the signature checked against the wrong secret.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "supabase/functions/payment-webhook/index.ts",
+        "line": 16,
+        "scope": "readTenantIdFromEvent(body)",
+        "description": "Tenant id is read from the raw body to choose the secret."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "supabase/functions/payment-webhook/index.ts",
+        "line": 156,
+        "description": "The body is still verified before any write; a forged tenant field fails the signature unless the attacker holds that tenant's secret."
+      }
+    ],
+    "reason": "Choosing the key before verifying is correct for a multi-tenant endpoint; the signature is the control and the tenant id only selects the key. A caller with a tenant's secret can only sign as that tenant, and the global fallback requires the platform secret."
+  }
+]

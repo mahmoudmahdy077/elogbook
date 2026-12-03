@@ -15,6 +15,8 @@ import { supabase } from '../lib/supabase';
 import { clearBiometricAuthCache } from '../lib/biometric-auth';
 import { clinicalTokens } from '@elogbook/shared';
 import { mobileApiBase } from '../lib/mobile-api';
+import { useTheme } from '../lib/theme';
+import { paletteFor } from '../lib/ui/screen-theme';
 
 type AuthMode = 'login' | 'signup';
 
@@ -118,127 +120,139 @@ export default function LoginScreen() {
     setMode((prev) => (prev === 'login' ? 'signup' : 'login'));
   };
 
+  const { mode: themeMode } = useTheme();
+  const p = paletteFor(themeMode);
+  const labelStyle = {
+    fontFamily: clinicalTokens.fonts.body,
+    fontSize: 12,
+    fontWeight: '500' as const,
+    color: p.quiet,
+    marginBottom: 6,
+  };
+  const fieldStyle = {
+    backgroundColor: p.input,
+    borderColor: p.ruleStrong,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    fontSize: 16,
+    fontFamily: clinicalTokens.fonts.body,
+    color: p.ink,
+  };
+
   return (
     <KeyboardAvoidingView
       className="flex-1"
-      style={{ backgroundColor: clinicalTokens.colors.backdrop.dark }}
+      style={{ backgroundColor: p.bg }}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView
-        contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24 }}
+        contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 32 }}
         keyboardShouldPersistTaps="handled"
       >
-        {/* ── App branding ─────────────────────────────────────────── */}
-        <View className="items-center mb-10">
+        <View style={{ marginBottom: 26 }}>
           <Text
-            className="text-[34px] tracking-tight"
             style={{
               fontFamily: clinicalTokens.fonts.heading,
+              fontSize: 30,
               fontWeight: '700',
-              color: clinicalTokens.colors.text.primary,
+              letterSpacing: -0.6,
+              color: p.ink,
             }}
           >
             E-Logbook
           </Text>
           <Text
-            className="text-base mt-1.5 text-center"
             style={{
               fontFamily: clinicalTokens.fonts.body,
-              color: clinicalTokens.colors.text.secondary,
+              fontSize: 15,
+              lineHeight: 22,
+              color: p.muted,
+              marginTop: 6,
+              maxWidth: 300,
             }}
           >
-            Surgical logbook for residents & institutions
+            A surgical logbook for residents and their programmes.
           </Text>
         </View>
 
-        {/* ── Auth card ────────────────────────────────────────────── */}
         <View
-          className="rounded-2xl p-5 mb-6"
           style={{
-            backgroundColor: '#FFFFFF',
+            backgroundColor: p.sheet,
+            borderColor: p.rule,
             borderWidth: 1,
-            borderColor: clinicalTokens.colors.border.DEFAULT,
+            borderRadius: 18,
+            padding: 18,
           }}
         >
-          {/* Header */}
           <Text
-            className="text-xl mb-6"
             style={{
               fontFamily: clinicalTokens.fonts.heading,
+              fontSize: 20,
               fontWeight: '600',
-              color: clinicalTokens.colors.text.primary,
+              color: p.ink,
             }}
           >
-            {mode === 'login' ? 'Sign In' : 'Create Account'}
+            {mode === 'login' ? 'Sign in' : 'Create account'}
+          </Text>
+          <Text
+            style={{
+              fontFamily: clinicalTokens.fonts.body,
+              fontSize: 13,
+              lineHeight: 19,
+              color: p.muted,
+              marginTop: 4,
+              marginBottom: 16,
+            }}
+          >
+            {mode === 'login'
+              ? 'Use the account your institution gave you.'
+              : 'Your programme reviews the registration before first use.'}
           </Text>
 
-          {/* Error */}
           {error && (
             <View
-              className="mb-4 px-4 py-3 rounded-xl"
               style={{
-                backgroundColor: clinicalTokens.colors.status.bg.danger,
+                backgroundColor: p.dangerSoft,
+                borderColor: p.dangerSoft,
                 borderWidth: 1,
-                borderColor: clinicalTokens.colors.status.border.danger,
+                borderRadius: 10,
+                paddingHorizontal: 12,
+                paddingVertical: 10,
+                marginBottom: 12,
               }}
             >
-              <Text
-                className="text-sm"
-                style={{
-                  fontFamily: clinicalTokens.fonts.body,
-                  color: clinicalTokens.colors.status.text.danger,
-                }}
-              >
+              <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 13, lineHeight: 19, color: p.danger }}>
                 {error}
               </Text>
             </View>
           )}
 
-          {/* Sign-up success message */}
           {signupSuccess && (
             <View
-              className="mb-4 px-4 py-3 rounded-xl"
               style={{
-                backgroundColor: clinicalTokens.colors.status.bg.success,
+                backgroundColor: p.successSoft,
+                borderColor: p.successSoft,
                 borderWidth: 1,
-                borderColor: clinicalTokens.colors.status.border.success,
+                borderRadius: 10,
+                paddingHorizontal: 12,
+                paddingVertical: 10,
+                marginBottom: 12,
               }}
             >
-              <Text
-                className="text-sm"
-                style={{
-                  fontFamily: clinicalTokens.fonts.body,
-                  color: clinicalTokens.colors.status.text.success,
-                }}
-              >
-                Account created! Check your email for a confirmation link, then sign in.
+              <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 13, lineHeight: 19, color: p.success }}>
+                Account created. Check your email for the confirmation link, then sign in.
               </Text>
             </View>
           )}
 
-          {/* Email */}
-          <View className="mb-4">
-            <Text
-              className="text-xs uppercase tracking-wider mb-1.5"
-              style={{
-                fontFamily: clinicalTokens.fonts.body,
-                fontWeight: '500',
-                color: clinicalTokens.colors.text.muted,
-              }}
-            >
-              Email
-            </Text>
+          <View style={{ marginBottom: 14 }}>
+            <Text style={labelStyle}>Email</Text>
             <TextInput
-              className="px-4 py-3 rounded-xl text-base"
-              style={{
-                fontFamily: clinicalTokens.fonts.body,
-                backgroundColor: clinicalTokens.colors.backdrop.dark,
-                color: clinicalTokens.colors.text.primary,
-                borderWidth: 1,
-                borderColor: clinicalTokens.colors.border.DEFAULT,
-              }}
+              style={fieldStyle}
               placeholder="surgical.resident@hospital.com"
-              placeholderTextColor={clinicalTokens.colors.text.muted}
+              placeholderTextColor={p.quiet}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
@@ -253,29 +267,12 @@ export default function LoginScreen() {
             />
           </View>
 
-          {/* Password */}
-          <View className="mb-2">
-            <Text
-              className="text-xs uppercase tracking-wider mb-1.5"
-              style={{
-                fontFamily: clinicalTokens.fonts.body,
-                fontWeight: '500',
-                color: clinicalTokens.colors.text.muted,
-              }}
-            >
-              Password
-            </Text>
+          <View>
+            <Text style={labelStyle}>Password</Text>
             <TextInput
-              className="px-4 py-3 rounded-xl text-base"
-              style={{
-                fontFamily: clinicalTokens.fonts.body,
-                backgroundColor: clinicalTokens.colors.backdrop.dark,
-                color: clinicalTokens.colors.text.primary,
-                borderWidth: 1,
-                borderColor: clinicalTokens.colors.border.DEFAULT,
-              }}
-              placeholder={mode === 'login' ? 'Your password' : 'Min. 6 characters'}
-              placeholderTextColor={clinicalTokens.colors.text.muted}
+              style={fieldStyle}
+              placeholder={mode === 'login' ? 'Your password' : 'At least 6 characters'}
+              placeholderTextColor={p.quiet}
               secureTextEntry
               autoCapitalize="none"
               autoComplete={mode === 'login' ? 'password' : 'new-password'}
@@ -291,45 +288,22 @@ export default function LoginScreen() {
                 onPress={() => void Linking.openURL(`${mobileApiBase()}/reset-password`)}
                 accessibilityRole="link"
                 accessibilityLabel="Forgot password"
-                style={{ alignSelf: 'flex-end', marginTop: 6, minHeight: 32, justifyContent: 'center' }}
+                style={{ alignSelf: 'flex-end', marginTop: 4, minHeight: 36, justifyContent: 'center' }}
               >
-                <Text
-                  style={{
-                    fontFamily: clinicalTokens.fonts.body,
-                    fontSize: 13,
-                    color: clinicalTokens.colors.primary.DEFAULT,
-                  }}
-                >
+                <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 13, color: p.accentText }}>
                   Forgot password?
                 </Text>
               </TouchableOpacity>
             )}
           </View>
 
-          {/* Confirm Password (signup only) */}
           {mode === 'signup' && (
-            <View className="mb-2">
-              <Text
-                className="text-xs uppercase tracking-wider mb-1.5"
-                style={{
-                  fontFamily: clinicalTokens.fonts.body,
-                  fontWeight: '500',
-                  color: clinicalTokens.colors.text.muted,
-                }}
-              >
-                Confirm Password
-              </Text>
+            <View style={{ marginTop: 12 }}>
+              <Text style={labelStyle}>Confirm password</Text>
               <TextInput
-                className="px-4 py-3 rounded-xl text-base"
-                style={{
-                  fontFamily: clinicalTokens.fonts.body,
-                  backgroundColor: clinicalTokens.colors.backdrop.dark,
-                  color: clinicalTokens.colors.text.primary,
-                  borderWidth: 1,
-                  borderColor: clinicalTokens.colors.border.DEFAULT,
-                }}
-                placeholder="Re-enter password"
-                placeholderTextColor={clinicalTokens.colors.text.muted}
+                style={fieldStyle}
+                placeholder="Re-enter the password"
+                placeholderTextColor={p.quiet}
                 secureTextEntry
                 autoCapitalize="none"
                 autoComplete="new-password"
@@ -343,11 +317,14 @@ export default function LoginScreen() {
             </View>
           )}
 
-          {/* Submit button */}
           <TouchableOpacity
-            className="py-3.5 rounded-xl items-center mt-4"
             style={{
-              backgroundColor: clinicalTokens.colors.primary.DEFAULT,
+              backgroundColor: p.accent,
+              borderRadius: 12,
+              minHeight: 50,
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginTop: 14,
               opacity: loading ? 0.6 : 1,
             }}
             onPress={handleSubmit}
@@ -356,77 +333,55 @@ export default function LoginScreen() {
             accessibilityRole="button"
           >
             {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={p.onAccent} />
             ) : (
               <Text
-                className="text-base"
                 style={{
                   fontFamily: clinicalTokens.fonts.heading,
                   fontWeight: '600',
-                  color: clinicalTokens.colors.text.onPrimary,
+                  fontSize: 16,
+                  color: p.onAccent,
                 }}
               >
-                {mode === 'login' ? 'Sign In' : 'Create Account'}
+                {mode === 'login' ? 'Sign in' : 'Create account'}
               </Text>
             )}
           </TouchableOpacity>
         </View>
 
-        {/* ── Mode toggle ──────────────────────────────────────────── */}
-        <View className="items-center">
-          <Text
-            className="text-sm mb-1"
-            style={{
-              fontFamily: clinicalTokens.fonts.body,
-              color: clinicalTokens.colors.text.secondary,
-            }}
-          >
-            {mode === 'login'
-              ? "Don't have an account?"
-              : 'Already have an account?'}
+        <View style={{ alignItems: 'center', marginTop: 22 }}>
+          <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 13, color: p.muted }}>
+            {mode === 'login' ? "Don't have an account?" : 'Already have an account?'}
           </Text>
           <TouchableOpacity
             onPress={toggleMode}
             disabled={loading}
-            accessibilityLabel={
-              mode === 'login' ? 'Switch to sign up' : 'Switch to sign in'
-            }
+            accessibilityLabel={mode === 'login' ? 'Switch to sign up' : 'Switch to sign in'}
             accessibilityRole="button"
+            style={{ minHeight: 40, justifyContent: 'center' }}
           >
-            <Text
-              className="text-base"
-              style={{
-                fontFamily: clinicalTokens.fonts.heading,
-                fontWeight: '600',
-                color: clinicalTokens.colors.primary.DEFAULT,
-              }}
-            >
-              {mode === 'login' ? 'Create Account' : 'Sign In'}
+            <Text style={{ fontFamily: clinicalTokens.fonts.heading, fontWeight: '600', fontSize: 15, color: p.accentText }}>
+              {mode === 'login' ? 'Create an account' : 'Sign in instead'}
             </Text>
           </TouchableOpacity>
         </View>
 
-        {/* ── Legal ────────────────────────────────────────────────── */}
-        <View className="flex-row justify-center items-center mt-8" style={{ gap: 18 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 22, gap: 22 }}>
           <TouchableOpacity
             onPress={() => void Linking.openURL(`${mobileApiBase()}/privacy`)}
             accessibilityRole="link"
             accessibilityLabel="Privacy policy"
-            style={{ minHeight: 32, justifyContent: 'center' }}
+            style={{ minHeight: 36, justifyContent: 'center' }}
           >
-            <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 12, color: clinicalTokens.colors.text.muted }}>
-              Privacy
-            </Text>
+            <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 12, color: p.quiet }}>Privacy</Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => void Linking.openURL(`${mobileApiBase()}/terms`)}
             accessibilityRole="link"
             accessibilityLabel="Terms of service"
-            style={{ minHeight: 32, justifyContent: 'center' }}
+            style={{ minHeight: 36, justifyContent: 'center' }}
           >
-            <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 12, color: clinicalTokens.colors.text.muted }}>
-              Terms
-            </Text>
+            <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 12, color: p.quiet }}>Terms</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

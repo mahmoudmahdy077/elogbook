@@ -34,6 +34,9 @@ describe('requirePlatformAdmin (T17)', () => {
         })),
         mfa: {
           listFactors: vi.fn(async () => ({ data: { all: opts.factors ?? [] } })),
+          getAuthenticatorAssuranceLevel: vi.fn(async () => ({
+            data: { currentLevel: opts.aal ?? 'aal1' },
+          })),
         },
       },
       from: vi.fn(() => ({
@@ -52,6 +55,7 @@ describe('requirePlatformAdmin (T17)', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     if (OLD_DISABLE === undefined) delete process.env.DISABLE_MFA;
     else process.env.DISABLE_MFA = OLD_DISABLE;
   });
@@ -125,5 +129,20 @@ describe('requirePlatformAdmin (T17)', () => {
     process.env.DISABLE_MFA = 'true';
     const supabase = mockSupabase({ userId: 'u1', profile: ACTIVE_PROFILE, registry: OPERATOR });
     expect((await requirePlatformAdmin(supabase as never)).ok).toBe(true);
+  });
+
+  it('does not honor DISABLE_MFA=true in production (E2 loop 6)', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    process.env.DISABLE_MFA = 'true';
+    const supabase = mockSupabase({
+      userId: 'u1',
+      profile: ACTIVE_PROFILE,
+      registry: OPERATOR,
+      aal: 'aal1',
+      factors: [],
+    });
+    const res = await requirePlatformAdmin(supabase as never);
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error).toMatch(/MFA/i);
   });
 });

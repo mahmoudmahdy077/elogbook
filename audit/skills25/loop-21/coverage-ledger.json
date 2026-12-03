@@ -1,0 +1,1048 @@
+[
+  {
+    "coverage_id": "supabase%2Fconfig.toml%23auth::Auth%20configuration%20limits::supabase::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "supabase/config.toml#auth",
+      "boundary": "Auth configuration limits",
+      "subsystem": "supabase",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": "supabase/config.toml#auth",
+    "boundary": "Auth configuration limits",
+    "subsystem": "supabase",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      "supabase/config.toml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the database config."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/config.toml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/config.toml"
+        ],
+        "invariant": "Token lifetime, rotation and password policy are explicit and safe.",
+        "method": "source",
+        "result": "PASS: jwt_expiry 3600, refresh rotation enabled with a 10s reuse interval, minimum password length 12, TOTP enroll/verify enabled. Hosted dashboard parity is an owner check noted in the file.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fconfig.toml%23runtime::Local%20runtime%20versions::supabase::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "supabase/config.toml#runtime",
+      "boundary": "Local runtime versions",
+      "subsystem": "supabase",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": "supabase/config.toml#runtime",
+    "boundary": "Local runtime versions",
+    "subsystem": "supabase",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      "supabase/config.toml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the database config."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/config.toml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/config.toml"
+        ],
+        "invariant": "Database and edge runtimes are on supported major versions.",
+        "method": "source",
+        "result": "PASS: Postgres 17, Deno 2, edge runtime enabled; the CLI is pinned in CI (2.109.1, loop 19).",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%23case-entries-columns::PHI%20columns%20on%20case_entries::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations#case-entries-columns",
+      "boundary": "PHI columns on case_entries",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations#case-entries-columns",
+    "boundary": "PHI columns on case_entries",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+      "supabase/migrations/00012_rls_security_fixes.sql",
+      "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Derived-data and disclosure attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the database config."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+      "supabase/migrations/00012_rls_security_fixes.sql",
+      "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+          "supabase/migrations/00012_rls_security_fixes.sql",
+          "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts"
+        ],
+        "invariant": "Raw patient_mrn/patient_dob leave the database only through the audited reveal path.",
+        "method": "source",
+        "result": "FINDING F4 (confirmed, high, carried from loop 17): authenticated holds table-level ALL and RLS is row-level, so supervisor+/admin read the raw columns with no phi_view row. Not changed here: the exact column-privilege migration and the readers it affects are recorded in the report; it needs the mobile owner and a full db-test pass.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "phi/case-entries/raw-columns"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%23definer-inventory::Security-definer%20inventory::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations#definer-inventory",
+      "boundary": "Security-definer inventory",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations#definer-inventory",
+    "boundary": "Security-definer inventory",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/00020_secure_definer_search_path.sql",
+      "supabase/migrations/00100_fix_jwt_claim_paths.sql",
+      "supabase/migrations/20260907000004_data_mode_policy.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the database config."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00020_secure_definer_search_path.sql",
+      "supabase/migrations/00100_fix_jwt_claim_paths.sql",
+      "supabase/migrations/20260907000004_data_mode_policy.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00020_secure_definer_search_path.sql",
+          "supabase/migrations/00100_fix_jwt_claim_paths.sql",
+          "supabase/migrations/20260907000004_data_mode_policy.sql"
+        ],
+        "invariant": "Every definer function pins search_path and exposes EXECUTE only to the roles that need it.",
+        "method": "source",
+        "result": "PASS with F3 as the exception: 66 definer functions, all with search_path set (empty, public, or public+pg_temp in that order); every function granted to authenticated also revokes PUBLIC/anon. Trigger functions are not directly callable via PostgREST.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%23ordering::Migration%20ordering%20and%20final%20grant%20state::supabase::Chained%20vulnerabilities%20and%20trust%20boundaries",
+    "canonical_refs": {
+      "surface": "supabase/migrations#ordering",
+      "boundary": "Migration ordering and final grant state",
+      "subsystem": "supabase",
+      "attack_class": "Chained vulnerabilities and trust boundaries"
+    },
+    "surface": "supabase/migrations#ordering",
+    "boundary": "Migration ordering and final grant state",
+    "subsystem": "supabase",
+    "attack_class": "Chained vulnerabilities and trust boundaries",
+    "starting_paths": [
+      "supabase/migrations/20261203000100_loop21_anon_privileges.sql",
+      "scripts/verify-supabase-grants.mjs"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the database config."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261203000100_loop21_anon_privileges.sql",
+      "scripts/verify-supabase-grants.mjs"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261203000100_loop21_anon_privileges.sql",
+          "scripts/verify-supabase-grants.mjs"
+        ],
+        "invariant": "The final migration state, replayed in order, leaves anon with no table privileges and no defaults.",
+        "method": "source",
+        "result": "PASS: the new migration sorts after every grant migration; the gate replays it and asserts the end state.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%23rls-coverage::RLS%20coverage%20of%20the%20public%20schema::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations#rls-coverage",
+      "boundary": "RLS coverage of the public schema",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations#rls-coverage",
+    "boundary": "RLS coverage of the public schema",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/20260713220000_fix_rls_gaps.sql",
+      "supabase/migrations/20260825070000_drop_temp_debug_objects.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the database config."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20260713220000_fix_rls_gaps.sql",
+      "supabase/migrations/20260825070000_drop_temp_debug_objects.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20260713220000_fix_rls_gaps.sql",
+          "supabase/migrations/20260825070000_drop_temp_debug_objects.sql"
+        ],
+        "invariant": "Every table in public has RLS enabled; temporary debug tables are dropped.",
+        "method": "source",
+        "result": "PASS: 63 of 64 created tables enable RLS; the one exception, _swarm_debug_results, is dropped by 20260825070000. FORCE RLS is set on the tables that need it.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00002_rls_policies.sql%23reference-tables::Reference-table%20read%20policies::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00002_rls_policies.sql#reference-tables",
+      "boundary": "Reference-table read policies",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/00002_rls_policies.sql#reference-tables",
+    "boundary": "Reference-table read policies",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/00002_rls_policies.sql",
+      "supabase/migrations/20260713220000_fix_rls_gaps.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the database config."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00002_rls_policies.sql",
+      "supabase/migrations/20260713220000_fix_rls_gaps.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00002_rls_policies.sql",
+          "supabase/migrations/20260713220000_fix_rls_gaps.sql"
+        ],
+        "invariant": "Reference data readable by every user is role-scoped and never tenant data.",
+        "method": "source",
+        "result": "PASS: institutions, subscription_plans, benchmark_data, procedure_codes and scheduled_backup_log policies are TO authenticated (or role-gated); no anon policy remains after F2.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00078_restore_missing_functions.sql%23invite_user::Anon-callable%20definer%20helpers::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00078_restore_missing_functions.sql#invite_user",
+      "boundary": "Anon-callable definer helpers",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/00078_restore_missing_functions.sql#invite_user",
+    "boundary": "Anon-callable definer helpers",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/00078_restore_missing_functions.sql",
+      "supabase/migrations/20260907000004_data_mode_policy.sql",
+      "supabase/migrations/20261203000100_loop21_anon_privileges.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the database config."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00078_restore_missing_functions.sql",
+      "supabase/migrations/20260907000004_data_mode_policy.sql",
+      "supabase/migrations/20261203000100_loop21_anon_privileges.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00078_restore_missing_functions.sql",
+          "supabase/migrations/20260907000004_data_mode_policy.sql",
+          "supabase/migrations/20261203000100_loop21_anon_privileges.sql"
+        ],
+        "invariant": "Security-definer helpers are executable only by the roles that need them.",
+        "method": "source",
+        "result": "FINDING F3 (confirmed, low): invite_user (a no-op stub today) and tenant_identifiable_allowed were PUBLIC-executable; the latter disclosed a tenant data-mode flag for any id. Fixed: revoked from PUBLIC/anon and granted authenticated/service_role.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "supabase/rpc/anon-definer-helpers"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00100_fix_jwt_claim_paths.sql%23get_tenant_id::JWT-derived%20tenant%20and%20role%20helpers::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00100_fix_jwt_claim_paths.sql#get_tenant_id",
+      "boundary": "JWT-derived tenant and role helpers",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/00100_fix_jwt_claim_paths.sql#get_tenant_id",
+    "boundary": "JWT-derived tenant and role helpers",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/00100_fix_jwt_claim_paths.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the database config."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00100_fix_jwt_claim_paths.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00100_fix_jwt_claim_paths.sql"
+        ],
+        "invariant": "Tenant and role helpers read only the verified JWT claims and cannot be steered by an argument.",
+        "method": "source",
+        "result": "PASS: get_tenant_id/get_user_role read request.jwt.claims (and auth.jwt) with search_path=; anonymous calls return null.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20260713221000_attachment_constraints.sql%23bucket::Attachment%20bucket%20definition::supabase::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20260713221000_attachment_constraints.sql#bucket",
+      "boundary": "Attachment bucket definition",
+      "subsystem": "supabase",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": "supabase/migrations/20260713221000_attachment_constraints.sql#bucket",
+    "boundary": "Attachment bucket definition",
+    "subsystem": "supabase",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      "supabase/migrations/20260713221000_attachment_constraints.sql",
+      "supabase/migrations/20261127000200_attachment_heic_mime.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the database config."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20260713221000_attachment_constraints.sql",
+      "supabase/migrations/20261127000200_attachment_heic_mime.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20260713221000_attachment_constraints.sql",
+          "supabase/migrations/20261127000200_attachment_heic_mime.sql"
+        ],
+        "invariant": "The attachment bucket is private with a size cap and a MIME allowlist.",
+        "method": "source",
+        "result": "PASS: public=false, 20 MB limit, explicit MIME list (images, PDF, Word); HEIC/HEIF added by a later migration.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20260818140000_admin_user_management.sql%23custom-plan-features::Plan-feature%20policy%20role::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20260818140000_admin_user_management.sql#custom-plan-features",
+      "boundary": "Plan-feature policy role",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/20260818140000_admin_user_management.sql#custom-plan-features",
+    "boundary": "Plan-feature policy role",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/20260818140000_admin_user_management.sql",
+      "supabase/migrations/20261203000100_loop21_anon_privileges.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the database config."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20260818140000_admin_user_management.sql",
+      "supabase/migrations/20261203000100_loop21_anon_privileges.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20260818140000_admin_user_management.sql",
+          "supabase/migrations/20261203000100_loop21_anon_privileges.sql"
+        ],
+        "invariant": "The plan-feature read policy applies to authenticated only, not PUBLIC.",
+        "method": "source",
+        "result": "FINDING F2 (confirmed, low): the SELECT policy had no TO clause, so under the blanket anon grant it was readable anonymously. Fixed: dropped and recreated TO authenticated.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "supabase/policy/custom-plan-features"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20260825260000_storage_case_attachments_policies.sql%23policies::Storage%20object%20policies::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20260825260000_storage_case_attachments_policies.sql#policies",
+      "boundary": "Storage object policies",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/20260825260000_storage_case_attachments_policies.sql#policies",
+    "boundary": "Storage object policies",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/20260825260000_storage_case_attachments_policies.sql",
+      "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Tenant and object-isolation attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the database config."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20260825260000_storage_case_attachments_policies.sql",
+      "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20260825260000_storage_case_attachments_policies.sql",
+          "supabase/migrations/20261126000300_storage_attachment_owner_scope.sql"
+        ],
+        "invariant": "Only a tenant member can select/insert/update/delete an object in their tenant folder; supervisors are limited to cases they can read.",
+        "method": "source",
+        "result": "PASS: every policy is TO authenticated and checks bucket_id + current_tenant_slug(); the 20261126 owner-scope migration narrows supervisor access to the case owner relation.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261028000000_restore_public_table_grants.sql%23default-privileges::Default%20privileges%20for%20future%20objects::supabase::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261028000000_restore_public_table_grants.sql#default-privileges",
+      "boundary": "Default privileges for future objects",
+      "subsystem": "supabase",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": "supabase/migrations/20261028000000_restore_public_table_grants.sql#default-privileges",
+    "boundary": "Default privileges for future objects",
+    "subsystem": "supabase",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+      "supabase/migrations/20261203000100_loop21_anon_privileges.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the database config."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+      "supabase/migrations/20261203000100_loop21_anon_privileges.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+          "supabase/migrations/20261203000100_loop21_anon_privileges.sql"
+        ],
+        "invariant": "A table created by a later migration does not inherit anon DML.",
+        "method": "source",
+        "result": "PASS after F1: the ALTER DEFAULT PRIVILEGES grant to anon is revoked for tables, sequences and functions; the new gate asserts no anon default ACL remains.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261028000000_restore_public_table_grants.sql%23secret-revokes::Secret-bearing%20table%20revokes::supabase::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261028000000_restore_public_table_grants.sql#secret-revokes",
+      "boundary": "Secret-bearing table revokes",
+      "subsystem": "supabase",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": "supabase/migrations/20261028000000_restore_public_table_grants.sql#secret-revokes",
+    "boundary": "Secret-bearing table revokes",
+    "subsystem": "supabase",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+      "supabase/migrations/20261202000900_webhook_secret_scope.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the database config."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+      "supabase/migrations/20261202000900_webhook_secret_scope.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+          "supabase/migrations/20261202000900_webhook_secret_scope.sql"
+        ],
+        "invariant": "Secret tables and views are unreadable by anon and authenticated.",
+        "method": "source",
+        "result": "PASS: ai_config and payment_gateway_config are revoked from anon/authenticated; rate_limits is server-only; the webhook secret view is service-role only (loop 15); F1 removes the anon table grant entirely.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261028000000_restore_public_table_grants.sql%23table-grants::Anon%20table%20and%20sequence%20privileges::supabase::Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261028000000_restore_public_table_grants.sql#table-grants",
+      "boundary": "Anon table and sequence privileges",
+      "subsystem": "supabase",
+      "attack_class": "Cryptography and secrets"
+    },
+    "surface": "supabase/migrations/20261028000000_restore_public_table_grants.sql#table-grants",
+    "boundary": "Anon table and sequence privileges",
+    "subsystem": "supabase",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+      "supabase/migrations/20261203000100_loop21_anon_privileges.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Tenant and object-isolation attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules",
+      "CLOUD-AND-DEPLOYMENT.md#Configuration and secret lifecycle attack classes"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the database config."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+      "supabase/migrations/20261203000100_loop21_anon_privileges.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261028000000_restore_public_table_grants.sql",
+          "supabase/migrations/20261203000100_loop21_anon_privileges.sql"
+        ],
+        "invariant": "The signed-out role cannot read or write any public table except an explicitly public resource.",
+        "method": "source",
+        "result": "FINDING F1 (confirmed, medium): the matrix granted ALL on all tables and sequences to anon and set the same for future objects, leaving RLS as the only gate; custom_plan_features was readable. Fixed by revoking anon and the anon defaults in a new migration.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "supabase/grants/anon-all"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261201000500_e1_insert_and_storage_hardening.sql%23storage-hardening::Attachment%20insert%20and%20storage%20hardening::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261201000500_e1_insert_and_storage_hardening.sql#storage-hardening",
+      "boundary": "Attachment insert and storage hardening",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/20261201000500_e1_insert_and_storage_hardening.sql#storage-hardening",
+    "boundary": "Attachment insert and storage hardening",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/20261201000500_e1_insert_and_storage_hardening.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the database config."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261201000500_e1_insert_and_storage_hardening.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261201000500_e1_insert_and_storage_hardening.sql"
+        ],
+        "invariant": "Attachment rows cannot diverge from the storage object owner and tenant.",
+        "method": "source",
+        "result": "PASS: the E1 migration pins owner columns and validates the storage path against the case tenant; the storage policies carry the same folder check.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Ftests%2Fp2_36_anon_privileges.sql%23db-test::Anon-privilege%20database%20test::supabase::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/tests/p2_36_anon_privileges.sql#db-test",
+      "boundary": "Anon-privilege database test",
+      "subsystem": "supabase",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/tests/p2_36_anon_privileges.sql#db-test",
+    "boundary": "Anon-privilege database test",
+    "subsystem": "supabase",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/tests/p2_36_anon_privileges.sql",
+      ".github/workflows/ci.yml"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native client or local IPC in this scope."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the database config."
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is loop 19."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/tests/p2_36_anon_privileges.sql",
+      ".github/workflows/ci.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/tests/p2_36_anon_privileges.sql",
+          ".github/workflows/ci.yml"
+        ],
+        "invariant": "The database itself proves anon cannot read or execute the in-scope objects.",
+        "method": "source",
+        "result": "PASS (source): six pgTAP assertions cover case_entries, custom_plan_features, subscription_plans, invite_user, the data-mode helper and the default ACL; added to the db-tests list in CI. Docker is unavailable locally, so the red/green shown here is the static replay gate; CI runs the SQL test.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  }
+]
