@@ -25,6 +25,12 @@ RUN NEXT_OUTPUT=standalone pnpm --filter @elogbook/web build
 
 FROM node:22-alpine AS runner
 RUN npm install -g tar@7.5.19 && rm -rf /usr/local/lib/node_modules/npm/node_modules/tar && cp -r /usr/local/lib/node_modules/tar /usr/local/lib/node_modules/npm/node_modules/tar
+# CVE-2026-137199: the node:22 base image's bundled npm still ships
+# cross-spawn 7.0.6; pnpm.overrides only reach /app/node_modules. Replace
+# every bundled copy with the patched 7.1.2, as done for tar above.
+RUN npm install -g cross-spawn@7.1.2 && \
+    find /usr/local/lib/node_modules/npm -path "*/node_modules/cross-spawn" -type d \
+      -exec sh -c 'for d; do rm -rf "$d" && cp -r /usr/local/lib/node_modules/cross-spawn "$d"; done' _ {} +
 # postgresql-client lives in the runner (not just the builder): the app
 # shells pg_dump/pg_restore for backups (lib/setup/backup-manager.ts).
 # gzip comes from busybox. T07 owns replacing the shell pipeline.
