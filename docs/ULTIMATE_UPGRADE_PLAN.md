@@ -1,5 +1,22 @@
 # E-Logbook Ultimate Production-Ready Upgrade Plan v2
 
+> **Status (2026-12-05, commit bd6b8ef):** Security-audit hardening run (Task 67-adjacent,
+> finishing an uncommitted in-progress change found in the tree). Added
+> `scripts/security-audit.mjs` — a `pnpm audit --prod` gate that fails on any HIGH/CRITICAL
+> advisory not on a documented GHSA allowlist (pnpm 9.15 ignores auditConfig GHSA filtering);
+> `security:scan` now runs it. Patched prod advisories via overrides: cross-spawn → 7.1.2
+> (GHSA-w3gc-668g-rf8f; the fix release is under the 7-day `minimumReleaseAge`, which explicit
+> overrides bypass), dompurify 3.5.0, ws 8.23.0/7.5.14. Remaining accepted advisories
+> (image-size ×2, zod — Expo build tooling only) documented in pnpm-workspace.yaml.
+> Pnpm pitfall verified: 9.15's WARN that `package.json` `pnpm.overrides` is ignored is
+> misleading — that field is still the ONLY override home 9.15 honors; moving `overrides:`
+> to pnpm-workspace.yaml makes it silently DROP all overrides from the lockfile.
+> Also: supabase/tests-legacy → supabase/tests-manual (non-pgTAP psql scripts broke
+> `supabase db test` TAP parsing; README documents manual runs), supabase/.branches/ gitignored.
+> Verified: tsc clean (shared/web/mobile), eslint clean, audit gate PASS, 1175 tests
+> (shared 113 + ops 52 + web 573 + mobile 437). Open tasks unchanged: 46/48/50/55 blocked
+> (EAS auth, owner decisions, Sentry project), 67's Docker/browser steps remain blocked.
+
 > **Status (2026-11-24):** Tasks 1–39 done. Tasks 1–18 and 19–33, 35–36 were verified implemented in
 > code (checkboxes were stale) during a code-vs-plan sweep; Task 34 (hardcoded colors → tokens) was
 > implemented in commit 14ef0ac; Task 37 (a11y label associations, UX2-035) done — 106 labels got
