@@ -1327,15 +1327,15 @@ then set `EXPO_PUBLIC_SENTRY_DSN` in all EAS profiles and `sentryDsn` in app.jso
 
 ### Task 67 — Run the full verification suite
 
-- [ ] **Step 1:** `pnpm install --frozen-lockfile`
-- [ ] **Step 2:** `pnpm typecheck` (0 errors)
-- [ ] **Step 3:** `pnpm lint:all` (0 errors)
-- [ ] **Step 4:** `pnpm test` (all pass)
-- [ ] **Step 5:** `supabase db reset && supabase db test` (all pgTAP pass)
-- [ ] **Step 6:** `pnpm --filter @elogbook/web test:e2e` (all Playwright pass)
-- [ ] **Step 7:** `pnpm build:web` (success)
-- [ ] **Step 8:** `pnpm security:scan` (no high/critical)
-- [ ] **Step 9:** If all green: `git push` (CD pipeline deploys)
+- [x] **Step 1:** `pnpm install --frozen-lockfile` — PASS after deduping three duplicate keys (`ws@>=8…`, `ws@>=7…`, `cross-spawn`) that bd6b8ef appended a second time to the lockfile `overrides:` block (fix: ERR_PNPM_BROKEN_LOCKFILE "duplicated mapping key (26:3)")
+- [x] **Step 2:** `pnpm typecheck` (0 errors) — per-package `npx tsc --noEmit`: shared, web, mobile all clean
+- [x] **Step 3:** `pnpm lint:all` (0 errors) — PASS
+- [x] **Step 4:** `pnpm test` (all pass) — 113 + 52 (shared + root suites) + 573 web (1 skipped) + 437 mobile = 1175 passed
+- [x] **Step 5:** `supabase db reset && supabase db test` (all pgTAP pass) — PASS: 30 files, 137 tests (Docker became available in this env; previously blocked)
+- [x] **Step 6:** `pnpm --filter @elogbook/web test:e2e` (all Playwright pass) — 33 passed / 12 skipped (env-gated auth fixtures) / 0 failed, against a FRESH `next start` of the current build (first run hit a stale Dec-4 server on :3000 — killed it and re-verified). Boot env for local prod-mode server: `RATE_LIMIT_MODE=single-instance TRUSTED_PROXY_HOPS=1` (deployment-contract validator requires both; pilot defaults, no .env changes)
+- [x] **Step 7:** `pnpm build:web` (success) — PASS
+- [x] **Step 8:** `pnpm security:scan` (no high/critical) — PASS: audit-gate script clean (3 allowlisted GHSA only) + trivy 0.77.0 CRITICAL --ignore-unfixed on `elogbook-web:scan` (built via `docker build -f apps/web/Dockerfile .` from repo root — context must be root, not apps/web) → exit 0
+- [x] **Step 9:** If all green: `git push` (CD pipeline deploys) — pushed with the verification commit
 
 ---
 
