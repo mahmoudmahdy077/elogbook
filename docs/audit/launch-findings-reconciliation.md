@@ -4,6 +4,10 @@ Scope: S1–S15 and D1–D10 in `docs/LAUNCH_UPGRADE_PLAN.md`, verified against
 current code and tests. Verification vocabulary: a finding is **fixed** only
 when the current implementation and a test/gate demonstrate it.
 
+Re-checked against `main` on 2026-12-08: the D9 settings and Gate J are on
+`main` (merged separately); the only content this document adds is the table
+below. D10's test count was refreshed to the current inventory.
+
 | ID | Status | Evidence |
 | --- | --- | --- |
 | S1 secret views | Fixed | `20261125000200_restrict_payment_secret_view.sql`; `supabase/tests/p2_01_secret_views_role_gate.sql` in CI. |
@@ -30,7 +34,7 @@ when the current implementation and a test/gate demonstrate it.
 | D7 storage usage view | Fixed | `20260826180000_tenant_storage_view_rls.sql` revokes authenticated and enables invoker RLS. |
 | D8 demo credentials | Banned, not deleted | Production still has the five `@demo.com` auth users and the demo tenant; sign-in is blocked by a ban until 2100, not deletion. Residual risk if the ban is lifted; password rotation stays on Mahmoud's blocked list. |
 | D9 auth config | Fixed in repo | `supabase/config.toml` now sets JWT expiry 1h, refresh rotation, 12-char minimum; `scripts/verify-auth-config.mjs` Gate J enforces it. Hosted dashboard must mirror the values. |
-| D10 pgTAP coverage | Fixed | 25 SQL test files now run in the CI db-tests job. |
+| D10 pgTAP coverage | Fixed | 51 SQL test files, all listed explicitly in the CI db-tests step (re-counted 2026-12-08; every listed file exists). |
 
 ## Still real
 
