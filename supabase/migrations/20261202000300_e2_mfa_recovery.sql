@@ -20,7 +20,7 @@ ALTER TABLE public.mfa_recovery_pepper ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.mfa_recovery_pepper FROM PUBLIC, anon, authenticated;
 
 INSERT INTO public.mfa_recovery_pepper (id, pepper)
-VALUES (true, encode(gen_random_bytes(32), 'hex'))
+VALUES (true, encode(extensions.gen_random_bytes(32), 'hex'))
 ON CONFLICT (id) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS public.mfa_recovery_codes (
