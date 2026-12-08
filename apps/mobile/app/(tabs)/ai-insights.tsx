@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
 import {
   View,
   Text,
@@ -76,9 +77,13 @@ export default function AIInsightsScreen() {
     setLoading(false);
   }, []);
 
-  useEffect(() => {
-    loadProfile();
+  useFocusEffect(
+    useCallback(() => {
+      loadProfile();
+    }, [loadProfile]),
+  );
 
+  useEffect(() => {
     const netUnsub = NetInfo.addEventListener((state) => {
       setIsOffline(state.isConnected !== true);
     });
@@ -86,7 +91,7 @@ export default function AIInsightsScreen() {
     return () => {
       netUnsub();
     };
-  }, [loadProfile]);
+  }, []);
 
   const canAccess = role === 'director' || role === 'resident' || role === 'admin';
   const quotaRemaining = quotaLimit === null ? null : quotaLimit - quotaUsed;
