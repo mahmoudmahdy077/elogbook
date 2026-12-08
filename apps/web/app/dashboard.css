@@ -9,19 +9,19 @@
 /* Hallmark · reworded "2026" to "Nov 16" · the violation week now uses the page's own month-day format, so the ISO year token is gone */
 
 :root {
-  --dash-rule: rgba(14, 26, 42, 0.12);
-  --dash-rule-strong: rgba(14, 26, 42, 0.22);
-  --dash-ink: #111c2b;
-  --dash-muted: #59657a;
+  --dash-rule: var(--color-border);
+  --dash-rule-strong: var(--color-border-active);
+  --dash-ink: var(--color-text-primary);
+  --dash-muted: var(--color-text-secondary);
   --dash-figure: 2rem;
-  --dash-space-2xs: 4px;
-  --dash-space-xs: 8px;
-  --dash-space-sm: 12px;
-  --dash-space-md: 16px;
-  --dash-space-lg: 24px;
-  --dash-space-xl: 40px;
-  --dash-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --dash-dur: 160ms;
+  --dash-space-2xs: var(--ds-space-xs);
+  --dash-space-xs: var(--ds-space-sm);
+  --dash-space-sm: var(--ds-space-md);
+  --dash-space-md: var(--ds-space-lg);
+  --dash-space-lg: var(--ds-space-xl);
+  --dash-space-xl: var(--ds-space-2xl);
+  --dash-ease: var(--ds-ease);
+  --dash-dur: var(--ds-dur);
 }
 
 .dash {
@@ -147,7 +147,7 @@
 .dash-stat--rejected .dash-stat__bar { background: var(--color-fg-danger); }
 
 .dash-stat--total {
-  background: var(--auth-paper, var(--color-default-50));
+  background: var(--color-surface-raised);
 }
 
 /* Sections: one surface, a ruled head, hairline rows. */
@@ -339,7 +339,7 @@
   gap: var(--dash-space-sm);
   padding: var(--dash-space-sm) var(--dash-space-md);
   border: 1px solid color-mix(in srgb, var(--color-fg-danger) 26%, transparent);
-  border-radius: 10px;
+  border-radius: var(--ds-radius-md);
   background: color-mix(in srgb, var(--color-fg-danger) 6%, transparent);
 }
 
@@ -398,7 +398,7 @@
 }
 
 .dash-link-card:hover {
-  background: var(--color-default-50);
+  background: var(--color-surface-raised);
   color: var(--color-fg-primary);
 }
 
@@ -494,8 +494,8 @@
   width: 100%;
   min-height: 44px;
   padding: var(--dash-space-xs) var(--dash-space-sm);
-  border: 1px solid var(--auth-field-border, var(--color-border-active));
-  border-radius: 10px;
+  border: 1px solid var(--ds-field-line);
+  border-radius: var(--ds-radius-md);
   background: var(--color-surface-solid);
   color: var(--dash-ink);
   font-family: var(--font-sans);

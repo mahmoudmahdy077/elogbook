@@ -66,9 +66,9 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
   const evalCount = rpc.eval_count ?? 0;
 
   const statusTone: Record<string, string> = {
-    approved: 'var(--color-approved)',
+    approved: 'var(--color-fg-approved)',
     pending: 'var(--color-fg-warning)',
-    draft: 'var(--color-default-400)',
+    draft: 'var(--color-default-700)',
     rejected: 'var(--color-rejected)',
   };
 
