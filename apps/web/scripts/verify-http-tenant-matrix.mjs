@@ -424,6 +424,24 @@ async function main() {
     return { ok: res.status === 200 && rendered, detail: statusDetail(res, `form ${rendered ? 'rendered' : 'absent'}`) };
   });
 
+  // ---- Exports: CSV role and tenant enforcement, end to end ----
+  await check('CSV1', `GET /api/${slugA}/reports/status.csv as resident A`, '403, exports are supervisor+', async () => {
+    const res = await http(`/api/${slugA}/reports/status.csv`, { user: residentA });
+    return { ok: res.status === 403, detail: statusDetail(res) };
+  });
+
+  await check('CSV2', `GET /api/${slugA}/reports/status.csv as supervisor A`, '200 text/csv with the header row', async () => {
+    const res = await http(`/api/${slugA}/reports/status.csv`, { user: sessions.get('supervisorA') });
+    const text = await bodyText(res);
+    const csv = (res.headers.get('content-type') ?? '').includes('text/csv') && text.startsWith('Status,Count');
+    return { ok: res.status === 200 && csv, detail: statusDetail(res, csv ? 'csv header present' : 'not csv') };
+  });
+
+  await check('CSV3', `GET /api/${slugB}/reports/status.csv as supervisor A`, '403, tenant mismatch', async () => {
+    const res = await http(`/api/${slugB}/reports/status.csv`, { user: sessions.get('supervisorA') });
+    return { ok: res.status === 403, detail: statusDetail(res) };
+  });
+
   await check('P4', `GET /${slugA}/resident/duty-hours as resident A`, '200', async () => {
     const res = await http(`/${slugA}/resident/duty-hours`, { user: residentA });
     await bodyText(res, 1000);
