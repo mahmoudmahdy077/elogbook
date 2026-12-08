@@ -10,7 +10,7 @@ import {
   Modal,
   Alert,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 import { logError } from '../../lib/logger';
 import { bestKnownCapability, noteAuthFailure } from '../../lib/session';
@@ -568,9 +568,11 @@ export default function EvaluationsScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    loadEvaluations();
-  }, [loadEvaluations]);
+  useFocusEffect(
+    useCallback(() => {
+      loadEvaluations();
+    }, [loadEvaluations]),
+  );
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);

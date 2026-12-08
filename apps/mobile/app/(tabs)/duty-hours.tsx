@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { View, Text, TextInput, TouchableOpacity, Alert, Platform } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
@@ -70,9 +71,11 @@ export default function DutyHoursScreen() {
     setWeeklyViolation(Boolean(violation));
   }, []);
 
-  useEffect(() => {
-    void loadWeek();
-  }, [loadWeek]);
+  useFocusEffect(
+    useCallback(() => {
+      void loadWeek();
+    }, [loadWeek]),
+  );
 
   const handleSave = async () => {
     if (!hours || isNaN(Number(hours))) {
