@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { normalizeSupabaseKey, normalizeSupabaseUrl } from '@elogbook/env/supabase-url';
 import { getAuthCookieOptions } from './cookie-options';
 import { jwtAuthEpoch, profileAuthEpoch } from './auth-epoch';
+import { isLoginPath, isPublicPath } from './public-routes';
 
 /**
  * P1.5: Defense-in-depth CSRF check for state-changing requests
@@ -186,39 +187,11 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Don't run session logic on the home page or static assets —
-  // those are public and don't need a Supabase round-trip.
+  // Don't run session logic on the home page or static assets: the public path
+  // list lives in ./public-routes so it can be tested on its own.
   const pathname = request.nextUrl.pathname;
-  const isHomePage = pathname === '/';
-  const isLoginPage = pathname === '/login' || pathname.startsWith('/login/');
-  const isAuthRoute = pathname.startsWith('/auth');
-  // /onboarding and /mfa are top-level, self-guarding flows that the
-  // authenticated layout redirects INTO — treating them as tenant-scoped
-  // routes would bounce them back and create a redirect loop.
-  const isOnboardingRoute = pathname === '/onboarding' || pathname.startsWith('/onboarding/');
-  const isMfaRoute = pathname === '/mfa' || pathname.startsWith('/mfa/');
-  // Public marketing/support surface: the signup funnel (pricing →
-  // signup), the contact-sales page, and the swagger API docs must render
-  // for anonymous visitors. The public API endpoints (health check, contact
-  // form, SSO probe, auth) must answer JSON instead of redirecting to
-  // /login — a healthcheck that bounces to the login page breaks uptime
-  // monitoring.
-  const isPricingRoute = pathname === '/pricing' || pathname.startsWith('/pricing/');
-  const isSignupRoute = pathname === '/signup' || pathname.startsWith('/signup/');
-  const isContactRoute = pathname === '/contact' || pathname.startsWith('/contact/');
-  const isApiDocsRoute = pathname === '/api-docs' || pathname.startsWith('/api-docs/');
-  // Legal pages must be readable before signup (and by reviewers).
-  const isLegalRoute = pathname === '/privacy' || pathname === '/terms';
-  const isPublicApiRoute =
-    pathname === '/api/health' || pathname === '/api/ready' || pathname === '/api/contact' || pathname === '/api/sso/check' ||
-    pathname.startsWith('/api/auth') ||
-    // Bearer-authenticated native API: no session cookie exists, so the
-    // cookie redirect below bounced every mobile request to /login (307).
-    // The route validates the bearer token itself.
-    pathname.startsWith('/api/mobile/');
-  const isPublicRoute =
-    isHomePage || isLoginPage || isAuthRoute || isOnboardingRoute || isMfaRoute ||
-    isPricingRoute || isSignupRoute || isContactRoute || isApiDocsRoute || isLegalRoute || isPublicApiRoute;
+  const isLoginPage = isLoginPath(pathname);
+  const isPublicRoute = isPublicPath(pathname);
 
   // Only call getUser() for non-public routes (saves a network
   // round-trip on every static page load).
