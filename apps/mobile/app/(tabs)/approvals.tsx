@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
 import {
   View,
   Text,
@@ -168,9 +169,13 @@ export default function ApprovalsScreen() {
     setLoading(false);
   }, []);
 
-  useEffect(() => {
-    loadProfileAndApprovals();
+  useFocusEffect(
+    useCallback(() => {
+      loadProfileAndApprovals();
+    }, [loadProfileAndApprovals]),
+  );
 
+  useEffect(() => {
     const netUnsub = NetInfo.addEventListener((state) => {
       setIsOffline(state.isConnected !== true);
     });
@@ -178,7 +183,7 @@ export default function ApprovalsScreen() {
     return () => {
       netUnsub();
     };
-  }, [loadProfileAndApprovals]);
+  }, []);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
