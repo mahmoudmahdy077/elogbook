@@ -43,55 +43,74 @@ export default async function PlatformHomePage() {
   }
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold mb-2">Tenants</h1>
-      <p className="text-sm text-text-muted mb-6">
-        {tenants.length} tenant(s).
-      </p>
+    <div className="ap-screen ap-screen--wide">
+      <div className="ap-head">
+        <div>
+          <h1>Tenants</h1>
+          <p>
+            {tenants.length} {tenants.length === 1 ? 'tenant' : 'tenants'} on this installation.
+            Opening a tenant here manages its metadata only; clinical records stay behind its own access rules.
+          </p>
+        </div>
+      </div>
 
-      <PlatformMobilePanel initialConfig={mobileConfig} />
+      {error && <p className="ap-notice ap-notice--error" role="alert">{error}</p>}
+
+      <section className="ap-panel" aria-labelledby="ap-tenants-title">
+        <div className="ap-panel-head">
+          <h2 id="ap-tenants-title">All tenants</h2>
+          <p>Newest first. Status decides whether the tenant can operate in the product.</p>
+        </div>
+        <div className="ap-table-wrap">
+          <table className="ap-table ap-table--tenants">
+            <caption className="ap-visually-hidden">Tenants on this installation</caption>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Slug</th>
+                <th scope="col">Type</th>
+                <th scope="col">Status</th>
+                <th scope="col">Created</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tenants.map((t) => (
+                <tr key={t.id}>
+                  <td data-label="Name">
+                    <span className="ap-name">{t.name}</span>
+                  </td>
+                  <td data-label="Slug" className="ap-cell-muted ap-cell-code">{t.slug}</td>
+                  <td data-label="Type" className="ap-cell-muted">{t.tenant_type}</td>
+                  <td data-label="Status">
+                    <span className={`ap-chip ap-chip--${t.status && t.status !== 'active' ? 'suspended' : 'active'}`}>
+                      {t.status ?? 'active'}
+                    </span>
+                  </td>
+                  <td data-label="Created" className="ap-cell-muted ap-cell-date">
+                    {new Date(t.created_at).toLocaleDateString()}
+                  </td>
+                </tr>
+              ))}
+              {tenants.length === 0 && !error && (
+                <tr>
+                  <td colSpan={5}>
+                    <div className="ap-empty">
+                      <p className="ap-empty__title">No tenants yet</p>
+                      <p className="ap-empty__body">Create the first tenant below.</p>
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <TenantCreateForm />
-      {error && <p className="text-fg-danger text-sm mb-4">{error}</p>}
-      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-        <table className="w-full min-w-[640px] text-sm">
-          <thead>
-              <tr className="border-b border-divider text-left text-text-muted">
-                <th className="px-4 py-3 font-medium">Name</th>
-                <th className="px-4 py-3 font-medium">Slug</th>
-                <th className="px-4 py-3 font-medium">Type</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Created</th>
-              </tr>
-          </thead>
-          <tbody>
-            {tenants.map((t) => (
-              <tr key={t.id} className="border-b border-divider last:border-0">
-                <td className="px-4 py-3 text-text-primary">{t.name}</td>
-                <td className="px-4 py-3 font-mono text-xs">{t.slug}</td>
-                <td className="px-4 py-3">{t.tenant_type}</td>
-                <td className="px-4 py-3">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span
-                      aria-hidden
-                      className={`inline-block h-2 w-2 rounded-full ${t.status && t.status !== 'active' ? 'bg-warning' : 'bg-success'}`}
-                    />
-                    {t.status ?? 'active'}
-                  </span>
-                </td>
-                <td className="px-4 py-3 text-text-muted">{new Date(t.created_at).toLocaleDateString()}</td>
-              </tr>
-            ))}
-            {tenants.length === 0 && !error && (
-              <tr>
-                <td className="px-4 py-6 text-center text-text-muted" colSpan={5}>
-                  No tenants found.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+
+      <section className="ap-section">
+        <PlatformMobilePanel initialConfig={mobileConfig} />
+      </section>
     </div>
   );
 }
