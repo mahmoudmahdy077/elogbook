@@ -2,6 +2,7 @@
 @import "./auth.css";
 @import "./dashboard.css";
 @import "./cases.css";
+@import "./case-form.css";
 @config "../tailwind.config.ts";
 @source "../../../packages/shared/src/**/*.{js,ts,jsx,tsx}";
 
