@@ -2,7 +2,7 @@
 # Build context: repo root
 # Authoritative application image (T06). Root Dockerfile.web was removed:
 # unreferenced by Compose/CI and containing invalid COPY syntax.
-FROM node:22-alpine AS base
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS base
 RUN corepack enable && corepack prepare pnpm@9.15.0 --activate
 RUN apk add --no-cache bash curl postgresql-client
 
@@ -23,7 +23,7 @@ COPY packages ./packages
 COPY apps/web ./apps/web
 RUN NEXT_OUTPUT=standalone pnpm --filter @elogbook/web build
 
-FROM node:22-alpine AS runner
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS runner
 RUN npm install -g tar@7.5.19 && rm -rf /usr/local/lib/node_modules/npm/node_modules/tar && cp -r /usr/local/lib/node_modules/tar /usr/local/lib/node_modules/npm/node_modules/tar
 # CVE-2026-137199: the node:22 base image's bundled npm still ships
 # cross-spawn 7.0.6; pnpm.overrides only reach /app/node_modules. Replace
