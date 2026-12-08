@@ -1,4 +1,4 @@
-import { createServerSupabase } from '@/lib/supabase/server';
+import { createServiceRoleClient } from '@/lib/supabase/admin';
 import { NextResponse } from 'next/server';
 import { rateLimiterHealth } from '@/lib/rate-limit-redis';
 
@@ -20,6 +20,12 @@ export const dynamic = 'force-dynamic';
  * readiness is for traffic gating (Swarm/K8s). Both are exempt, both have
  * different consumers — conflating them (old /api/health with DB+503) would
  * restart healthy pods on a transient DB blip (D-6).
+ *
+ * The probe runs with the service role on purpose. Loop 21
+ * (20261203000100_loop21_anon_privileges.sql) revoked every anon table
+ * privilege, so probing `tenants` with the anon client returns 42501 and would
+ * report every instance unready. Readiness must reflect the database, not the
+ * signed-out grant matrix.
  */
 /** Bound for the dependency ping so a hung database yields 503 promptly. */
 function dbTimeoutMs(): number {
@@ -36,7 +42,7 @@ export async function GET() {
   let db: 'ok' | 'error' = 'ok';
   let dbError: string | null = null;
   try {
-    const supabase = await createServerSupabase();
+    const supabase = createServiceRoleClient();
     const ping = supabase.from('tenants').select('id').limit(1);
     const { error } = (await Promise.race([
       ping,

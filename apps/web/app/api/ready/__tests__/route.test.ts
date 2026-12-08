@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('@/lib/supabase/server', () => ({
-  createServerSupabase: vi.fn(),
+vi.mock('@/lib/supabase/admin', () => ({
+  createServiceRoleClient: vi.fn(),
 }));
 
 vi.mock('@/lib/rate-limit-redis', () => ({
@@ -13,7 +13,7 @@ vi.mock('@/lib/rate-limit-redis', () => ({
   __resetRateLimiterForTests: vi.fn(),
 }));
 
-import { createServerSupabase } from '@/lib/supabase/server';
+import { createServiceRoleClient } from '@/lib/supabase/admin';
 import { rateLimiterHealth } from '@/lib/rate-limit-redis';
 import { GET } from '../route';
 
@@ -23,9 +23,9 @@ function supabaseReturns(error: unknown | null) {
       limit: vi.fn(async () => ({ data: error ? null : [], error })),
     })),
   }));
-  vi.mocked(createServerSupabase).mockResolvedValue({
+  vi.mocked(createServiceRoleClient).mockReturnValue({
     from,
-  } as unknown as Awaited<ReturnType<typeof createServerSupabase>>);
+  } as unknown as ReturnType<typeof createServiceRoleClient>);
 }
 
 describe('GET /api/ready — readiness (TICKET-003)', () => {
@@ -94,7 +94,7 @@ describe('GET /api/ready — readiness (TICKET-003)', () => {
   });
 
   it('returns 503 when DB throws', async () => {
-    vi.mocked(createServerSupabase).mockRejectedValue(new Error('db unreachable'));
+    vi.mocked(createServiceRoleClient).mockImplementation(() => { throw new Error('db unreachable'); });
     vi.mocked(rateLimiterHealth).mockReturnValue({
       mode: 'single-instance' as const,
       redisDegraded: false,
@@ -120,13 +120,13 @@ describe('GET /api/ready — readiness (TICKET-003)', () => {
   it('returns 503 promptly when the DB ping hangs (timeout-bound)', async () => {
     process.env.READINESS_DB_TIMEOUT_MS = '50';
     try {
-      vi.mocked(createServerSupabase).mockResolvedValue({
+      vi.mocked(createServiceRoleClient).mockReturnValue({
         from: vi.fn(() => ({
           select: vi.fn(() => ({
             limit: vi.fn(() => new Promise(() => {})),
           })),
         })),
-      } as unknown as Awaited<ReturnType<typeof createServerSupabase>>);
+      } as unknown as ReturnType<typeof createServiceRoleClient>);
       vi.mocked(rateLimiterHealth).mockReturnValue({
         mode: 'single-instance' as const,
         redisDegraded: false,
@@ -175,6 +175,29 @@ describe('GET /api/ready — readiness (TICKET-003)', () => {
     const res = await GET();
     expect(res.status).toBe(200);
     expect((await res.json()).status).toBe('ready');
+  });
+
+  it('resolves the probe identity from env, not the request cookies', async () => {
+    // Regression guard for the 2026-12-08 production 503: loop 21 revoked all
+    // anon table privileges, so an anon (`createServerSupabase`) probe returned
+    // 42501 on `tenants` and every instance reported unready forever.
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const candidates = [
+      join(process.cwd(), 'app/api/ready/route.ts'),
+      join(process.cwd(), 'apps/web/app/api/ready/route.ts'),
+    ];
+    let src = '';
+    for (const p of candidates) {
+      try {
+        src = readFileSync(p, 'utf8');
+        break;
+      } catch {
+        // ignore missing candidate
+      }
+    }
+    expect(src).toContain('createServiceRoleClient');
+    expect(src).not.toContain('createServerSupabase');
   });
 
   it('is exempt from rate limiting (proxy check by inspection)', async () => {
