@@ -6,6 +6,7 @@
 @import "./admin-people.css";
 @import "./billing-reports.css";
 @import "./exports.css";
+@import "./platform.css";
 @config "../tailwind.config.ts";
 @source "../../../packages/shared/src/**/*.{js,ts,jsx,tsx}";
 

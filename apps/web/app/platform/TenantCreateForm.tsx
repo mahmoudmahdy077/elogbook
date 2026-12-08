@@ -42,64 +42,64 @@ export default function TenantCreateForm() {
   }
 
   return (
-    <section className="ap-panel" aria-labelledby="ap-create-tenant-title">
-      <div className="ap-panel-head">
-        <h2 id="ap-create-tenant-title">Create a tenant</h2>
+    <section className="pf-sheet" aria-labelledby="pf-create-tenant-title">
+      <div className="pf-panel-head">
+        <h2 id="pf-create-tenant-title">Create a tenant</h2>
         <p>
           Creates an empty programme. Invite its first administrator from the tenant&apos;s
           Invites page. Directors are promoted after MFA enrolment.
         </p>
       </div>
-      <form onSubmit={submit} className="ap-form-grid ap-form-grid--tenant">
-        <div className="ap-field">
-          <label htmlFor="tenant-name" className="ap-label">Name</label>
+      <form onSubmit={submit} className="pf-form-grid">
+        <div className="pf-field">
+          <label htmlFor="tenant-name">Name</label>
           <input
             id="tenant-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
             placeholder="St. Mary's Surgery"
-            className="ap-input"
+            className="pf-input"
           />
         </div>
-        <div className="ap-field">
-          <label htmlFor="tenant-slug" className="ap-label">Slug</label>
+        <div className="pf-field">
+          <label htmlFor="tenant-slug">Slug</label>
           <input
             id="tenant-slug"
             value={slug}
             onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
             required
             placeholder="st-marys"
-            className="ap-input ap-input--mono"
+            className="pf-input pf-input--mono"
           />
         </div>
-        <div className="ap-field">
-          <label htmlFor="tenant-type" className="ap-label">Type</label>
+        <div className="pf-field">
+          <label htmlFor="tenant-type">Type</label>
           <select
             id="tenant-type"
             value={type}
             onChange={(e) => setType(e.target.value as 'institution' | 'individual')}
-            className="ap-select"
+            className="pf-select"
           >
             <option value="institution">Institution</option>
             <option value="individual">Individual</option>
           </select>
         </div>
-        <div className="ap-form-actions">
+        <div className="pf-form-actions">
           <button
             type="submit"
             disabled={saving}
-            className="ap-btn ap-btn--primary"
+            className="pf-btn pf-btn--primary"
           >
             {saving ? 'Creating…' : 'Create tenant'}
           </button>
         </div>
       </form>
-      {error ? <p role="alert" className="ap-notice ap-notice--error">{error}</p> : null}
+      {error ? <p role="alert" className="pf-notice pf-notice--error">{error}</p> : null}
       {created ? (
-        <p role="status" className="ap-notice ap-notice--success">
-          Created <code className="ap-code">{created}</code>. Open{' '}
-          <a className="ap-inline-link" href={`/${created}/invites`}>/{created}/invites</a> to invite its first admin.
+        <p role="status" className="pf-notice pf-notice--success">
+          Created <code className="pf-code">{created}</code>. Open{' '}
+          <a className="pf-inline-link" href={`/${created}/invites`}>/{created}/invites</a> to invite its first admin.
         </p>
       ) : null}
     </section>
