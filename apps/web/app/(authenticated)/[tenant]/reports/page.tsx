@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import ErrorDisplay from '@/components/ErrorDisplay';
 import WebAdsExportButton from '@/components/WebAdsExportButton';
 import GapAnalysisRunner from '@/components/GapAnalysisRunner';
+import { DownloadGlyph } from '@/components/ExportGlyph';
 
 export default async function ReportsPage({ params, searchParams }: { params: Promise<{ tenant: string }>; searchParams: Promise<{ date_from?: string; date_to?: string }> }) {
   const { tenant: tenantSlug } = await params;
@@ -56,9 +57,9 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
   const specialtyCounts: Record<string, number> = rpc.specialty_counts ?? {};
 
   const evalStats = {
-    clinical: String(rpc.eval_averages?.clinical ?? 0),
-    prof: String(rpc.eval_averages?.prof ?? 0),
-    proc: String(rpc.eval_averages?.proc ?? 0),
+    clinical: Number(rpc.eval_averages?.clinical ?? 0).toFixed(1),
+    prof: Number(rpc.eval_averages?.prof ?? 0).toFixed(1),
+    proc: Number(rpc.eval_averages?.proc ?? 0).toFixed(1),
   };
 
   const maxSpecialty = Math.max(1, ...Object.values(specialtyCounts));
@@ -85,8 +86,8 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
           <h1>Reports &amp; analytics</h1>
           <p>Case statistics, specialty distribution and evaluation summaries for this institution.</p>
         </div>
-        <div className="br-toolbar">
-          <form method="GET">
+        <div className="ex-toolbar">
+          <form method="GET" className="ex-filter">
             <input
               type="date"
               aria-label="From date"
@@ -102,14 +103,18 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
               defaultValue={date_to || ''}
               className="br-field"
             />
-            <button type="submit" className="br-btn br-btn--secondary">Filter</button>
+            <button type="submit" className="ex-btn ex-btn--secondary">Filter</button>
           </form>
-          <Link href={`/api/${tenantSlug}/export-pdf`} className="br-btn br-btn--primary">
-            Export PDF
-          </Link>
-          {isDirectorPlus && (
-            <WebAdsExportButton tenantSlug={tenantSlug} dateFrom={date_from} dateTo={date_to} />
-          )}
+          <span className="ex-divider" aria-hidden="true" />
+          <div className="ex-actions">
+            <Link href={`/api/${tenantSlug}/export-pdf`} className="ex-btn ex-btn--primary">
+              <DownloadGlyph />
+              Export PDF
+            </Link>
+            {isDirectorPlus && (
+              <WebAdsExportButton tenantSlug={tenantSlug} dateFrom={date_from} dateTo={date_to} />
+            )}
+          </div>
         </div>
       </div>
 
@@ -144,8 +149,9 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
             </div>
             <Link
               href={`/api/${tenantSlug}/reports/specialty.csv?date_from=${date_from || ''}&date_to=${date_to || ''}`}
-              className="br-link"
+              className="ex-link"
             >
+              <DownloadGlyph />
               Export CSV
             </Link>
           </div>
@@ -180,8 +186,9 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
             </div>
             <Link
               href={`/api/${tenantSlug}/reports/status.csv?date_from=${date_from || ''}&date_to=${date_to || ''}`}
-              className="br-link"
+              className="ex-link"
             >
+              <DownloadGlyph />
               Export CSV
             </Link>
           </div>
@@ -230,8 +237,9 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
             </div>
             <Link
               href={`/api/${tenantSlug}/reports/evaluations.csv?date_from=${date_from || ''}&date_to=${date_to || ''}`}
-              className="br-link"
+              className="ex-link"
             >
+              <DownloadGlyph />
               Export CSV
             </Link>
           </div>
