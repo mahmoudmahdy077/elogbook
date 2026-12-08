@@ -36,6 +36,8 @@ function MfaVerifyInner() {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showRecovery, setShowRecovery] = useState(false);
+  const [recoveryCode, setRecoveryCode] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -82,6 +84,23 @@ function MfaVerifyInner() {
     router.push(safeRelativePath(next));
   };
 
+  const handleRecovery = async () => {
+    setError('');
+    setLoading(true);
+    const res = await fetch('/api/auth/mfa/recovery', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: recoveryCode.trim() }),
+    });
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    setLoading(false);
+    if (!res.ok) {
+      setError(body.error ?? 'Could not use the recovery code.');
+      return;
+    }
+    router.replace('/login?recovery=success');
+  };
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-backdrop p-4">
       <div className="w-full max-w-md panel p-8 space-y-4">
@@ -111,6 +130,37 @@ function MfaVerifyInner() {
             >
               {loading ? 'Verifying…' : 'Verify'}
             </button>
+
+            {showRecovery ? (
+              <div className="space-y-2 pt-2 border-t border-border">
+                <p className="text-xs text-text-muted">
+                  A recovery code removes this factor and signs you out; you will enroll again.
+                </p>
+                <input
+                  type="text"
+                  aria-label="Recovery code"
+                  value={recoveryCode}
+                  onChange={(event) => setRecoveryCode(event.target.value)}
+                  placeholder="Recovery code"
+                  className="w-full px-3 py-2 rounded-lg bg-neutral-dark border border-border text-text-secondary text-sm font-mono"
+                />
+                <button
+                  onClick={handleRecovery}
+                  disabled={recoveryCode.trim().length < 16 || loading}
+                  className="w-full py-2 rounded-lg border border-border text-sm font-medium disabled:opacity-40"
+                >
+                  Use recovery code
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowRecovery(true)}
+                className="w-full text-xs text-text-muted hover:text-text-secondary underline"
+              >
+                Lost your authenticator? Use a recovery code
+              </button>
+            )}
           </div>
         ) : (
           <p className="text-sm text-text-muted">Checking factors…</p>
