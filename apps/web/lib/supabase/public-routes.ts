@@ -34,6 +34,8 @@ export function isPublicPath(pathname: string): boolean {
   // The recovery link signs the user in and lands here; the tenant-slug guard
   // would otherwise send them to the dashboard before they can set a password.
   const isResetPasswordRoute = pathname === '/reset-password';
+  // The service-worker offline page is served without a session.
+  const isOfflineRoute = pathname === '/offline';
   const isPublicApiRoute =
     pathname === '/api/health' || pathname === '/api/ready' || pathname === '/api/contact' || pathname === '/api/sso/check' ||
     pathname.startsWith('/api/auth') ||
@@ -44,6 +46,6 @@ export function isPublicPath(pathname: string): boolean {
   return (
     isHomePage || isLoginPath(pathname) || isAuthRoute || isOnboardingRoute || isMfaRoute ||
     isPricingRoute || isSignupRoute || isContactRoute || isApiDocsRoute || isLegalRoute ||
-    isResetPasswordRoute || isPublicApiRoute
+    isResetPasswordRoute || isOfflineRoute || isPublicApiRoute
   );
 }

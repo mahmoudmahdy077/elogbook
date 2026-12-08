@@ -156,7 +156,7 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
             </Link>
           </div>
           {Object.keys(specialtyCounts).length === 0 ? (
-            <p className="br-empty">No cases logged yet.</p>
+            <p className="br-empty o-empty--inline">No cases logged yet.</p>
           ) : (
             <div className="br-bars">
               {Object.entries(specialtyCounts)
@@ -193,7 +193,7 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
             </Link>
           </div>
           {totalCount === 0 ? (
-            <p className="br-empty">No cases logged yet.</p>
+            <p className="br-empty o-empty--inline">No cases logged yet.</p>
           ) : (
             <>
               <div
@@ -244,7 +244,7 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
             </Link>
           </div>
           {evalCount === 0 ? (
-            <p className="br-empty">No evaluations recorded yet.</p>
+            <p className="br-empty o-empty--inline">No evaluations recorded yet.</p>
           ) : (
             <div className="br-evals">
               <div className="br-figure">

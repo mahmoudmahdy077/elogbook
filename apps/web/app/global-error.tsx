@@ -1,6 +1,7 @@
 'use client';
 
 import * as Sentry from '@sentry/nextjs';
+import { useEffect, useRef } from 'react';
 import type { NextPage } from 'next';
 
 type Props = {
@@ -23,13 +24,19 @@ const tokens = {
   text: '#000000',
   textSecondary: '#3C3C43',
   textMuted: '#6D6D73',
-  primary: '#007AFF',
+  onPrimary: '#FFFFFF',
+  primary: '#0066D6',
   danger: '#C20012',
   dangerTint: 'rgba(194, 0, 18, 0.08)',
 };
 
 const GlobalError: NextPage<Props> = ({ error, reset }) => {
-  Sentry.captureException(error);
+  const captured = useRef(false);
+  useEffect(() => {
+    if (captured.current) return;
+    captured.current = true;
+    Sentry.captureException(error);
+  }, [error]);
   return (
     <html lang="en">
       <body
@@ -43,10 +50,10 @@ const GlobalError: NextPage<Props> = ({ error, reset }) => {
         <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem' }}>
           <div
             style={{
-              maxWidth: '28rem',
+              maxWidth: '460px',
               width: '100%',
               backgroundColor: tokens.surface,
-              borderRadius: '14px',
+              borderRadius: '16px',
               border: `1px solid ${tokens.border}`,
               padding: '2rem',
             }}
@@ -73,23 +80,41 @@ const GlobalError: NextPage<Props> = ({ error, reset }) => {
                 Error reference: {error.digest ?? 'not available'}. Quote this when you contact support.
               </p>
             )}
-            <button
-              onClick={() => reset?.()}
-              style={{
-                width: '100%',
-                minHeight: '44px',
-                padding: '0.625rem',
-                borderRadius: '10px',
-                backgroundColor: tokens.primary,
-                color: '#FFFFFF',
-                fontSize: '0.875rem',
-                fontWeight: 500,
-                border: 'none',
-                cursor: 'pointer',
-              }}
-            >
-              Try again
-            </button>
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '1.5rem' }}>
+              <button
+                onClick={() => reset?.()}
+                style={{
+                  minHeight: '42px',
+                  padding: '0 1.5rem',
+                  borderRadius: '10px',
+                  backgroundColor: tokens.primary,
+                  color: tokens.onPrimary,
+                  fontSize: '0.875rem',
+                  fontWeight: 500,
+                  border: `1px solid ${tokens.primary}`,
+                  cursor: 'pointer',
+                }}
+              >
+                Try again
+              </button>
+              <a
+                href="/login"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  minHeight: '42px',
+                  padding: '0 1.5rem',
+                  borderRadius: '10px',
+                  border: `1px solid ${tokens.border}`,
+                  color: tokens.textSecondary,
+                  fontSize: '0.875rem',
+                  fontWeight: 500,
+                  textDecoration: 'none',
+                }}
+              >
+                Back to sign-in
+              </a>
+            </div>
             <p style={{ fontSize: '0.75rem', color: tokens.textMuted, marginTop: '1rem', textAlign: 'center' }}>
               If this continues, contact your program administrator.
             </p>
