@@ -29,6 +29,8 @@ import type { CaseTemplate, TemplateField, TemplateWithMeta } from '@elogbook/sh
 import { clinicalTokens, toLocalDateISO } from '@elogbook/shared';
 import { DateField } from '../../components/DateField';
 import ScreenWrapper from '../../components/ScreenWrapper';
+import { useTheme } from '../../lib/theme';
+import { paletteFor } from '../../lib/ui/screen-theme';
 
 const SPECIALTY_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   surgery: 'cut',
@@ -64,17 +66,6 @@ export default function LogCaseScreen() {
   const [confirmationSuccess, setConfirmationSuccess] = useState(true);
   const [validationError, setValidationError] = useState<string | null>(null);
   const confirmationTypeRef = useRef<'offline' | 'submitted' | null>(null);
-
-  const syncColorMap: Record<string, string> = {
-    // Intentional: sync status indicator colors — these are not UI theme colors
-    // but data-driven mappings from sync state class names to icon colors.
-    'text-blue-400': '#60A5FA',
-    'text-green-400': '#34D399',
-    'text-yellow-400': '#FBBF24',
-    'text-red-400': '#F87171',
-    'text-[#34C759]': '#34D399',
-    'text-amber-400': '#FBBF24',
-  };
 
   const [isDeidentified, setIsDeidentified] = useState(true);
   const [patientMrn, setPatientMrn] = useState('');
@@ -574,29 +565,72 @@ export default function LogCaseScreen() {
     }, 2000);
   };
 
+  const p = paletteFor(useTheme().mode);
+  const fieldStyle = {
+    backgroundColor: p.input,
+    borderColor: p.ruleStrong,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 16,
+    fontFamily: clinicalTokens.fonts.body,
+    color: p.ink,
+  };
+  const labelStyle = {
+    fontFamily: clinicalTokens.fonts.body,
+    fontSize: 12,
+    fontWeight: '500' as const,
+    color: p.quiet,
+    marginBottom: 6,
+  };
+  const sheetStyle = {
+    backgroundColor: p.sheet,
+    borderColor: p.rule,
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 16,
+    marginBottom: 14,
+  };
+
   const renderField = (field: TemplateField) => {
     const value = fieldValues[field.key] ?? '';
 
     if (field.type === 'select' && field.options) {
       return (
-        <View key={field.key} className="mb-4">
-          <Text className="text-[#3C3C43] mb-2" style={{ fontFamily: clinicalTokens.fonts.body }}>{field.label}</Text>
-          <View className="flex-row flex-wrap gap-2">
-            {field.options.map((opt) => (
-              <TouchableOpacity
-                key={opt}
-                className={`rounded-lg px-3 py-2 border ${
-                  value === opt
-                    ? 'bg-primary border-teal-500'
-                    : 'bg-gray-200 border-gray-300'
-                }`}
-                onPress={() => { setFieldValue(field.key, opt); haptics.selection(); }}
-                accessibilityLabel={opt}
-                accessibilityRole="button"
-              >
-                <Text className={`text-sm ${value === opt ? 'text-white' : 'text-[#000000]'}`}>{opt}</Text>
-              </TouchableOpacity>
-            ))}
+        <View key={field.key} style={{ marginBottom: 16 }}>
+          <Text style={labelStyle}>{field.label}</Text>
+          {!value ? (
+            <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 12, color: p.quiet, marginBottom: 6 }}>
+              Select one
+            </Text>
+          ) : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {field.options.map((opt) => {
+              const selected = value === opt;
+              return (
+                <TouchableOpacity
+                  key={opt}
+                  onPress={() => { setFieldValue(field.key, opt); haptics.selection(); }}
+                  accessibilityLabel={opt}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  style={{
+                    minHeight: 40,
+                    justifyContent: 'center',
+                    paddingHorizontal: 12,
+                    borderRadius: 10,
+                    borderWidth: 1,
+                    borderColor: selected ? p.accent : p.ruleStrong,
+                    backgroundColor: selected ? p.accentSoft : 'transparent',
+                  }}
+                >
+                  <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 14, color: selected ? p.accentText : p.ink }}>
+                    {opt}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
       );
@@ -604,15 +638,13 @@ export default function LogCaseScreen() {
 
     if (field.type === 'textarea') {
       return (
-        <View key={field.key} className="mb-4">
-          <Text className="text-[#3C3C43] mb-2" style={{ fontFamily: clinicalTokens.fonts.body }}>{field.label}</Text>
+        <View key={field.key} style={{ marginBottom: 16 }}>
+          <Text style={labelStyle}>{field.label}</Text>
           <TextInput
-            className="bg-white text-[#000000] rounded-xl px-4 py-3 border border-[#007AFF]/15 min-h-[100px]"
+            style={{ ...fieldStyle, minHeight: 104, textAlignVertical: 'top' }}
             multiline
-            textAlignVertical="top"
             returnKeyType="next"
-            placeholder={field.label}
-            placeholderTextColor="#666"
+            placeholderTextColor={p.quiet}
             value={value}
             onChangeText={(t) => setFieldValue(field.key, t)}
             accessibilityLabel={field.label}
@@ -622,12 +654,11 @@ export default function LogCaseScreen() {
     }
 
     return (
-      <View key={field.key} className="mb-4">
-        <Text className="text-[#3C3C43] mb-2" style={{ fontFamily: clinicalTokens.fonts.body }}>{field.label}</Text>
+      <View key={field.key} style={{ marginBottom: 16 }}>
+        <Text style={labelStyle}>{field.label}</Text>
         <TextInput
-          className="bg-white text-[#000000] rounded-xl px-4 py-3 border border-[#007AFF]/15"
-          placeholder={field.label}
-          placeholderTextColor="#666"
+          style={fieldStyle}
+          placeholderTextColor={p.quiet}
           returnKeyType="next"
           blurOnSubmit={false}
           keyboardType={field.type === 'number' ? 'numeric' : 'default'}
@@ -642,34 +673,47 @@ export default function LogCaseScreen() {
   const renderSyncBanner = () => {
     if (syncStatus === 'idle') return null;
     const config = {
-      syncing: { bg: 'bg-blue-900/50', border: 'border-blue-500/30', text: 'Syncing...', icon: 'cloud-upload-outline' as const, color: 'text-blue-400' },
-      error: { bg: 'bg-red-900/50', border: 'border-red-500/30', text: 'Sync failed — will retry', icon: 'alert-circle-outline' as const, color: 'text-red-400' },
-      offline: { bg: 'bg-amber-900/50', border: 'border-amber-500/30', text: 'Offline Mode — cases saved locally', icon: 'cloud-offline-outline' as const, color: 'text-amber-400' },
-      synced: { bg: 'bg-emerald-900/50', border: 'border-emerald-500/30', text: 'Synced', icon: 'checkmark-circle-outline' as const, color: 'text-[#34C759]' },
+      syncing: { text: 'Syncing changes…', icon: 'cloud-upload-outline' as const, tone: p.accentText, bg: p.accentSoft },
+      error: { text: 'Sync failed. It will retry.', icon: 'alert-circle-outline' as const, tone: p.danger, bg: p.dangerSoft },
+      offline: { text: 'Offline. The case is saved on this device.', icon: 'cloud-offline-outline' as const, tone: p.warning, bg: p.warningSoft },
+      synced: { text: 'Synced', icon: 'checkmark-circle-outline' as const, tone: p.success, bg: p.successSoft },
     };
-        const c = config[syncStatus as keyof typeof config] ?? config.syncing;
+    const c = config[syncStatus as keyof typeof config] ?? config.syncing;
     return (
-      <View className={`rounded-lg px-4 py-2 mb-4 flex-row items-center gap-2 ${c.bg} border ${c.border}`}>
-        <Ionicons name={c.icon} size={16}         color={syncColorMap[c.color] || clinicalTokens.colors.text.muted} />
-        <Text className={`${c.color} text-sm`} style={{ fontFamily: clinicalTokens.fonts.body }}>{c.text}</Text>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          borderRadius: 10,
+          borderWidth: 1,
+          borderColor: p.rule,
+          backgroundColor: c.bg,
+          paddingHorizontal: 12,
+          paddingVertical: 8,
+          marginBottom: 12,
+        }}
+      >
+        <Ionicons name={c.icon} size={16} color={c.tone} />
+        <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 13, color: c.tone }}>{c.text}</Text>
       </View>
     );
   };
 
   const renderConfirmation = () => (
     <Modal transparent animationType="fade" visible={showConfirmation}>
-      <View className="flex-1 items-center justify-center bg-black/60">
-        <View className="bg-white rounded-2xl p-8 items-center border border-[#007AFF]/15 mx-8" style={{ backgroundColor: clinicalTokens.colors.neutral.dark }}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: p.scrim, paddingHorizontal: 32 }}>
+        <View style={{ backgroundColor: p.sheet, borderColor: p.rule, borderWidth: 1, borderRadius: 18, padding: 28, alignItems: 'center', width: '100%', maxWidth: 320 }}>
           <Ionicons
             name={confirmationSuccess ? 'checkmark-circle' : 'cloud-done-outline'}
-            size={64}
-            color={confirmationSuccess ? clinicalTokens.colors.primary.DEFAULT : clinicalTokens.colors.warning.DEFAULT}
+            size={52}
+            color={confirmationSuccess ? p.success : p.warning}
           />
-          <Text className="text-white text-xl mt-4 text-center" style={{ fontFamily: clinicalTokens.fonts.heading }}>
-            {confirmationSuccess ? 'Case Logged Successfully' : 'Saved Offline'}
+          <Text style={{ fontFamily: clinicalTokens.fonts.heading, fontSize: 18, fontWeight: '600', color: p.ink, marginTop: 12, textAlign: 'center' }}>
+            {confirmationSuccess ? 'Case logged' : 'Saved offline'}
           </Text>
-          <Text className={confirmationSuccess ? 'text-amber-400 mt-2 text-center' : 'text-gray-400 mt-2 text-center'} style={{ fontFamily: clinicalTokens.fonts.body }}>
-            {confirmationSuccess ? 'Pending Verification' : 'Will sync when online'}
+          <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 13, color: p.muted, marginTop: 4, textAlign: 'center' }}>
+            {confirmationSuccess ? 'Pending verification' : 'It will sync when the phone is online.'}
           </Text>
         </View>
       </View>
@@ -679,45 +723,66 @@ export default function LogCaseScreen() {
   const renderTemplateCard = useCallback(({ item: t }: { item: CaseTemplate }) => {
     const tmpl = t as unknown as TemplateWithMeta;
     return (
-      <TouchableOpacity
-        className="bg-white border border-[#007AFF]/15 rounded-xl p-4 active:scale-95 m-1 flex-1"
-        style={{ maxWidth: '48%' }}
-        onPress={() => selectTemplate(t)}
-        accessibilityLabel={`${t.specialty} - ${t.name} template`}
-        accessibilityRole="button"
+      <View
+        style={{
+          minHeight: 76,
+          borderBottomWidth: 1,
+          borderColor: p.rule,
+          flexDirection: 'row',
+          alignItems: 'center',
+        }}
       >
-        <View className="flex-row justify-between items-start">
-          <Ionicons name={getSpecialtyIcon(t.specialty)} size={28} color={clinicalTokens.colors.primary.DEFAULT} />
-          <TouchableOpacity
-            onPress={() => toggleFavorite(t.id)}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            accessibilityLabel={tmpl.is_favorite ? 'Remove from favorites' : 'Add to favorites'}
-            accessibilityRole="button"
-          >
-            <Text className={tmpl.is_favorite ? 'text-amber-400' : 'text-gray-600'} style={{ fontSize: 18 }}>
-              {tmpl.is_favorite ? '★' : '☆'}
+        <TouchableOpacity
+          onPress={() => selectTemplate(t)}
+          accessibilityLabel={`${t.specialty} - ${t.name} template`}
+          accessibilityRole="button"
+          style={{ flex: 1, minHeight: 76, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+        >
+          <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: p.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={getSpecialtyIcon(t.specialty)} size={18} color={p.accentText} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text numberOfLines={2} style={{ fontFamily: clinicalTokens.fonts.heading, fontSize: 16, fontWeight: '600', color: p.ink }}>
+              {t.name}
             </Text>
-          </TouchableOpacity>
-        </View>
-        <Text className="text-[#000000] mt-3" numberOfLines={2} style={{ fontFamily: clinicalTokens.fonts.heading }}>
-          {t.specialty} - {t.name}
-        </Text>
-        <Text className="text-[#007AFF] text-xs mt-2 bg-[#007AFF]/10 self-start px-2 py-0.5 rounded-full" style={{ fontFamily: clinicalTokens.fonts.body }}>
-          {t.fields.length} field{t.fields.length !== 1 ? 's' : ''}
-        </Text>
-      </TouchableOpacity>
+            <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 12, color: p.muted, marginTop: 2 }}>
+              {t.specialty}
+              {'  '}
+              {t.fields.length} field{t.fields.length !== 1 ? 's' : ''}
+            </Text>
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => toggleFavorite(t.id)}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          accessibilityLabel={tmpl.is_favorite ? 'Remove from favorites' : 'Add to favorites'}
+          accessibilityRole="button"
+          style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Text style={{ fontSize: 18, color: tmpl.is_favorite ? p.warning : p.quiet }}>
+            {tmpl.is_favorite ? '★' : '☆'}
+          </Text>
+        </TouchableOpacity>
+      </View>
     );
-  }, [selectTemplate, toggleFavorite]);
+  }, [selectTemplate, toggleFavorite, p]);
 
   if (loading) {
     return (
       <ScreenWrapper title="Log Case" featureKey="log_case" scroll={false}>
-        <View className="flex-row flex-wrap gap-2">
-          {[1, 2, 3, 4].map((i) => (
-            <View key={i} className="bg-white rounded-xl p-4 border border-[#007AFF]/15 flex-1 mb-2" style={{ maxWidth: '48%', height: 100 }}>
-              <View className="bg-gray-200 rounded-full w-8 h-8" />
-              <View className="bg-gray-200 rounded h-3 mt-3 w-3/4" />
-              <View className="bg-gray-200 rounded h-3 mt-2 w-1/2" />
+        <View style={{ marginBottom: 12 }}>
+          <Text style={{ fontFamily: clinicalTokens.fonts.heading, fontSize: 20, fontWeight: '600', color: p.ink }}>
+            Choose a template
+          </Text>
+        </View>
+        <View>
+          {[1, 2, 3].map((i) => (
+            <View
+              key={i}
+              style={{ height: 76, borderBottomWidth: 1, borderColor: p.rule, justifyContent: 'center', gap: 6 }}
+            >
+              <View style={{ height: 14, width: '55%', borderRadius: 4, backgroundColor: p.sheetAlt }} />
+              <View style={{ height: 10, width: '35%', borderRadius: 4, backgroundColor: p.sheetAlt }} />
             </View>
           ))}
         </View>
@@ -733,22 +798,33 @@ export default function LogCaseScreen() {
           data={templates}
           keyExtractor={(t) => t.id}
           renderItem={renderTemplateCard}
-          numColumns={2}
-          contentContainerStyle={{ paddingBottom: 20 }}
+          contentContainerStyle={{ paddingBottom: 24 }}
           ListHeaderComponent={
-            <Text className="text-[#000000] text-2xl mb-4" style={{ fontFamily: clinicalTokens.fonts.heading }}>Select Template</Text>
+            <View style={{ marginBottom: 12 }}>
+              <Text style={{ fontFamily: clinicalTokens.fonts.heading, fontSize: 20, fontWeight: '600', color: p.ink }}>
+                Choose a template
+              </Text>
+              <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 13, color: p.muted, marginTop: 2 }}>
+                The fields come from your institution’s case templates.
+              </Text>
+            </View>
           }
           ListEmptyComponent={
-            <View className="items-center py-16">
-              <Ionicons name="clipboard-outline" size={48} color={clinicalTokens.colors.text.muted} />
-              <Text className="text-gray-400 text-center mt-4" style={{ fontFamily: clinicalTokens.fonts.body }}>
-                {fetchError ? 'Unable to load templates' : 'No templates available. Contact your program director.'}
+            <View style={{ alignItems: 'center', paddingVertical: 48 }}>
+              <Ionicons name="clipboard-outline" size={40} color={p.quiet} />
+              <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 14, lineHeight: 20, color: p.muted, textAlign: 'center', marginTop: 12, maxWidth: 260 }}>
+                {fetchError ? 'The templates could not be loaded.' : 'No templates are available yet. Your programme director sets them.'}
               </Text>
-                {fetchError && (
-                  <TouchableOpacity className="mt-4 bg-[#007AFF] px-6 py-2 rounded-lg" onPress={loadTemplates} accessibilityLabel="Retry loading templates" accessibilityRole="button">
-                    <Text className="text-white" style={{ fontFamily: clinicalTokens.fonts.heading }}>Retry</Text>
-                  </TouchableOpacity>
-                )}
+              {fetchError && (
+                <TouchableOpacity
+                  onPress={loadTemplates}
+                  accessibilityLabel="Retry loading templates"
+                  accessibilityRole="button"
+                  style={{ marginTop: 16, minHeight: 44, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 10, borderWidth: 1, borderColor: p.ruleStrong }}
+                >
+                  <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 14, color: p.ink }}>Try again</Text>
+                </TouchableOpacity>
+              )}
             </View>
           }
         />
@@ -758,119 +834,149 @@ export default function LogCaseScreen() {
 
   return (
     <ScreenWrapper title="Log Case" featureKey="log_case" scroll={false}>
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 100 }} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
           {renderSyncBanner()}
-          <View className="flex-row items-center mb-4">
-            <TouchableOpacity onPress={() => setSelectedTemplate(null)} className="mr-3" accessibilityLabel="Go back to template selection" accessibilityRole="button">
-              <Ionicons name="arrow-back" size={24} color={clinicalTokens.colors.secondary.DEFAULT} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+            <TouchableOpacity
+              onPress={() => setSelectedTemplate(null)}
+              accessibilityLabel="Back to template selection"
+              accessibilityRole="button"
+              style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Ionicons name="arrow-back" size={22} color={p.ink} />
             </TouchableOpacity>
-            <Text className="text-[#000000] text-xl flex-1" style={{ fontFamily: clinicalTokens.fonts.heading }}>
-              {selectedTemplate.specialty} - {selectedTemplate.name}
-            </Text>
-            <TouchableOpacity onPress={() => setSelectedTemplate(null)} accessibilityLabel="Change template" accessibilityRole="button">
-              <Text className="text-[#007AFF] text-sm" style={{ fontFamily: clinicalTokens.fonts.body }}>Change Template</Text>
-            </TouchableOpacity>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={{ fontFamily: clinicalTokens.fonts.heading, fontSize: 18, fontWeight: '600', color: p.ink }} numberOfLines={2}>
+                {selectedTemplate.name}
+              </Text>
+              <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 12, color: p.muted, marginTop: 2 }}>
+                {selectedTemplate.specialty}
+              </Text>
+            </View>
           </View>
 
-          <View className="flex-row items-center justify-between mb-4">
-            <Text className="text-[#3C3C43] text-sm" style={{ fontFamily: clinicalTokens.fonts.body }}>De-identified entry</Text>
-            <Switch
-            value={isDeidentified}
-            onValueChange={setIsDeidentified}
-            trackColor={{ false: clinicalTokens.colors.neutral.light, true: clinicalTokens.colors.primary.DEFAULT }}
-            thumbColor={isDeidentified ? clinicalTokens.colors.text.onPrimary : clinicalTokens.colors.text.muted}
-            accessibilityLabel="Toggle de-identification"
-          />
-        </View>
-
-        <View className="bg-white rounded-xl p-4 border border-[#007AFF]/15 mb-6">
-          {isDeidentified ? (
-            <>
-              <Text className="text-gray-400 mb-2" style={{ fontFamily: clinicalTokens.fonts.body }}>Patient Age (years)</Text>
-              <TextInput
-                className="text-white rounded-xl px-4 py-3 border border-[#007AFF]/15" style={{ backgroundColor: clinicalTokens.colors.backdrop.dark }}
-                placeholder="Age in years"
-                placeholderTextColor="#666"
-                keyboardType="numeric"
-                returnKeyType="next"
-                blurOnSubmit={false}
-                value={patientAge}
-                onChangeText={setPatientAge}
-                accessibilityLabel="Patient age in years"
+          <View style={sheetStyle}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 15, color: p.ink }}>De-identified entry</Text>
+                <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 12, color: p.muted, marginTop: 2 }}>
+                  {isDeidentified ? 'No patient identifiers are stored.' : 'Patient identifiers are required.'}
+                </Text>
+              </View>
+              <Switch
+                value={isDeidentified}
+                onValueChange={setIsDeidentified}
+                trackColor={{ false: p.ruleStrong, true: p.accent }}
+                thumbColor={p.onAccent}
+                accessibilityLabel="Toggle de-identification"
               />
-            </>
-          ) : (
-            <>
-              <Text className="text-gray-400 mb-2" style={{ fontFamily: clinicalTokens.fonts.body }}>MRN</Text>
-              <TextInput
-                className="text-white rounded-xl px-4 py-3 border border-[#007AFF]/15" style={{ backgroundColor: clinicalTokens.colors.backdrop.dark }}
-                placeholder="Patient MRN"
-                placeholderTextColor="#666"
-                returnKeyType="next"
-                blurOnSubmit={false}
-                value={patientMrn}
-                onChangeText={setPatientMrn}
-                accessibilityLabel="Patient MRN"
-              />
+            </View>
 
-              <Text className="text-gray-400 mb-2 mt-4" style={{ fontFamily: clinicalTokens.fonts.body }}>Date of Birth</Text>
+            <View style={{ marginTop: 16 }}>
+              {isDeidentified ? (
+                <>
+                  <Text style={labelStyle}>Patient age (years)</Text>
+                  <TextInput
+                    style={fieldStyle}
+                    placeholderTextColor={p.quiet}
+                    keyboardType="numeric"
+                    returnKeyType="next"
+                    blurOnSubmit={false}
+                    value={patientAge}
+                    onChangeText={setPatientAge}
+                    accessibilityLabel="Patient age in years"
+                  />
+                </>
+              ) : (
+                <>
+                  <Text style={labelStyle}>Medical record number</Text>
+                  <TextInput
+                    style={fieldStyle}
+                    placeholderTextColor={p.quiet}
+                    returnKeyType="next"
+                    blurOnSubmit={false}
+                    value={patientMrn}
+                    onChangeText={setPatientMrn}
+                    accessibilityLabel="Patient MRN"
+                  />
+                  <View style={{ height: 14 }} />
+                  <DateField
+                    label="Date of birth"
+                    accessibilityLabel="Patient date of birth"
+                    value={patientDob}
+                    onChange={setPatientDob}
+                    maximumDate={new Date()}
+                  />
+                </>
+              )}
+
+              <View style={{ height: 14 }} />
               <DateField
-                label="Date of Birth"
-                accessibilityLabel="Patient date of birth"
-                value={patientDob}
-                onChange={setPatientDob}
+                label="Case date"
+                accessibilityLabel="Case date"
+                value={caseDate}
+                onChange={setCaseDate}
                 maximumDate={new Date()}
               />
-            </>
-          )}
-
-          <View className="mt-4">
-            <DateField
-              label="Case Date"
-              accessibilityLabel="Case date"
-              value={caseDate}
-              onChange={setCaseDate}
-              maximumDate={new Date()}
-            />
+            </View>
           </View>
-        </View>
 
-        <View className="bg-white rounded-xl p-4 border border-[#007AFF]/15 mb-6">
-          {selectedTemplate.fields.map(renderField)}
-        </View>
-      </ScrollView>
-
-      {validationError && (
-        <View className="bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3 mb-2 mx-4">
-          <Text className="text-red-400 text-sm" style={{ fontFamily: clinicalTokens.fonts.body }}>
-            {validationError}
-          </Text>
-        </View>
-      )}
-      <View className="absolute bottom-0 left-0 right-0 p-4 border-t border-[#007AFF]/15" style={{ backgroundColor: 'rgba(6,8,20,0.9)', paddingBottom: Math.max(16, Platform.OS === 'ios' ? 34 : 16) }}>
-        <TouchableOpacity
-          className={`bg-primary rounded-xl py-4 items-center ${submitting ? 'opacity-50' : ''}`}
-          onPress={handleSubmit}
-          disabled={submitting}
-          accessibilityLabel="Submit case for verification"
-          accessibilityRole="button"
-        >
-          {submitting ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text className="text-white text-base" style={{ fontFamily: clinicalTokens.fonts.heading }}>
-              {editCaseId ? 'Resubmit for Verification' : 'Submit for Verification'}
+          <View style={sheetStyle}>
+            <Text style={{ fontFamily: clinicalTokens.fonts.heading, fontSize: 16, fontWeight: '600', color: p.ink, marginBottom: 12 }}>
+              Procedure
             </Text>
-          )}
-        </TouchableOpacity>
-      </View>
+            {selectedTemplate.fields.map(renderField)}
+          </View>
+        </ScrollView>
 
-      {renderConfirmation()}
-    </KeyboardAvoidingView>
+        <View
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            paddingHorizontal: 16,
+            paddingTop: 12,
+            paddingBottom: Math.max(16, Platform.OS === 'ios' ? 34 : 16),
+            borderTopWidth: 1,
+            borderColor: p.rule,
+            backgroundColor: p.bg,
+          }}
+        >
+          {validationError ? (
+            <View style={{ backgroundColor: p.dangerSoft, borderColor: p.danger, borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 10 }}>
+              <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 13, lineHeight: 19, color: p.danger }}>
+                {validationError}
+              </Text>
+            </View>
+          ) : null}
+          <TouchableOpacity
+            onPress={handleSubmit}
+            disabled={submitting}
+            accessibilityLabel="Submit case for verification"
+            accessibilityRole="button"
+            style={{
+              backgroundColor: p.accent,
+              borderRadius: 12,
+              minHeight: 50,
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: submitting ? 0.6 : 1,
+            }}
+          >
+            {submitting ? (
+              <ActivityIndicator color={p.onAccent} />
+            ) : (
+              <Text style={{ fontFamily: clinicalTokens.fonts.heading, fontSize: 16, fontWeight: '600', color: p.onAccent }}>
+                {editCaseId ? 'Resubmit for verification' : 'Submit for verification'}
+              </Text>
+            )}
+          </TouchableOpacity>
+        </View>
+
+        {renderConfirmation()}
+      </KeyboardAvoidingView>
     </ScreenWrapper>
   );
 }

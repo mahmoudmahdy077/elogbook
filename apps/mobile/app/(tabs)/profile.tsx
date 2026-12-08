@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator, Alert, Linking, Switch } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../../lib/supabase';
 
@@ -12,10 +11,10 @@ import * as Notifications from 'expo-notifications';
 import { requestNotificationPermission, registerPushToken, unregisterPushToken } from '../../lib/push';
 import { useTheme } from '../../lib/theme';
 import type { ThemeMode } from '../../lib/design-tokens';
-import { NativeGlassPanel as GlassPanel } from '@elogbook/shared/components/native';
 import { clinicalTokens } from '@elogbook/shared';
 import type { UserRole } from '@elogbook/shared';
 import ScreenWrapper from '../../components/ScreenWrapper';
+import { paletteFor } from '../../lib/ui/screen-theme';
 
 interface ProfileData {
   id: string;
@@ -32,54 +31,92 @@ interface PlanData {
 
 function titleCase(str: string): string {
   return str
-    .split(/[_\\s]+/)
+    .split(/[_\s]+/)
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
     .join(' ');
+}
+
+const sheet = (p: ReturnType<typeof paletteFor>) => ({
+  backgroundColor: p.sheet,
+  borderColor: p.rule,
+  borderWidth: 1,
+  borderRadius: 14,
+  padding: 15,
+  marginBottom: 10,
+});
+
+const sectionLabel = (p: ReturnType<typeof paletteFor>) => ({
+  fontFamily: clinicalTokens.fonts.body,
+  fontSize: 12,
+  fontWeight: '500' as const,
+  color: p.quiet,
+  marginBottom: 6,
+});
+
+function InfoRow({ label, value, mono, p, last }: {
+  label: string;
+  value: string;
+  mono?: boolean;
+  p: ReturnType<typeof paletteFor>;
+  last?: boolean;
+}) {
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        gap: 16,
+        paddingVertical: 10,
+        borderBottomWidth: last ? 0 : 1,
+        borderColor: p.rule,
+      }}
+    >
+      <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 14, color: p.muted }}>{label}</Text>
+      <Text
+        style={{
+          fontFamily: mono ? clinicalTokens.fonts.mono : clinicalTokens.fonts.body,
+          fontSize: mono ? 12 : 14,
+          color: p.ink,
+          flexShrink: 1,
+          textAlign: 'right',
+        }}
+        numberOfLines={1}
+      >
+        {value}
+      </Text>
+    </View>
+  );
 }
 
 /** Support-facing build and tenant identity (web-controlled). */
 function AboutSection() {
   const { institutionName, appVersion, tenantId } = useRemoteConfig();
+  const p = paletteFor(useTheme().mode);
   return (
-    <Animated.View entering={FadeInDown.delay(250).springify()}>
-      <GlassPanel style={{ marginBottom: 12 }}>
-        <Text className="text-gray-500 text-xs uppercase tracking-wider mb-2" style={{ fontFamily: clinicalTokens.fonts.body }}>About</Text>
-        <View className="flex-row justify-between py-1.5">
-          <Text style={{ fontFamily: clinicalTokens.fonts.body, color: clinicalTokens.colors.text.muted }}>Organisation</Text>
-          <Text style={{ fontFamily: clinicalTokens.fonts.body, color: clinicalTokens.colors.text.primary }}>
-            {institutionName ?? 'E-Logbook'}
-          </Text>
-        </View>
-        <View className="flex-row justify-between py-1.5">
-          <Text style={{ fontFamily: clinicalTokens.fonts.body, color: clinicalTokens.colors.text.muted }}>App version</Text>
-          <Text style={{ fontFamily: clinicalTokens.fonts.mono, color: clinicalTokens.colors.text.primary }}>{appVersion}</Text>
-        </View>
-        {__DEV__ && tenantId ? (
-          <View className="flex-row justify-between py-1.5">
-            <Text style={{ fontFamily: clinicalTokens.fonts.body, color: clinicalTokens.colors.text.muted }}>Tenant</Text>
-            <Text style={{ fontFamily: clinicalTokens.fonts.mono, color: clinicalTokens.colors.text.muted, fontSize: 11 }}>{tenantId}</Text>
-          </View>
-        ) : null}
-        <View className="flex-row gap-5 mt-3">
-          <TouchableOpacity
-            onPress={() => void Linking.openURL(`${mobileApiBase()}/privacy`)}
-            accessibilityRole="link"
-            accessibilityLabel="Privacy policy"
-            style={{ minHeight: 32, justifyContent: 'center' }}
-          >
-            <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 13, color: clinicalTokens.colors.primary.DEFAULT }}>Privacy</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => void Linking.openURL(`${mobileApiBase()}/terms`)}
-            accessibilityRole="link"
-            accessibilityLabel="Terms of service"
-            style={{ minHeight: 32, justifyContent: 'center' }}
-          >
-            <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 13, color: clinicalTokens.colors.primary.DEFAULT }}>Terms</Text>
-          </TouchableOpacity>
-        </View>
-      </GlassPanel>
-    </Animated.View>
+    <View style={sheet(p)}>
+      <Text style={sectionLabel(p)}>About</Text>
+      <InfoRow p={p} label="Organisation" value={institutionName ?? 'E-Logbook'} />
+      <InfoRow p={p} label="App version" value={appVersion} mono />
+      {__DEV__ && tenantId ? <InfoRow p={p} label="Tenant" value={tenantId} mono last /> : null}
+      <View style={{ flexDirection: 'row', gap: 20, marginTop: 8 }}>
+        <TouchableOpacity
+          onPress={() => void Linking.openURL(`${mobileApiBase()}/privacy`)}
+          accessibilityRole="link"
+          accessibilityLabel="Privacy policy"
+          style={{ minHeight: 36, justifyContent: 'center' }}
+        >
+          <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 13, color: p.accentText }}>Privacy</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => void Linking.openURL(`${mobileApiBase()}/terms`)}
+          accessibilityRole="link"
+          accessibilityLabel="Terms of service"
+          style={{ minHeight: 36, justifyContent: 'center' }}
+        >
+          <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 13, color: p.accentText }}>Terms</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
   );
 }
 
@@ -87,6 +124,7 @@ function AboutSection() {
 function NotificationSection() {
   const [granted, setGranted] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
+  const p = paletteFor(useTheme().mode);
 
   useEffect(() => {
     Notifications.getPermissionsAsync()
@@ -97,7 +135,6 @@ function NotificationSection() {
   const toggle = async (next: boolean) => {
     if (busy) return;
     if (!next) {
-      // The OS only revokes in Settings; send the user there.
       void Linking.openSettings();
       return;
     }
@@ -113,83 +150,101 @@ function NotificationSection() {
   };
 
   return (
-    <GlassPanel style={{ marginBottom: 12 }}>
-      <View className="flex-row items-center justify-between">
-        <View style={{ flex: 1, marginRight: 12 }}>
-          <Text style={{ fontFamily: clinicalTokens.fonts.heading, fontWeight: '600', color: clinicalTokens.colors.text.primary }}>
+    <View style={sheet(p)}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: clinicalTokens.fonts.heading, fontSize: 15, fontWeight: '600', color: p.ink }}>
             Notifications
           </Text>
-          <Text style={{ marginTop: 2, fontFamily: clinicalTokens.fonts.body, fontSize: 12, color: clinicalTokens.colors.text.muted }}>
+          <Text style={{ marginTop: 2, fontFamily: clinicalTokens.fonts.body, fontSize: 13, lineHeight: 19, color: p.muted }}>
             {granted === null
-              ? 'Checking…'
+              ? 'Checking the device permission…'
               : granted
-                ? 'Push is on for case approvals and announcements.'
-                : 'Push is off. Turn it on to hear about approvals.'}
+                ? 'On for case approvals and announcements.'
+                : 'Off. Turn it on to hear about approvals.'}
           </Text>
           {granted === false && (
             <TouchableOpacity
               onPress={() => void Linking.openSettings()}
               accessibilityRole="button"
               accessibilityLabel="Open notification settings"
-              style={{ marginTop: 4 }}
+              style={{ marginTop: 4, minHeight: 36, justifyContent: 'center' }}
             >
-              <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 12, color: clinicalTokens.colors.primary.DEFAULT }}>
+              <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 13, color: p.accentText }}>
                 Open device settings
               </Text>
             </TouchableOpacity>
           )}
         </View>
         {busy ? (
-          <ActivityIndicator color={clinicalTokens.colors.primary.DEFAULT} />
+          <ActivityIndicator color={p.accentText} />
         ) : (
           <Switch
             value={granted === true}
             onValueChange={(next) => void toggle(next)}
             accessibilityLabel="Push notifications"
-            trackColor={{ true: clinicalTokens.colors.primary.DEFAULT }}
+            trackColor={{ false: p.rule, true: p.accent }}
           />
         )}
       </View>
-    </GlassPanel>
+    </View>
   );
 }
 
 /** N7.2 appearance setting (persisted override, system fallback). */
 function AppearanceSection() {
-  const { override, setMode } = useTheme();
+  const { override, setMode, mode } = useTheme();
+  const p = paletteFor(mode);
   const options: Array<{ value: ThemeMode | null; label: string }> = [
     { value: null, label: 'System' },
     { value: 'light', label: 'Light' },
     { value: 'dark', label: 'Dark' },
   ];
   return (
-    <Animated.View entering={FadeInDown.delay(225).springify()}>
-      <GlassPanel style={{ marginBottom: 12 }}>
-        <Text className="text-gray-500 text-xs uppercase tracking-wider mb-2" style={{ fontFamily: clinicalTokens.fonts.body }}>Appearance</Text>
-        <View className="flex-row gap-2">
-          {options.map((o) => (
+    <View style={sheet(p)}>
+      <Text style={sectionLabel(p)}>Appearance</Text>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {options.map((o) => {
+          const selected = override === o.value;
+          return (
             <TouchableOpacity
               key={o.label}
               onPress={() => setMode(o.value)}
               accessibilityLabel={`Theme ${o.label}`}
               accessibilityRole="button"
-              accessibilityState={{ selected: override === o.value }}
-              className="flex-1 rounded-lg py-2.5 items-center border"
+              accessibilityState={{ selected }}
               style={{
-                borderColor: override === o.value ? clinicalTokens.colors.primary.DEFAULT : clinicalTokens.colors.border.DEFAULT,
-                backgroundColor: override === o.value ? 'rgba(0, 122, 255, 0.10)' : 'transparent',
+                flex: 1,
+                minHeight: 44,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: selected ? p.accent : p.ruleStrong,
+                backgroundColor: selected ? p.accentSoft : 'transparent',
               }}
             >
-              <Text style={{ fontFamily: clinicalTokens.fonts.body, color: clinicalTokens.colors.text.primary }}>{o.label}</Text>
+              <Text
+                style={{
+                  fontFamily: clinicalTokens.fonts.body,
+                  fontSize: 14,
+                  fontWeight: selected ? '600' : '400',
+                  color: selected ? p.accentText : p.ink,
+                }}
+              >
+                {o.label}
+              </Text>
             </TouchableOpacity>
-          ))}
-        </View>
-      </GlassPanel>
-    </Animated.View>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 
 export default function ProfileScreen() {
+  const { mode } = useTheme();
+  const p = paletteFor(mode);
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [plan, setPlan] = useState<PlanData | null>(null);
   const [subscriptionStatus, setSubscriptionStatus] = useState<string | null>(null);
@@ -344,98 +399,109 @@ export default function ProfileScreen() {
 
   if (loading) {
     return (
-      <View className="flex-1 items-center justify-center" style={{ backgroundColor: clinicalTokens.colors.backdrop.dark }}>
-        <ActivityIndicator color={clinicalTokens.colors.primary.DEFAULT} size="large" />
-      </View>
+      <ScreenWrapper title="Profile">
+        <View style={{ alignItems: 'center', paddingTop: 64 }}>
+          <ActivityIndicator color={p.accentText} size="large" />
+        </View>
+      </ScreenWrapper>
     );
   }
 
   if (loadError || !profile) {
     return (
-      <View className="flex-1 items-center justify-center px-4" style={{ backgroundColor: clinicalTokens.colors.backdrop.dark }}>
-        <Text className="text-gray-500 mb-4" style={{ fontFamily: clinicalTokens.fonts.body }}>Unable to load profile.</Text>
-        <TouchableOpacity
-          className="bg-primary px-6 py-2 rounded-lg"
-          onPress={loadProfile}
-          accessibilityLabel="Retry loading profile"
-          accessibilityRole="button"
-        >
-          <Text className="text-white" style={{ fontFamily: clinicalTokens.fonts.heading }}>Retry</Text>
-        </TouchableOpacity>
-      </View>
+      <ScreenWrapper title="Profile">
+        <View style={{ alignItems: 'center', paddingTop: 56 }}>
+          <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 15, color: p.muted, marginBottom: 16 }}>
+            The profile could not be loaded.
+          </Text>
+          <TouchableOpacity
+            onPress={loadProfile}
+            accessibilityLabel="Retry loading profile"
+            accessibilityRole="button"
+            style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 20, borderRadius: 10, borderWidth: 1, borderColor: p.ruleStrong }}
+          >
+            <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 14, color: p.ink }}>Try again</Text>
+          </TouchableOpacity>
+        </View>
+      </ScreenWrapper>
     );
   }
 
   const initial = profile.full_name.charAt(0).toUpperCase();
+  const roleLabel = titleCase(profile.role);
+  const subscriptionTone =
+    subscriptionStatus === 'active' ? p.success : subscriptionStatus === 'trialing' ? p.warning : p.danger;
 
   return (
     <ScreenWrapper title="Profile">
-      {/* Avatar & Name */}
-      <Animated.View entering={FadeIn.delay(100).springify()}>
-        <View className="items-center mb-8 mt-2">
-        <View className="w-20 h-20 rounded-full bg-primary items-center justify-center mb-4">
-          <Text className="text-white text-3xl" style={{ fontFamily: clinicalTokens.fonts.heading }}>{initial}</Text>
+      <View style={{ alignItems: 'center', marginBottom: 24, marginTop: 4 }}>
+        <View
+          style={{
+            width: 72,
+            height: 72,
+            borderRadius: 36,
+            backgroundColor: p.accent,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text style={{ fontFamily: clinicalTokens.fonts.heading, fontSize: 28, fontWeight: '600', color: p.onAccent }}>
+            {initial}
+          </Text>
         </View>
-        <Text className="text-xl" style={{ fontFamily: clinicalTokens.fonts.heading, fontWeight: '600', color: clinicalTokens.colors.text.primary }}>
+        <Text
+          style={{
+            fontFamily: clinicalTokens.fonts.heading,
+            fontSize: 22,
+            fontWeight: '600',
+            color: p.ink,
+            marginTop: 12,
+            textAlign: 'center',
+          }}
+        >
           {profile.full_name}
         </Text>
-        <Text className="mt-1" style={{ fontFamily: clinicalTokens.fonts.body, color: clinicalTokens.colors.text.muted }}>
-          {titleCase(profile.role)}
+        <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 14, color: p.muted, marginTop: 2 }}>
+          {roleLabel}
         </Text>
-        {profile.specialty && (
-          <Text className="mt-1" style={{ fontFamily: clinicalTokens.fonts.mono, color: clinicalTokens.colors.primary.DEFAULT }}>
+        {profile.specialty ? (
+          <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 13, color: p.muted, marginTop: 2 }}>
             {profile.specialty}
           </Text>
-        )}
+        ) : null}
         <TouchableOpacity
           onPress={() => router.push('/profile-edit')}
           accessibilityRole="button"
           accessibilityLabel="Edit profile"
           style={{
-            marginTop: 10,
-            paddingHorizontal: 14,
-            paddingVertical: 7,
-            borderRadius: 16,
+            marginTop: 12,
+            minHeight: 40,
+            justifyContent: 'center',
+            paddingHorizontal: 18,
+            borderRadius: 20,
             borderWidth: 1,
-            borderColor: clinicalTokens.colors.primary.DEFAULT,
+            borderColor: p.ruleStrong,
           }}
         >
-          <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 13, color: clinicalTokens.colors.primary.DEFAULT }}>
-            Edit profile
-          </Text>
+          <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 14, color: p.ink }}>Edit profile</Text>
         </TouchableOpacity>
       </View>
-      </Animated.View>
 
-      {/* Subscription */}
       {(plan || subscriptionStatus) && (
-        <Animated.View entering={FadeInDown.delay(150).springify()}>
-          <GlassPanel style={{ marginBottom: 12 }}>
-          <Text className="text-gray-500 text-xs uppercase tracking-wider mb-2" style={{ fontFamily: clinicalTokens.fonts.body }}>Subscription</Text>
+        <View style={sheet(p)}>
+          <Text style={sectionLabel(p)}>Subscription</Text>
           {plan && (
-            <Text style={{ fontFamily: clinicalTokens.fonts.heading, color: clinicalTokens.colors.text.primary }}>{plan.name}</Text>
+            <Text style={{ fontFamily: clinicalTokens.fonts.heading, fontSize: 17, fontWeight: '600', color: p.ink }}>
+              {plan.name}
+            </Text>
           )}
           {subscriptionStatus && (
-            <Text
-              className="text-xs mt-1"
-              style={{
-                fontFamily: clinicalTokens.fonts.mono,
-                color:
-                  subscriptionStatus === 'active'
-                    ? '#34C759'
-                    : subscriptionStatus === 'trialing'
-                      ? '#FF9500'
-                      : '#FF3B30',
-              }}
-            >
+            <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 13, color: subscriptionTone, marginTop: 2 }}>
               {titleCase(subscriptionStatus)}
             </Text>
           )}
           <TouchableOpacity
-            className="mt-3 bg-primary/10 rounded-lg py-2.5 items-center border border-primary/30"
             onPress={async () => {
-              // Real billing lives on the web app (Stripe portal via
-              // create-portal-session edge function); deep-link to it.
               const webUrl = process.env.EXPO_PUBLIC_SITE_URL ?? 'https://elogbook-two.vercel.app';
               const url = `${webUrl}/dashboard`;
               try {
@@ -451,78 +517,72 @@ export default function ProfileScreen() {
             }}
             accessibilityLabel="Manage subscription"
             accessibilityRole="button"
+            style={{
+              minHeight: 46,
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginTop: 12,
+              borderRadius: 10,
+              borderWidth: 1,
+              borderColor: p.accent,
+              backgroundColor: p.accentSoft,
+            }}
           >
-            <Text className="text-primary text-sm" style={{ fontFamily: clinicalTokens.fonts.heading }}>Manage Subscription</Text>
+            <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 14, fontWeight: '500', color: p.accentText }}>
+              Manage subscription
+            </Text>
           </TouchableOpacity>
-        </GlassPanel>
-      </Animated.View>
+        </View>
       )}
 
-      {/* Account Info */}
-      <Animated.View entering={FadeInDown.delay(200).springify()}>
-        <GlassPanel style={{ marginBottom: 12 }}>
-        <Text className="text-gray-500 text-xs uppercase tracking-wider mb-2" style={{ fontFamily: clinicalTokens.fonts.body }}>Account</Text>
-        <View className="flex-row justify-between py-2 border-b" style={{ borderColor: clinicalTokens.colors.border.DEFAULT }}>
-          <Text className="text-sm" style={{ fontFamily: clinicalTokens.fonts.body, color: clinicalTokens.colors.text.muted }}>Role</Text>
-          <Text className="text-sm" style={{ fontFamily: clinicalTokens.fonts.mono, color: clinicalTokens.colors.text.primary }}>
-            {titleCase(profile.role)}
-          </Text>
-        </View>
-        {profile.specialty && (
-          <View className="flex-row justify-between py-2 border-b" style={{ borderColor: clinicalTokens.colors.border.DEFAULT }}>
-            <Text className="text-sm" style={{ fontFamily: clinicalTokens.fonts.body, color: clinicalTokens.colors.text.muted }}>Specialty</Text>
-            <Text className="text-sm" style={{ fontFamily: clinicalTokens.fonts.mono, color: clinicalTokens.colors.text.primary }}>
-              {profile.specialty}
-            </Text>
-          </View>
-        )}
-        <View className="flex-row justify-between py-2">
-          <Text className="text-sm" style={{ fontFamily: clinicalTokens.fonts.body, color: clinicalTokens.colors.text.muted }}>ID</Text>
-          <Text className="text-xs" style={{ fontFamily: clinicalTokens.fonts.mono, color: clinicalTokens.colors.text.muted }}>
-            {profile.id.slice(0, 8)}...
-          </Text>
-        </View>
-      </GlassPanel>
-      </Animated.View>
+      <View style={sheet(p)}>
+        <Text style={sectionLabel(p)}>Account</Text>
+        <InfoRow p={p} label="Role" value={roleLabel} />
+        {profile.specialty ? <InfoRow p={p} label="Specialty" value={profile.specialty} /> : null}
+        <InfoRow p={p} label="ID" value={profile.id.slice(0, 8)} mono last />
+      </View>
 
-      {/* Appearance (N7.2: persisted theme setting, system fallback) */}
       <AppearanceSection />
-      <NotificationSection />
       <TouchableOpacity
         onPress={() => router.push('/consent')}
         accessibilityRole="button"
         accessibilityLabel="Open consent preferences"
         style={{
-          backgroundColor: '#FFFFFF',
-          borderRadius: 14,
-          borderWidth: 1,
-          borderColor: 'rgba(0,122,255,0.15)',
-          paddingVertical: 16,
-          paddingHorizontal: 16,
-          marginBottom: 12,
+          ...sheet(p),
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
+          minHeight: 52,
         }}
       >
-        <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 15, color: clinicalTokens.colors.text.primary }}>
+        <Text style={{ fontFamily: clinicalTokens.fonts.body, fontSize: 15, color: p.ink }}>
           Consent preferences
         </Text>
-        <Ionicons name="chevron-forward" size={18} color={clinicalTokens.colors.text.muted} />
+        <Ionicons name="chevron-forward" size={18} color={p.quiet} />
       </TouchableOpacity>
+
+      <NotificationSection />
+
       <AboutSection />
 
-      {/* Sign Out */}
-      <Animated.View entering={FadeInDown.delay(250).springify()}>
-        <TouchableOpacity
-        className="bg-[#FF3B30]/15 rounded-xl py-4 items-center border border-red-600/40 mb-4"
+      <TouchableOpacity
         onPress={handleSignOut}
         accessibilityLabel="Sign out"
         accessibilityRole="button"
+        style={{
+          minHeight: 50,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: 12,
+          borderWidth: 1,
+          borderColor: p.danger,
+          marginBottom: 16,
+        }}
       >
-        <Text className="text-red-400" style={{ fontFamily: clinicalTokens.fonts.heading }}>Sign Out</Text>
+        <Text style={{ fontFamily: clinicalTokens.fonts.heading, fontSize: 15, fontWeight: '600', color: p.danger }}>
+          Sign out
+        </Text>
       </TouchableOpacity>
-      </Animated.View>
     </ScreenWrapper>
   );
 }
