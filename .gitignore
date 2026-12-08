@@ -57,3 +57,6 @@ apps/web/blob-report/
 # Next.js dev-generated agent instruction files
 apps/web/AGENTS.md
 apps/web/CLAUDE.md
+
+# supabase CLI local branch state
+supabase/.branches/
