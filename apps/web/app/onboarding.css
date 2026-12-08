@@ -496,6 +496,40 @@ body {
   color: var(--o-muted);
 }
 
+/* Inline error card inside the app shell: same grammar as the 404/500 cards. */
+.o-inline-error {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--o-space-2xl);
+  border: 1px solid var(--o-rule);
+  border-radius: var(--o-radius-xl);
+  background: var(--o-surface);
+  color: var(--o-ink);
+}
+
+.o-inline-error h2 {
+  margin: 0;
+  text-wrap: balance;
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  letter-spacing: -0.024em;
+  font-weight: 600;
+}
+
+.o-inline-error p {
+  margin: var(--o-space-sm) 0 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--o-muted);
+}
+
+.o-inline-error__actions {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--o-space-lg);
+}
+
 /* Error pages: a stopped door, not a mascot. */
 .o-error {
   display: flex;

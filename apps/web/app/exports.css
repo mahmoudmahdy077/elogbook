@@ -328,6 +328,23 @@
   padding: var(--ex-space-md) var(--ex-space-lg);
 }
 
+/* The audit register uses the same header/body grammar as the other app tables. */
+.ex-table-sheet thead th {
+  padding-bottom: var(--ex-space-md);
+  border-bottom: 1px solid var(--ex-rule-strong);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ex-muted);
+}
+
+.ex-table-sheet tbody td {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .ex-scroll:focus-visible {
   outline: 2px solid var(--ex-accent-ink);
   outline-offset: 2px;
