@@ -9,4 +9,21 @@ ignoredBuiltDependencies:
 blockExoticSubdeps: true
 minimumReleaseAge: 10080
 trustPolicy: no-downgrade
-
+# Dependency overrides live in package.json `pnpm.overrides`. NOTE: pnpm
+# 9.15 prints a deprecation WARN claiming that field is ignored, but it is the
+# ONLY home it actually honors in 9.x — moving `overrides:` here (the pnpm 10
+# home) makes pnpm 9.15 silently DROP all overrides from the lockfile
+# (verified 2026-12-05). Remove package.json pnpm.overrides only together with
+# the pnpm 10 upgrade.
+# cross-spawn override note: bare `cross-spawn: 7.1.2` (fix for
+# GHSA-w3gc-668g-rf8f, patched >=7.1.1). 7.1.2 published 2026-11-29, under the
+# 7-day minimumReleaseAge for range resolution — explicit overrides bypass that
+# gate, which is the only way to ship the fix before 2026-12-06.
+# Security: three prod-audit advisories are accepted — their only patched
+# versions are MAJOR bumps of Expo build tooling (not shipped runtime code):
+#   image-size GHSA-5p2g-fcmc-qvqq / GHSA-w3rx-r6r6-pgpr (metro/@expo/cli dep;
+#   forcing image-size@2.x risks breaking Expo/EAS builds) and zod
+#   GHSA-mrhx-c7xc-m3w5 (@expo/cli's config validator, 3.25.76; no zod 3.x
+#   patch exists, forcing 4.x breaks expo config validation).
+# Enforced (and re-checkable) in scripts/security-audit.mjs — pnpm 9.15 ignores
+# auditConfig settings (GHSA filtering only landed in pnpm 10.11).
