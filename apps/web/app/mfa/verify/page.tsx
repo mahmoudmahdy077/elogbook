@@ -5,6 +5,7 @@ import { safeRelativePath } from '@/lib/safe-redirect';
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ErrorDisplay from '@/components/ErrorDisplay';
+import AuthShell from '@/components/auth/AuthShell';
 
 type Factor = { id: string; type: 'totp' };
 
@@ -18,12 +19,9 @@ export default function MfaVerifyPage() {
 
 function MfaVerifyFallback() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-backdrop p-4">
-      <div className="w-full max-w-md panel p-8">
-        <h1 className="text-2xl font-heading font-bold text-center">Verify with MFA</h1>
-        <p className="text-sm text-text-muted text-center mt-4">Loading…</p>
-      </div>
-    </div>
+    <AuthShell title="Verify with MFA" line="Enter the 6-digit code from your authenticator app.">
+      <p className="auth-status" role="status">Loading…</p>
+    </AuthShell>
   );
 }
 
@@ -102,15 +100,13 @@ function MfaVerifyInner() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-backdrop p-4">
-      <div className="w-full max-w-md panel p-8 space-y-4">
-        <h1 className="text-2xl font-heading font-bold text-center">Verify with MFA</h1>
-        <p className="text-sm text-text-muted text-center">
-          Enter the 6-digit code from your authenticator app.
-        </p>
-        {factor ? (
-          <div className="space-y-3">
+    <AuthShell title="Verify with MFA" line="Enter the 6-digit code from your authenticator app.">
+      {factor ? (
+        <div className="auth-form">
+          <div className="auth-field">
+            <label htmlFor="mfa-verify-code" className="auth-label">Authentication code</label>
             <input
+              id="mfa-verify-code"
               type="text"
               inputMode="numeric"
               pattern="[0-9]{6}"
@@ -120,52 +116,62 @@ function MfaVerifyInner() {
               onChange={(e) => setCode(e.target.value)}
               placeholder="123456"
               autoFocus
-              className="w-full px-3 py-2 rounded-lg bg-neutral-dark border border-border text-text-secondary text-sm"
+              className="auth-input auth-code"
             />
-            {error && <ErrorDisplay message={error} />}
-            <button
-              onClick={handleVerify}
-              disabled={code.length < 6 || loading}
-              className="w-full py-2.5 rounded-lg bg-primary text-text-on-primary text-sm font-medium hover:bg-primary-hover disabled:opacity-40"
-            >
-              {loading ? 'Verifying…' : 'Verify'}
-            </button>
+          </div>
+          {error && <ErrorDisplay message={error} />}
+          <button
+            type="button"
+            onClick={handleVerify}
+            disabled={code.length < 6 || loading}
+            className="auth-submit rounded-full"
+          >
+            {loading ? <span className="auth-spinner" aria-hidden="true" /> : null}
+            {loading ? 'Verifying…' : 'Verify'}
+          </button>
 
-            {showRecovery ? (
-              <div className="space-y-2 pt-2 border-t border-border">
-                <p className="text-xs text-text-muted">
-                  A recovery code removes this factor and signs you out; you will enroll again.
-                </p>
+          {showRecovery ? (
+            <div className="auth-form">
+              <hr className="auth-divider" />
+              <p className="auth-hint">
+                A recovery code removes this factor and signs you out; you will enroll again.
+              </p>
+              <div className="auth-field">
+                <label htmlFor="recovery-code" className="auth-label">Recovery code</label>
                 <input
+                  id="recovery-code"
                   type="text"
                   aria-label="Recovery code"
                   value={recoveryCode}
                   onChange={(event) => setRecoveryCode(event.target.value)}
                   placeholder="Recovery code"
-                  className="w-full px-3 py-2 rounded-lg bg-neutral-dark border border-border text-text-secondary text-sm font-mono"
+                  className="auth-input auth-input--mono"
                 />
-                <button
-                  onClick={handleRecovery}
-                  disabled={recoveryCode.trim().length < 16 || loading}
-                  className="w-full py-2 rounded-lg border border-border text-sm font-medium disabled:opacity-40"
-                >
-                  Use recovery code
-                </button>
               </div>
-            ) : (
               <button
                 type="button"
-                onClick={() => setShowRecovery(true)}
-                className="w-full text-xs text-text-muted hover:text-text-secondary underline"
+                onClick={handleRecovery}
+                disabled={recoveryCode.trim().length < 16 || loading}
+                className="auth-secondary"
               >
-                Lost your authenticator? Use a recovery code
+                Use recovery code
               </button>
-            )}
-          </div>
-        ) : (
-          <p className="text-sm text-text-muted">Checking factors…</p>
-        )}
-      </div>
-    </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowRecovery(true)}
+              className="auth-quiet"
+            >
+              Use a recovery code
+            </button>
+          )}
+        </div>
+      ) : error ? (
+        <ErrorDisplay message={error} />
+      ) : (
+        <p className="auth-status" role="status">Checking factors…</p>
+      )}
+    </AuthShell>
   );
 }
