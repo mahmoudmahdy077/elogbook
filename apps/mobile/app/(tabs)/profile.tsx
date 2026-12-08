@@ -9,7 +9,7 @@ import { getRoleFromAuth } from '../../lib/auth-guard';
 import { useRemoteConfig } from '../../lib/remote-config-context';
 import { mobileApiBase } from '../../lib/mobile-api';
 import * as Notifications from 'expo-notifications';
-import { requestNotificationPermission, registerPushToken } from '../../lib/push';
+import { requestNotificationPermission, registerPushToken, unregisterPushToken } from '../../lib/push';
 import { useTheme } from '../../lib/theme';
 import type { ThemeMode } from '../../lib/design-tokens';
 import { NativeGlassPanel as GlassPanel } from '@elogbook/shared/components/native';
@@ -337,6 +337,7 @@ export default function ProfileScreen() {
   );
 
   const handleSignOut = async () => {
+    await unregisterPushToken();
     await supabase.auth.signOut();
     router.replace('/login');
   };
