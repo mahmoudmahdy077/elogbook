@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./auth.css";
 @import "./dashboard.css";
+@import "./cases.css";
 @config "../tailwind.config.ts";
 @source "../../../packages/shared/src/**/*.{js,ts,jsx,tsx}";
 
