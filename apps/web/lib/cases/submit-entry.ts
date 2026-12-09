@@ -96,9 +96,12 @@ export async function submitDraftEntry(
 
   if (updateError) {
     const message = updateError.message ?? 'Could not submit the case.';
+    // CORE loop 5: the database refuses any workflow write in a suspended or
+    // archived tenant (the tenant status can change between the pre-check above
+    // and the RPC, and the mobile fallback skips the pre-check).
     const status = /not a draft|not found/i.test(message)
       ? 409
-      : /lapsed/i.test(message)
+      : /lapsed/i.test(message) || /tenant is .*(suspended|archived|not active)/i.test(message)
         ? 403
         : 500;
     return { status, body: { error: message } };
@@ -118,20 +121,19 @@ export async function submitDraftEntry(
     .limit(50);
 
   if (supervisors && supervisors.length > 0) {
-    const { error: approvalError } = await supabase.from('approval_requests').insert(
-      supervisors.map((s: { id: string }) => ({
-        tenant_id: entry.tenant_id,
-        entry_id: entryId,
-        supervisor_id: s.id,
-        status: 'pending',
-      })),
-    );
+    // CORE loop 3: row creation lives in the database. A resubmission must
+    // reset the previous cycle's rows; a plain INSERT hit the unique
+    // (entry_id, supervisor_id) index and left the new cycle with no pending
+    // rows. The RPC is SECURITY DEFINER and checks owner/tenant/status.
+    const { error: approvalError } = await supabase.rpc('ensure_pending_approvals', {
+      p_entry_id: entryId,
+    });
 
     if (approvalError) {
       // The approvals queue reads status='pending' from case_entries, so the
       // case is still reviewable. Do not try to revert: pending -> draft is
       // not a legal transition and the old revert always failed.
-      console.error('[cases/submit] approval_requests insert failed:', approvalError.message);
+      console.error('[cases/submit] approval queue reset failed:', approvalError.message);
     }
   }
 

@@ -111,16 +111,63 @@ export async function POST(
 
   // ---- Call the Supabase RPC ----
   const rpcName = action === 'approve' ? 'approve_case' : 'reject_case';
-  const { error: rpcError } = await supabase.rpc(rpcName, {
+  const { data: rpcData, error: rpcError } = await supabase.rpc(rpcName, {
     p_entry_id: entry_id,
     p_supervisor_id: user.id,
     p_comment: comment || null,
   });
 
   if (rpcError) {
+    // CORE loop 5: a suspended/archived tenant is refused by the database
+    // guard; that is an authorization answer, not a server fault.
+    if (/tenant is .*(suspended|archived|not active)/i.test(rpcError.message ?? '')) {
+      return NextResponse.json(
+        { error: rpcError.message, code: 'tenant_inactive' },
+        { status: 403 },
+      );
+    }
     return NextResponse.json(
       { error: rpcError.message || 'Failed to process approval action' },
       { status: 500 },
+    );
+  }
+
+  // CORE loop 3: the decision RPCs report a refused decision in the JSON body
+  // (they do not raise for already_reviewed/forbidden). Without this the route
+  // answered 200, notified the resident and fired the webhook for a decision
+  // the database never made — the concurrent-decision case in particular.
+  const outcome = (rpcData ?? {}) as {
+    error?: string;
+    code?: string;
+    current_status?: string;
+    success?: boolean;
+  };
+  if (outcome.code === 'already_reviewed') {
+    return NextResponse.json(
+      {
+        error: outcome.error ?? 'Case already reviewed',
+        code: 'already_reviewed',
+        current_status: outcome.current_status ?? null,
+      },
+      { status: 409 },
+    );
+  }
+  if (outcome.code === 'forbidden') {
+    return NextResponse.json(
+      { error: outcome.error ?? 'Not allowed to review this case', code: 'forbidden' },
+      { status: 403 },
+    );
+  }
+  if (outcome.code === 'not_found') {
+    return NextResponse.json(
+      { error: outcome.error ?? 'Entry not found', code: 'not_found' },
+      { status: 404 },
+    );
+  }
+  if (outcome.error) {
+    return NextResponse.json(
+      { error: outcome.error, code: outcome.code ?? 'error' },
+      { status: 400 },
     );
   }
 

@@ -957,6 +957,35 @@ async function main() {
     return { ok: res.status === 200 && factors.rows[0]?.n === 0 && audit.rows[0]?.n >= 1, detail: statusDetail(res, `factors ${factors.rows[0]?.n}, audit ${audit.rows[0]?.n}`) };
   });
 
+  // ---- CORE loop 5: suspension blocks the workflow at the database ----
+  await check('T1', 'Suspended tenant: direct submit_case RPC as its resident', '403, case stays draft', async () => {
+    const caseId = randomUUID();
+    await serviceQuery(
+      `INSERT INTO public.case_entries (id, tenant_id, resident_id, template_id, case_date, status, is_deidentified)
+       VALUES ($1,$2,$3,$4,'2026-12-01','draft',true)`,
+      [caseId, ids.tenantA, ids.profileA, ids.templateA],
+    );
+    await serviceQuery('UPDATE public.tenants SET status = $2 WHERE id = $1', [ids.tenantA, 'suspended']);
+    let status = 0;
+    try {
+      const res = await rest('/rest/v1/rpc/submit_case', {
+        method: 'POST',
+        user: residentA,
+        body: { p_entry_id: caseId },
+      });
+      await bodyText(res);
+      status = res.status;
+    } finally {
+      await serviceQuery('UPDATE public.tenants SET status = $2 WHERE id = $1', [ids.tenantA, 'active']);
+    }
+    const row = await serviceQuery('SELECT status FROM public.case_entries WHERE id = $1', [caseId]);
+    await serviceQuery('DELETE FROM public.case_entries WHERE id = $1', [caseId]);
+    return {
+      ok: status === 403 && row.rows[0]?.status === 'draft',
+      detail: `HTTP ${status}, case ${row.rows[0]?.status}`,
+    };
+  });
+
   console.log(`SUMMARY | passed ${passed}, failed ${failed}, skipped ${skipped}`);
   if (failed > 0) process.exit(1);
 }

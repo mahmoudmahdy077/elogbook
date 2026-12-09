@@ -1,5 +1,6 @@
 import { cache } from 'react';
 import { isTokenEpochCurrent } from './auth-epoch';
+import { isMfaBypassAllowed } from './mfa-policy';
 import { createServerSupabase } from './server';
 
 export type UserRole = 'resident' | 'supervisor' | 'director' | 'institution_admin' | 'admin';
@@ -50,12 +51,21 @@ export const getAuthContext = cache(async (): Promise<AuthResult> => {
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('id, tenant_id, role, full_name, specialty, onboarding_completed, auth_epoch')
+    .select('id, tenant_id, role, full_name, specialty, onboarding_completed, auth_epoch, status')
     .eq('user_id', user.id)
     .single();
 
   if (profileError || !profile) {
     throw new Error(`Profile not found: ${profileError?.message ?? 'unknown error'}`);
+  }
+
+  // CORE loop 4: deactivation must block reads too. A status change normally
+  // bumps auth_epoch (E2), but accounts deactivated before the epoch existed
+  // still present a matching claim, so check the account state explicitly.
+  const profileStatus = (profile as { status?: string | null }).status;
+  if (profileStatus != null && profileStatus !== 'active') {
+    try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* best effort */ }
+    throw new Error('Account is not active');
   }
 
   // A role, tenant or status change bumps profiles.auth_epoch. A token minted
@@ -89,13 +99,13 @@ export const getAuthContext = cache(async (): Promise<AuthResult> => {
   const subscription = subscriptionResult.data;
   const role = profile.role as UserRole;
   const aal = (aalResult.data?.currentLevel === 'aal2' ? 'aal2' : 'aal1') as 'aal1' | 'aal2';
-  if (process.env.DISABLE_MFA === 'true' && process.env.NODE_ENV !== 'production' && !warnedDisableMfa) {
+  if (isMfaBypassAllowed() && !warnedDisableMfa) {
     warnedDisableMfa = true;
     console.warn('[auth] DISABLE_MFA=true: privileged MFA is bypassed in this non-production environment.');
   }
 
   const mfaRequired =
-    process.env.DISABLE_MFA !== 'true' &&
+    !isMfaBypassAllowed() &&
     isMfaRequiredForRole(role) &&
     aal !== 'aal2';
 
