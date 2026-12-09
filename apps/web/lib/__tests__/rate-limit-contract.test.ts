@@ -335,6 +335,9 @@ describe('rate-limit contract (TICKET-001)', () => {
   it('every key class in CREDENTIAL_KEY_PREFIXES fails closed, others open', async () => {
     const prefixes = [
       'login:',
+      'login-account:',
+      'reset:',
+      'reset-account:',
       'auth-cb:',
       'invite:',
       'assign-role:',
@@ -380,5 +383,52 @@ describe('rate-limit contract (TICKET-001)', () => {
     }
     // Should have called fetch each time (attempted Redis), not local
     expect(fetchMock).toHaveBeenCalledTimes(6);
+  });
+
+  // E2 loop 6: account throttles need a longer window than the 60s IP window
+  it('passes a per-call window to the Redis window script', async () => {
+    const mod = await loadModule({
+      NODE_ENV: 'production',
+      RATE_LIMIT_MODE: 'distributed',
+      UPSTASH_REDIS_REST_URL: 'https://u.io',
+      UPSTASH_REDIS_REST_TOKEN: 't',
+    });
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ result: [1, 900] }),
+    } as Response);
+
+    await mod.checkRateLimit('login-account:abcdef', 5, 900);
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(init.body as string) as unknown[];
+    expect(body[0]).toBe('EVAL');
+    expect(body[3]).toBe('ratelimit:login-account:abcdef');
+    expect(body[4]).toBe('900');
+  });
+
+  it('resetRateLimit clears a local bucket so a success undoes the failure count', async () => {
+    const mod = await loadModule({ NODE_ENV: 'development', RATE_LIMIT_MODE: 'single-instance' });
+    for (let i = 0; i < 5; i++) {
+      expect((await mod.checkRateLimit('login-account:abc', 5, 900)).allowed).toBe(true);
+    }
+    expect((await mod.checkRateLimit('login-account:abc', 5, 900)).allowed).toBe(false);
+    await mod.resetRateLimit('login-account:abc');
+    expect((await mod.checkRateLimit('login-account:abc', 5, 900)).allowed).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('resetRateLimit deletes the Redis key in distributed mode', async () => {
+    const mod = await loadModule({
+      NODE_ENV: 'production',
+      RATE_LIMIT_MODE: 'distributed',
+      UPSTASH_REDIS_REST_URL: 'https://u.io',
+      UPSTASH_REDIS_REST_TOKEN: 't',
+    });
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ result: 1 }) } as Response);
+    await mod.resetRateLimit('login-account:abc');
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(init.body as string) as unknown[];
+    expect(body[0]).toBe('DEL');
+    expect(body[1]).toBe('ratelimit:login-account:abc');
   });
 });

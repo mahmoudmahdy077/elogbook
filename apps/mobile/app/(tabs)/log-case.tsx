@@ -22,6 +22,7 @@ import { saveDraft, loadDraft, clearDraft, clearLegacyPlaintextDraft } from '../
 import { useHaptics } from '../../lib/haptics';
 import { buildCasePayload } from '../../lib/case-payload';
 import { submitSavedCase } from '../../lib/mobile-api';
+import { correctionStatusForEdit } from '../../lib/case-status';
 import { submitCase } from '../../lib/case-submit';
 import { bestKnownCapability } from '../../lib/session';
 import { caseEntrySchema, sortTemplates } from '@elogbook/shared';
@@ -73,6 +74,9 @@ export default function LogCaseScreen() {
   const [patientAge, setPatientAge] = useState('');
   const [caseDate, setCaseDate] = useState('');
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
+  // CORE loop 2: status of the row being edited, so a rejected correction can
+  // be saved back to draft before submit.
+  const [editCaseStatus, setEditCaseStatus] = useState<string | null>(null);
   const [syncStatus, setSyncStatus] = useState(syncService.getStatus());
 
   // M2: encrypted, versioned, context-scoped autosave (no plaintext PHI at rest).
@@ -175,11 +179,12 @@ export default function LogCaseScreen() {
     (async () => {
       const { data } = await supabase
         .from('case_entries')
-        .select('id,template_id,is_deidentified,patient_mrn,patient_dob,patient_age_years,case_date,field_values')
+        .select('id,template_id,status,is_deidentified,patient_mrn,patient_dob,patient_age_years,case_date,field_values')
         .eq('id', editCaseId)
         .is('deleted_at', null)
         .single();
       if (data) {
+        setEditCaseStatus((data as { status?: string | null }).status ?? null);
         setIsDeidentified(Boolean(data.is_deidentified));
         setPatientMrn(data.patient_mrn ?? '');
         setPatientDob(data.patient_dob ?? '');
@@ -445,10 +450,14 @@ export default function LogCaseScreen() {
       // M3: edits go through the same durable submit path (never silently online-only).
       const capability =
         await bestKnownCapability(supabase as never);
-      // H6: never send status on an edit. The row keeps draft/rejected; the
-      // submit RPC owns the transition (and individual auto-approval).
+      // H6: never send a status on a draft edit. CORE loop 2: a rejected row
+      // is saved back to draft here (the correction path), because the UPDATE
+      // policy's WITH CHECK admits draft/pending, not rejected; submit then
+      // owns draft -> pending (or individual auto-approval).
       const editPayload: Record<string, unknown> = { ...caseData };
       delete editPayload.status;
+      const correctionStatus = correctionStatusForEdit(editCaseStatus);
+      if (correctionStatus) editPayload.status = correctionStatus;
       const outcome = await submitCase(
         {
           capability,

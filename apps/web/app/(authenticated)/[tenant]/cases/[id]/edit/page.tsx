@@ -31,9 +31,11 @@ export default async function CaseEditPage({ params }: { params: Promise<{ tenan
   // Only the resident who owns the case can edit it
   if (entry.resident_id !== auth.profile.id) notFound();
 
-  // Only draft cases can be edited
-  if (entry.status !== 'draft') {
-    return <ErrorDisplay message="Only draft cases can be edited." />;
+  // Drafts are editable directly. A rejected case is corrected here too: the
+  // resident saves it back to draft (CaseEditForm), then submits it again.
+  // CORE loop 2: before this, a rejected case had no edit path at all.
+  if (entry.status !== 'draft' && entry.status !== 'rejected') {
+    return <ErrorDisplay message="Only draft or rejected cases can be edited." />;
   }
 
   return (
