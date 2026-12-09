@@ -295,6 +295,38 @@ describe('POST /api/[tenant]/cases/[id]/submit', () => {
     expect(body.auto_approved).toBe(true);
   });
 
+  it('returns 403 when the tenant is suspended between the check and the RPC', async () => {
+    setTableData('case_entries', [
+      { id: 'c-130', tenant_id: 't-1', resident_id: 'p-1', status: 'draft' },
+    ]);
+    setTableData('profiles', [
+      { id: 'p-1', user_id: 'u-1', role: 'resident', tenant_id: 't-1' },
+    ]);
+    setTableData('tenants', [
+      { id: 't-1', tenant_type: 'institution', status: 'active' },
+    ]);
+    setTableData('subscriptions', [
+      { tenant_id: 't-1', status: 'active' },
+    ]);
+    mockSupabase.auth.getUser.mockResolvedValue({
+      data: { user: { id: 'u-1' } },
+      error: null,
+    });
+    // The database guard refuses the transition after the pre-check.
+    mockSupabase.rpc.mockResolvedValueOnce({
+      data: null,
+      error: { message: 'Tenant is suspended: case workflow is disabled' },
+    });
+
+    const req = makePostRequest('https://app.elogbook.dev/demo/cases/c-130/submit', {
+      origin: 'https://app.elogbook.dev',
+    });
+    const params = Promise.resolve({ tenant: 'demo', id: 'c-130' });
+
+    const res = await POST(req, { params });
+    expect(res.status).toBe(403);
+  });
+
   it('returns 409 when the case is no longer a draft', async () => {
     setTableData('case_entries', [
       { id: 'c-123', tenant_id: 't-1', resident_id: 'p-1', status: 'draft' },
@@ -326,7 +358,7 @@ describe('POST /api/[tenant]/cases/[id]/submit', () => {
     expect(body.error).toMatch(/not a draft/i);
   });
 
-  it('still succeeds when the approval_requests insert fails', async () => {
+  it('still succeeds when the approval queue reset fails', async () => {
     setTableData('case_entries', [
       { id: 'c-126', tenant_id: 't-1', resident_id: 'p-1', status: 'draft' },
     ]);
@@ -340,24 +372,10 @@ describe('POST /api/[tenant]/cases/[id]/submit', () => {
     setTableData('subscriptions', [
       { tenant_id: 't-1', status: 'active' },
     ]);
-    // Make the insert fail by having it return an error
-    const originalFrom = mockSupabase.from;
-    let insertFailed = false;
-    mockSupabase.from = vi.fn((table: string) => {
-      const builder = originalFrom(table);
-      if (table === 'approval_requests') {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        builder.insert = ((..._args: any[]) => {
-          insertFailed = true;
-          return {
-            then: (resolve: (v: unknown) => void) => resolve({ error: new Error('insert failure') }),
-            error: null,
-          };
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        }) as any;
-      }
-      return builder;
-    });
+    // submit_case succeeds; the queue reset (ensure_pending_approvals) fails.
+    mockSupabase.rpc
+      .mockResolvedValueOnce({ data: { status: 'pending', auto_approved: false }, error: null })
+      .mockResolvedValueOnce({ data: null, error: { message: 'queue failure' } });
     mockSupabase.auth.getUser.mockResolvedValue({
       data: { user: { id: 'u-1' } },
       error: null,
@@ -374,6 +392,8 @@ describe('POST /api/[tenant]/cases/[id]/submit', () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.success).toBe(true);
-    expect(insertFailed).toBe(true);
+    expect(mockSupabase.rpc).toHaveBeenCalledWith('ensure_pending_approvals', {
+      p_entry_id: 'c-126',
+    });
   });
 });

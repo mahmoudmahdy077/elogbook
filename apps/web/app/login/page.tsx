@@ -41,18 +41,29 @@ function ForgotPasswordForm({ email, onEmailChange, onBack }: { email: string; o
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const supabase = createClient();
 
   const handleReset = async () => {
     setError('');
     setLoading(true);
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
-    });
-    if (resetError) {
-      setError('Unable to send reset email. Please verify your email address.');
-    } else {
-      setSent(true);
+    // The server route applies the per-account throttle and gives the same
+    // answer for known and unknown addresses. It also keeps GoTrue's wording
+    // out of the UI.
+    try {
+      const res = await fetch('/api/auth/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      if (res.status === 429) {
+        const payload = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(payload.error || 'Too many reset requests. Please wait before trying again.');
+      } else if (!res.ok) {
+        setError('Unable to send reset email. Please try again.');
+      } else {
+        setSent(true);
+      }
+    } catch {
+      setError('Unable to connect. Please try again.');
     }
     setLoading(false);
   };
@@ -162,32 +173,46 @@ export default function LoginPage() {
 
     const params = new URLSearchParams(window.location.search);
     const next = safeRelativePath(params.get('next'));
+    const isSafeNext =
+      next !== '/' &&
+      next.startsWith('/') &&
+      !next.startsWith('//') &&
+      !next.startsWith('/\\') &&
+      !next.includes('://');
 
-    // Try client-side SDK first
+    // Password login goes through the server route so the per-account
+    // throttle applies and the failure text is uniform for unknown addresses.
     try {
-      const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
-      if (!authError) {
-        if (next !== '/' && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') && !next.includes('://')) {
-          router.push(next); // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect
-          return;
-        }
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session?.user?.id) {
-          const { data: profile } = await supabase
-            .from('profiles')
-            .select('tenants!inner(slug)')
-            .eq('user_id', session.user.id)
-            .single();
-          const tenants = profile?.tenants as { slug: string } | null;
-          router.push(tenants?.slug ? `/${tenants.slug}/dashboard` : '/dashboard');
-          return;
-        }
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        redirectUrl?: string;
+      };
+
+      if (res.ok) {
+        router.push(isSafeNext ? next : payload.redirectUrl || '/dashboard');
+        return;
       }
+      if (res.status === 400 || res.status === 401) {
+        setError(payload.error || 'Invalid email or password.');
+        setLoading(false);
+        return;
+      }
+      if (res.status === 429) {
+        setError(payload.error || 'Too many attempts. Please wait before trying again.');
+        setLoading(false);
+        return;
+      }
+      // 5xx: the route itself failed — fall through to the server action.
     } catch {
-      // Client SDK failed (network error), fall through to server action
+      // Network failure: fall through to the server action below.
     }
 
-    // Fallback: server action login
+    // Fallback: server action login (kept for a route/network failure).
     try {
       const result = await loginAction(email, password);
       if (result.error) {
@@ -195,7 +220,7 @@ export default function LoginPage() {
         setLoading(false);
         return;
       }
-      if (next !== '/' && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') && !next.includes('://')) {
+      if (isSafeNext) {
         router.push(next);
       } else {
         router.push(result.redirectUrl || '/dashboard');

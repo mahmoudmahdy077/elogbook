@@ -1,0 +1,95 @@
+[
+  {
+    "verdict": "confirmed",
+    "fingerprint": "core/request-verification/missing-session-guard",
+    "title": "Request-verification skips the session and tenant-status guards, so a deactivated or stale-epoch resident can create verification rows",
+    "description": "POST /api/[tenant]/cases/[id]/request-verification authenticated the caller with getUser() and then checked only the case status, ownership and role-agnostic profile presence. It did not run enforceSessionEpoch (account status, auth_epoch) and did not check tenants.status, unlike every other case API in the core workflow. A resident whose account was deactivated, whose tenant changed, or whose token predates a status change could still, while the access token stayed valid, insert pending approval_requests rows that notify supervisors. A suspended tenant's approved case could also receive a new verification request. The route test written first reproduces both legs (401 expected for a rejected session guard, 403 for a suspended tenant) and failed at 0fdc27f with HTTP 200.",
+    "root_cause": "The route was written as a page-adjacent handler and relied on the tenant layout's getAuthContext, which does not run for API routes, and on RLS, which is row-scoped and does not see profiles.status, profiles.auth_epoch or tenants.status.",
+    "intended_behavior": "A verification request is a workflow write: it requires a live session (account active, auth epoch current) on an approved case owned by the caller in an active tenant.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "apps/web/app/(authenticated)/[tenant]/cases/[id]/request-verification/route.ts",
+        "line": 17,
+        "scope": "POST request-verification",
+        "description": "getUser() is the only identity check; no enforceSessionEpoch call before the writes."
+      },
+      {
+        "kind": "propagation",
+        "file": "apps/web/app/(authenticated)/[tenant]/cases/[id]/request-verification/route.ts",
+        "line": 57,
+        "scope": "profile lookup",
+        "description": "The profile query selects id, role and full_name only; account status and auth_epoch are never compared with the token."
+      },
+      {
+        "kind": "sink",
+        "file": "apps/web/app/(authenticated)/[tenant]/cases/[id]/request-verification/route.ts",
+        "line": 104,
+        "scope": "approval_requests insert",
+        "description": "Pending verification rows are inserted for the tenant's supervisors, which notifies them, without the account/tenant guard."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "apps/web/app/(authenticated)/[tenant]/cases/[id]/request-verification/route.ts",
+        "line": 17,
+        "description": "Base state: getUser() followed directly by the rate limit and entry read."
+      },
+      {
+        "file": "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts",
+        "line": 32,
+        "description": "Every other case API in scope calls enforceSessionEpoch after getUser; this route was the outlier."
+      },
+      {
+        "file": "apps/web/app/api/[tenant]/approvals/action/route.ts",
+        "line": 44,
+        "description": "The approval action route runs the same guard; the verification route did not."
+      },
+      {
+        "file": "apps/web/lib/supabase/session-guard.ts",
+        "line": 24,
+        "description": "The guard is where account status and token/Profile epoch are compared and the session is cleared."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authorization_role",
+        "description": "A resident who owns an approved case (the only caller the route accepts)."
+      },
+      {
+        "kind": "system_configuration",
+        "description": "The caller still holds a valid access token after deactivation, tenant change or status change, which is the up-to-one-hour window the epoch guard exists for."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "A resident whose account was deactivated or whose tenant/status changed, using the still-valid bearer/cookie token the app already gave them.",
+      "payloads": [
+        "POST /demo/cases/<approved-own-case>/request-verification with the pre-change session cookie"
+      ],
+      "instructions": [
+        "Hold a session minted before the account/tenant change.",
+        "POST to the verification route for an approved case the profile owns.",
+        "Observe the route answers 200 and inserts pending approval_requests rows; no epoch or status check runs."
+      ],
+      "observed_result": "Route test at 0fdc27f: guard mocked to reject still returned 200 and inserted rows; suspended tenant still returned 200. Both are 401/403 after this loop's fix."
+    },
+    "remediation": {
+      "strategy": "Call enforceSessionEpoch(supabase, user) immediately after getUser, before the rate limit and any read or write; after the entry is loaded, read tenants.status and return 403 with the same 'case workflow is disabled' message used by CORE loop 5 when the tenant is not active. Tests: a route test for a rejected session guard (401, no insert) and a suspended tenant (403, no insert), both red at 0fdc27f."
+    },
+    "severity": {
+      "likelihood": {
+        "score": "medium",
+        "reason": "Requires a session token minted before a deactivation or tenant/status change, or an approved case in a suspended tenant; both are real states the product creates."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "Creates verification rows and notifies supervisors for a case the caller should no longer act on; it does not expose PHI or change the case state."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The missing calls are explicit in source and the route test reproduces both legs against the real handler."
+    }
+  }
+]
