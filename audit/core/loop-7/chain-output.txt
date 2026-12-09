@@ -1,0 +1,13 @@
+$ cd apps/web && pnpm exec vitest run --config vitest.acceptance.config.ts --reporter=verbose --disableConsoleIntercept
+
+ RUN  v4.1.11 /tmp/opencode/elogbook/apps/web
+CHAIN 1 platform created institution chain-hospital -> 200
+CHAIN 2 invites supervisor:sup@chain.test,resident:res@chain.test
+CHAIN 3 resident submitted case-1 -> pending
+CHAIN 4 supervisor queue case-1
+CHAIN 5 supervisor approved case-1 -> approved
+CHAIN 6 resident sees approved
+CHAIN 7 reports approved 1 audit true webhook true
+CHAIN 8 cross-tenant supervisor denied -> 403
+ Test Files  2 passed (2)
+      Tests  5 passed (5)

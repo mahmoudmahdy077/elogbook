@@ -31,10 +31,11 @@ export type RateLimitMode = 'distributed' | 'single-instance';
 interface RateLimitEntry {
   count: number;
   windowStart: number;
+  /** Window length used when the bucket was created (per-call, E2 loop 6). */
+  windowMs: number;
 }
 
 const localStore = new Map<string, RateLimitEntry>();
-const WINDOW_MS = 60_000;
 const WINDOW_SECONDS = 60;
 
 /** Hard ceiling applied to credential keys served by the local limiter. */
@@ -46,6 +47,9 @@ const LOCAL_CREDENTIAL_BUDGET = 5;
  */
 const CREDENTIAL_KEY_PREFIXES = [
   'login:',
+  'login-account:',
+  'reset:',
+  'reset-account:',
   'auth-cb:',
   'invite:',
   'assign-role:',
@@ -219,18 +223,20 @@ async function redisCommand(...args: (string | number)[]): Promise<unknown> {
 function localCheckRateLimit(
   key: string,
   maxRequests: number,
+  windowSeconds: number = WINDOW_SECONDS,
 ): { allowed: boolean; retryAfter: number } {
   const now = Date.now();
   const budget = localBudget(key, maxRequests);
+  const windowMs = windowSeconds * 1000;
   const entry = localStore.get(key);
 
-  if (!entry || now - entry.windowStart > WINDOW_MS) {
-    localStore.set(key, { count: 1, windowStart: now });
+  if (!entry || entry.windowMs !== windowMs || now - entry.windowStart > windowMs) {
+    localStore.set(key, { count: 1, windowStart: now, windowMs });
     return { allowed: true, retryAfter: 0 };
   }
 
   if (entry.count >= budget) {
-    const retryAfter = Math.ceil((entry.windowStart + WINDOW_MS - now) / 1000);
+    const retryAfter = Math.ceil((entry.windowStart + windowMs - now) / 1000);
     return { allowed: false, retryAfter: Math.max(1, retryAfter) };
   }
 
@@ -252,18 +258,19 @@ function localCheckRateLimit(
 export async function checkRateLimit(
   key: string,
   maxRequests: number = 30,
+  windowSeconds: number = WINDOW_SECONDS,
 ): Promise<{ allowed: boolean; retryAfter: number }> {
   const mode = resolveMode();
 
   // single-instance: deliberately local only, even if credentials are present
   if (mode === 'single-instance') {
-    return localCheckRateLimit(key, maxRequests);
+    return localCheckRateLimit(key, maxRequests, windowSeconds);
   }
 
   // distributed: must use Redis atomically
   try {
     const redisKey = `ratelimit:${key}`;
-    const raw = await redisCommand('EVAL', WINDOW_SCRIPT, '1', redisKey, String(WINDOW_SECONDS));
+    const raw = await redisCommand('EVAL', WINDOW_SCRIPT, '1', redisKey, String(windowSeconds));
 
     // Upstash returns {result: [count, ttl]} where we unwrapped to [count, ttl]
     if (!Array.isArray(raw) || raw.length !== 2) {
@@ -289,14 +296,14 @@ export async function checkRateLimit(
       let retryAfter: number;
       if (ttl === -1) {
         console.warn(
-          `[rate-limit] Redis TTL -1 for key ${key}: key has no expiry (Lua EXPIRE may have failed). Using ${WINDOW_SECONDS}s and key will not auto-expire.`,
+          `[rate-limit] Redis TTL -1 for key ${key}: key has no expiry (Lua EXPIRE may have failed). Using ${windowSeconds}s and key will not auto-expire.`,
         );
-        retryAfter = WINDOW_SECONDS;
+        retryAfter = windowSeconds;
       } else if (ttl === -2) {
         // Key gone — window already expired, conservative
-        retryAfter = WINDOW_SECONDS;
+        retryAfter = windowSeconds;
       } else if (ttl <= 0) {
-        retryAfter = WINDOW_SECONDS;
+        retryAfter = windowSeconds;
       } else {
         retryAfter = ttl;
       }
@@ -318,7 +325,26 @@ export async function checkRateLimit(
 
     // Fail OPEN for availability keys — local fallback + error log
     console.warn('[rate-limit] Redis error, falling back to local for availability key:', key, err);
-    return localCheckRateLimit(key, maxRequests);
+    return localCheckRateLimit(key, maxRequests, windowSeconds);
+  }
+}
+
+/**
+ * Clear a bucket (E2 loop 6).
+ *
+ * Login throttles count attempts and are cleared by a successful sign-in, and
+ * invite/role flows may clear a bucket when their condition is resolved.
+ * Failures are logged and ignored: a success must not turn into a 500 because
+ * the limiter is unreachable, and the counter expires on its own anyway.
+ */
+export async function resetRateLimit(key: string): Promise<void> {
+  localStore.delete(key);
+  const mode = resolveMode();
+  if (mode !== 'distributed') return;
+  try {
+    await redisCommand('DEL', `ratelimit:${key}`);
+  } catch (err) {
+    console.warn('[rate-limit] reset failed (bucket will expire on its own):', key, err);
   }
 }
 
