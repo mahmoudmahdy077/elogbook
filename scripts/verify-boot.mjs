@@ -49,6 +49,16 @@ check('instrumentation calls resolveMode', instr.includes('resolveMode'));
 const setupCheck=readFileSync(join(ROOT,'apps/web/app/api/setup/deploy-supabase/route.ts'),'utf8');
 check('setup routes guard prod 404', setupCheck.includes("NODE_ENV === 'production'") && setupCheck.includes('404'));
 
+// 5b. DISABLE_MFA=true must be refused by the boot contract, not only by the
+// schema refinement (E2 loop 6). Assert both the named check and that the boot
+// entry calls it before validating anything else.
+const envSrc=readFileSync(join(ROOT,'packages/env/src/index.ts'),'utf8');
+check('boot contract names the DISABLE_MFA refusal',
+  envSrc.includes('assertProductionBootSafety') &&
+  envSrc.includes('DISABLE_MFA=true is not allowed in production'));
+const instrNode=readFileSync(join(ROOT,'apps/web/instrumentation-node.ts'),'utf8');
+check('instrumentation calls assertProductionBootSafety', instrNode.includes('assertProductionBootSafety'));
+
 // 6. Optional live HTTP probe (T02): --probe-base-url=http://localhost:3000
 // performs real requests against a running server. Without the flag the
 // script keeps its source-check behavior; a live probe never passes by

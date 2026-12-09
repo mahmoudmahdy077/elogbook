@@ -124,18 +124,24 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ ten
       )}
 
       <div className="case-inline-actions">
-        {entry.status === 'draft' && isResident && (
+        {(entry.status === 'draft' || entry.status === 'rejected') && isResident && (
           <>
             <Link href={`/${tenantSlug}/cases/${id}/edit`} className="case-btn">
               Edit Case
             </Link>
             {/* Without this, a saved draft could never enter the approval
-                queue: the only draft->pending transition is this route. */}
+                queue: the only draft->pending transition is this route.
+                CORE loop 2: a rejected case can be corrected (edit saves it
+                back to draft) or resubmitted as-is; submit_case reopens it. */}
             <CaseActionButton
               url={`/${tenantSlug}/cases/${id}/submit`}
-              label="Submit for approval"
+              label={entry.status === 'rejected' ? 'Resubmit for approval' : 'Submit for approval'}
               pendingLabel="Submitting…"
-              confirmMessage="Submit this draft for supervisor approval? It becomes read-only afterwards."
+              confirmMessage={
+                entry.status === 'rejected'
+                  ? 'Resubmit this case for supervisor approval? It becomes read-only afterwards.'
+                  : 'Submit this draft for supervisor approval? It becomes read-only afterwards.'
+              }
             />
           </>
         )}
