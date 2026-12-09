@@ -118,20 +118,19 @@ export async function submitDraftEntry(
     .limit(50);
 
   if (supervisors && supervisors.length > 0) {
-    const { error: approvalError } = await supabase.from('approval_requests').insert(
-      supervisors.map((s: { id: string }) => ({
-        tenant_id: entry.tenant_id,
-        entry_id: entryId,
-        supervisor_id: s.id,
-        status: 'pending',
-      })),
-    );
+    // CORE loop 3: row creation lives in the database. A resubmission must
+    // reset the previous cycle's rows; a plain INSERT hit the unique
+    // (entry_id, supervisor_id) index and left the new cycle with no pending
+    // rows. The RPC is SECURITY DEFINER and checks owner/tenant/status.
+    const { error: approvalError } = await supabase.rpc('ensure_pending_approvals', {
+      p_entry_id: entryId,
+    });
 
     if (approvalError) {
       // The approvals queue reads status='pending' from case_entries, so the
       // case is still reviewable. Do not try to revert: pending -> draft is
       // not a legal transition and the old revert always failed.
-      console.error('[cases/submit] approval_requests insert failed:', approvalError.message);
+      console.error('[cases/submit] approval queue reset failed:', approvalError.message);
     }
   }
 
