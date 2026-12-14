@@ -2,7 +2,7 @@
 -- case_entries; masked display and audited reveal RPCs preserve legitimate
 -- flows and cross-tenant isolation.
 BEGIN;
-SELECT plan(26);
+SELECT plan(28);
 
 -- Fixtures: two tenants, supervisors, residents, one identified case.
 INSERT INTO tenants (id, name, slug, tenant_type, mrn_hash_salt)
@@ -36,6 +36,10 @@ UPDATE installation_policy SET phi_ready = true, allow_identifiable = true WHERE
 UPDATE tenants SET allow_identifiable = true, data_mode_requested = 'identifiable'
 WHERE id = '00000000-0000-0000-0000-0000000f4a01';
 
+-- Insert the fixture as a draft: inserting 'approved' directly from the
+-- fixture session has no supervisor+ JWT claim and is (correctly) rejected by
+-- the SEC-002 INSERT guard. Promote it through the real workflow so RLS and
+-- the status/approval triggers are exercised legitimately.
 INSERT INTO case_entries (
   id, tenant_id, resident_id, template_id, patient_mrn, patient_dob,
   case_date, field_values, status, is_deidentified
@@ -44,8 +48,27 @@ INSERT INTO case_entries (
   '00000000-0000-0000-0000-0000000f4a01',
   '00000000-0000-0000-0000-0000000f4c01',
   '00000000-0000-0000-0000-0000000f4d01',
-  'MRN-PHI-1234', '1980-01-02', '2026-12-01', '{}'::jsonb, 'approved', false
+  'MRN-PHI-1234', '1980-01-02', '2026-12-01', '{}'::jsonb, 'draft', false
 ) ON CONFLICT (id) DO NOTHING;
+
+-- Fixture setup: resident owner submits draft -> pending, supervisor A approves.
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-0000000f4a11","role":"authenticated","app_metadata":{"tenant_id":"00000000-0000-0000-0000-0000000f4a01","user_role":"resident"}}';
+SELECT is(
+  (public.submit_case('00000000-0000-0000-0000-0000000f4e01') ->> 'status'),
+  'pending',
+  'fixture setup: resident submit_case moves draft to pending'
+);
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claims TO '{"sub":"00000000-0000-0000-0000-0000000f4a12","role":"authenticated","app_metadata":{"tenant_id":"00000000-0000-0000-0000-0000000f4a01","user_role":"supervisor"}}';
+SELECT is(
+  (public.approve_case('00000000-0000-0000-0000-0000000f4e01', '00000000-0000-0000-0000-0000000f4a12', 'fixture approval') ->> 'success'),
+  'true',
+  'fixture setup: supervisor approve_case approves the case'
+);
+RESET ROLE;
+SET LOCAL request.jwt.claims TO '{}';
 
 -- 1. Privilege assertions.
 SELECT is(has_table_privilege('authenticated', 'public.case_entries', 'SELECT'), false,
