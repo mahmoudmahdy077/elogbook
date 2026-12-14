@@ -46,6 +46,7 @@ const DENIED = {
 } as unknown as GuardResult;
 
 const RPC_STATE = { mode: 'full', message: 'Upgrading', expires_at: null, revision: 5 };
+const FUTURE_EXPIRY = '2099-12-31T23:59:59.000Z';
 
 function mockAdmin(opts: { rpcError?: { message: string } | null; row?: unknown; rowError?: unknown } = {}) {
   const rpc = vi.fn(async () => ({ data: opts.row ?? RPC_STATE, error: opts.rpcError ?? null }));
@@ -91,7 +92,7 @@ describe('/api/platform/maintenance', () => {
       row: {
         mode: 'read_only',
         message: 'Nightly import',
-        expires_at: '2026-12-14T20:00:00.000Z',
+        expires_at: FUTURE_EXPIRY,
         revision: 3,
         updated_at: '2026-12-14T10:00:00.000Z',
         updated_by: 'u-operator',
@@ -134,7 +135,7 @@ describe('/api/platform/maintenance', () => {
       postReq({
         mode: 'full',
         message: '  Upgrading  ',
-        expires_at: '2026-12-14T20:00:00.000Z',
+        expires_at: FUTURE_EXPIRY,
       }),
     );
     expect(res.status).toBe(200);
@@ -145,7 +146,7 @@ describe('/api/platform/maintenance', () => {
     expect(rpc).toHaveBeenCalledWith('set_platform_web_maintenance', {
       p_mode: 'full',
       p_message: 'Upgrading',
-      p_expires_at: '2026-12-14T20:00:00.000Z',
+      p_expires_at: FUTURE_EXPIRY,
       p_actor: 'u-operator',
     });
   });
