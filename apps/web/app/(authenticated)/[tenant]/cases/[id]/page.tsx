@@ -8,7 +8,6 @@ import CaseAttachments from '@/components/CaseAttachments';
 import CaseCommentsButton from '@/components/CaseCommentsButton';
 import AIQualityPanel from '@/components/AIQualityPanel';
 import { PhiFields } from '@/components/PhiFields';
-import { maskDob, maskMrn } from '@/lib/phi-mask';
 import { StatusBadge } from '@elogbook/shared/components/web';
 import type { StatusVariant } from '@elogbook/shared/components/web';
 
@@ -30,7 +29,9 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ ten
   const { data: entry, error: entryError } = await supabase
     .from('case_entries')
     .select(`
-      *,
+      id, tenant_id, resident_id, template_id, case_date, field_values, status,
+      is_deidentified, patient_age_years, patient_hash, accreditation_mappings,
+      procedure_codes, canmeds_roles, created_at, updated_at, deleted_at,
       case_templates(name, specialty, fields),
       profiles!case_entries_resident_id_fkey(full_name),
       tenants(tenant_type)
@@ -48,6 +49,18 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ ten
   const isResident = auth.profile.role === 'resident';
   if (isResident && entry.resident_id !== auth.profile.id) notFound();
   if (!isResident && entry.tenant_id !== auth.tenant.id) notFound();
+
+  const template = (Array.isArray(entry.case_templates) ? entry.case_templates[0] : entry.case_templates) as
+    | { name?: string; specialty?: string; fields?: Record<string, unknown>[] }
+    | undefined;
+  const resident = (Array.isArray(entry.profiles) ? entry.profiles[0] : entry.profiles) as
+    | { full_name?: string }
+    | undefined;
+
+  const { data: phiRows } = await supabase.rpc('get_case_phi_display', {
+    p_case_ids: [entry.id],
+  });
+  const phi = ((phiRows ?? []) as Array<{ mrn_masked: string | null; dob_masked: string | null; has_phi: boolean }>)[0];
 
   const { data: approvals, error: approvalsError } = await supabase
     .from('approval_requests')
@@ -80,9 +93,9 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ ten
 
       <div className="case-sheet__head">
         <div>
-          <h1>{entry.case_templates?.name}</h1>
+          <h1>{template?.name}</h1>
           <p className="case-sheet__by">
-            {entry.case_templates?.specialty}, logged by {entry.profiles?.full_name}
+            {template?.specialty}, logged by {resident?.full_name}
           </p>
         </div>
         <StatusBadge status={statusToVariant(entry.status)} size="sm" />
@@ -94,11 +107,11 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ ten
           {!entry.is_deidentified && (
             <div className="case-phi">
               <PhiFields
-                mrnMasked={maskMrn(entry.patient_mrn)}
-                dobMasked={maskDob(entry.patient_dob)}
+                mrnMasked={phi?.mrn_masked ?? '—'}
+                dobMasked={phi?.dob_masked ?? '—'}
                 entryId={entry.id}
                 tenantSlug={tenantSlug}
-                hasPhi={Boolean(entry.patient_mrn || entry.patient_dob)}
+                hasPhi={Boolean(phi?.has_phi)}
               />
             </div>
           )}
@@ -109,11 +122,11 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ ten
         </div>
       </section>
 
-      {Array.isArray(entry.case_templates?.fields) && (
+      {Array.isArray(template?.fields) && (
         <section className="case-block">
           <h2>Case details</h2>
           <dl className="case-dl">
-            {(entry.case_templates.fields as Record<string, unknown>[]).map((f) => (
+            {(template.fields as Record<string, unknown>[]).map((f) => (
               <div key={f.key as string}>
                 <dt>{f.label as string}</dt>
                 <dd>{String((entry.field_values as Record<string, unknown>)[f.key as string] ?? '—')}</dd>

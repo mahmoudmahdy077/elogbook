@@ -10,9 +10,10 @@
 export const MAX_PAGE_SIZE = 100;
 export const DEFAULT_PAGE_SIZE = 50;
 
-/** Case list projection: identifiers needed for display + status, nothing more. */
+/** Case list projection: safe display fields only. Masked identifiers come from
+ *  the get_case_phi_display RPC; raw PHI is not selectable by authenticated. */
 export const CASE_LIST_FIELDS =
-  'id,patient_mrn,patient_hash,patient_dob,case_date,status,is_deidentified,template_id,case_templates(name,specialty)';
+  'id,patient_hash,case_date,status,is_deidentified,template_id,case_templates(name,specialty)';
 
 /** Template list projection. */
 export const TEMPLATE_LIST_FIELDS = 'id,name,specialty,fields,required_fields';
@@ -25,9 +26,10 @@ export const EVALUATION_LIST_FIELDS =
 export const MILESTONE_LIST_FIELDS =
   'id,competency_area,sub_competency,level,assessment_date,assessor_id,comments';
 
-/** Single-row case hydrate projection for the edit flow. */
+/** Single-row case hydrate projection for the edit flow. Raw PHI comes from
+ *  the audited reveal_case_phi RPC, not a direct table select. */
 export const CASE_HYDRATE_FIELDS =
-  'id,template_id,is_deidentified,patient_mrn,patient_dob,patient_age_years,case_date,field_values';
+  'id,template_id,is_deidentified,patient_age_years,case_date,field_values';
 
 export interface PageQuery {
   tenantId: string;

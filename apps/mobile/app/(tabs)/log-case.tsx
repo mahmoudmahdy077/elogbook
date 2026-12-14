@@ -175,14 +175,16 @@ export default function LogCaseScreen() {
     (async () => {
       const { data } = await supabase
         .from('case_entries')
-        .select('id,template_id,is_deidentified,patient_mrn,patient_dob,patient_age_years,case_date,field_values')
+        .select('id,template_id,is_deidentified,patient_age_years,case_date,field_values')
         .eq('id', editCaseId)
         .is('deleted_at', null)
         .single();
       if (data) {
+        const { data: phi } = await supabase.rpc('reveal_case_phi', { p_case_id: editCaseId });
+        const identifiers = phi as { patient_mrn?: string | null; patient_dob?: string | null } | null;
         setIsDeidentified(Boolean(data.is_deidentified));
-        setPatientMrn(data.patient_mrn ?? '');
-        setPatientDob(data.patient_dob ?? '');
+        setPatientMrn(identifiers?.patient_mrn ?? '');
+        setPatientDob(identifiers?.patient_dob ?? '');
         setPatientAge(data.patient_age_years != null ? String(data.patient_age_years) : '');
         setCaseDate(data.case_date ?? '');
         setSelectedTemplateId(String(data.template_id ?? ''));
@@ -204,7 +206,7 @@ export default function LogCaseScreen() {
     (async () => {
       const { data, error } = await supabase
         .from('case_entries')
-        .select('template_id, is_deidentified, patient_mrn, patient_dob, patient_age_years, case_date, field_values')
+        .select('template_id, is_deidentified, patient_age_years, case_date, field_values')
         .eq('id', duplicateCaseId)
         .is('deleted_at', null)
         .single();

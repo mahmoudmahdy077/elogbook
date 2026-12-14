@@ -40,7 +40,6 @@ const USER_ID = 'user-1-uuid';
 const PROFILE_ID = 'profile-1-uuid';
 const TENANT_ID = 'tenant-1-uuid';
 const CASE_ID = 'case-1-uuid';
-const CASE_ID_B = 'case-2-uuid';
 
 type Row = Record<string, unknown>;
 
@@ -51,19 +50,17 @@ let profilesRow: Row | null = {
   tenants: { slug: 'tenant-a' },
 };
 
-let caseRows: Row[] = [
-  {
-    id: CASE_ID,
-    tenant_id: TENANT_ID,
-    resident_id: PROFILE_ID,
-    is_deidentified: false,
-    patient_mrn: 'MRN-998877',
-    patient_dob: '1990-01-02',
-  },
-];
-
-let auditInserts: Row[] = [];
-let auditInsertError: { message: string } | null = null;
+let phiResult: Row | null = {
+  id: CASE_ID,
+  tenant_id: TENANT_ID,
+  resident_id: PROFILE_ID,
+  is_deidentified: false,
+  patient_mrn: 'MRN-998877',
+  patient_dob: '1990-01-02',
+  revealed: true,
+};
+let rpcError: { message: string } | null = null;
+let rpcCalls: Array<{ name: string; args: Record<string, unknown> }> = [];
 let unauthenticated = false;
 
 // ---------------------------------------------------------------------------
@@ -95,40 +92,15 @@ function mockServerSupabase() {
           })),
         };
       }
-      if (table === 'case_entries') {
-        return {
-          select: vi.fn(() => ({
-            eq: vi.fn((col: string, val: unknown) => ({
-              single: vi.fn(async () => {
-                const row = caseRows.find((r) => (col === 'id' ? r.id === val : false)) ?? null;
-                return { data: row, error: row ? null : new Error('not found') };
-              }),
-            })),
-          })),
-        };
-      }
-      throw new Error(`unexpected table: ${table}`);
+      throw new Error(`unexpected direct table read: ${table}`);
+    }),
+    rpc: vi.fn(async (name: string, args: Record<string, unknown>) => {
+      rpcCalls.push({ name, args });
+      if (rpcError) return { data: null, error: rpcError };
+      return { data: phiResult, error: null };
     }),
   };
 }
-
-// ---------------------------------------------------------------------------
-// Mock service-role client (audit writer)
-// ---------------------------------------------------------------------------
-vi.mock('@/lib/supabase/admin', () => ({
-  createServiceRoleClient: vi.fn(() => ({
-    from: vi.fn((table: string) => {
-      if (table !== 'audit_logs') throw new Error(`unexpected table: ${table}`);
-      return {
-        insert: vi.fn(async (row: Row) => {
-          if (auditInsertError) return { error: auditInsertError };
-          auditInserts.push(row);
-          return { error: null };
-        }),
-      };
-    }),
-  })),
-}));
 
 import { POST } from '../route';
 
@@ -146,69 +118,65 @@ describe('POST /api/[tenant]/cases/[id]/phi-reveal', () => {
       role: 'resident',
       tenants: { slug: 'tenant-a' },
     };
-    caseRows = [
-      {
-        id: CASE_ID,
-        tenant_id: TENANT_ID,
-        resident_id: PROFILE_ID,
-        is_deidentified: false,
-        patient_mrn: 'MRN-998877',
-        patient_dob: '1990-01-02',
-      },
-    ];
-    auditInserts = [];
-    auditInsertError = null;
+    phiResult = {
+      id: CASE_ID,
+      tenant_id: TENANT_ID,
+      resident_id: PROFILE_ID,
+      is_deidentified: false,
+      patient_mrn: 'MRN-998877',
+      patient_dob: '1990-01-02',
+      revealed: true,
+    };
+    rpcError = null;
+    rpcCalls = [];
     unauthenticated = false;
   });
 
-  it('returns masked-null data and writes a phi_view audit row for a resident viewing their own case', async () => {
+  it('reveals PHI through the audited SECURITY DEFINER RPC without selecting raw columns directly', async () => {
     const res = await call('tenant-a', CASE_ID);
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body).toEqual({ mrn: 'MRN-998877', dob: '1990-01-02', revealed: true });
-    expect(auditInserts).toHaveLength(1);
-    expect(auditInserts[0]).toMatchObject({
-      tenant_id: TENANT_ID,
-      user_id: USER_ID,
-      action: 'phi_view',
-      resource_type: 'case_entry',
-      resource_id: CASE_ID,
-    });
+    expect(rpcCalls).toEqual([{ name: 'reveal_case_phi', args: { p_case_id: CASE_ID } }]);
   });
 
-  it('returns 404 when the case does not exist (RLS-scoped read)', async () => {
+  it('returns 404 when the RPC reports no visible case', async () => {
+    phiResult = null;
     const res = await call('tenant-a', 'missing-uuid');
     expect(res.status).toBe(404);
-    expect(auditInserts).toHaveLength(0);
+    expect(rpcCalls).toHaveLength(1);
   });
 
-  it('returns 404 when a resident probes another resident\u2019s case', async () => {
-    caseRows = [
-      { id: CASE_ID_B, tenant_id: TENANT_ID, resident_id: 'other-profile-uuid', is_deidentified: false, patient_mrn: 'X', patient_dob: '1991-02-03' },
-    ];
-    const res = await call('tenant-a', CASE_ID_B);
+  it('returns 404 when a resident probes another resident\u2019s case (RPC applies ownership)', async () => {
+    phiResult = null;
+    const res = await call('tenant-a', 'case-2-uuid');
     expect(res.status).toBe(404);
-    expect(auditInserts).toHaveLength(0);
+    expect(rpcCalls).toHaveLength(1);
   });
 
-  it('returns 403 on tenant slug mismatch', async () => {
+  it('returns 403 on tenant slug mismatch before calling the RPC', async () => {
     const res = await call('tenant-b', CASE_ID);
     expect(res.status).toBe(403);
-    expect(auditInserts).toHaveLength(0);
+    expect(rpcCalls).toHaveLength(0);
   });
 
-  it('returns nulls without an audit row for de-identified cases', async () => {
-    caseRows = [
-      { id: CASE_ID, tenant_id: TENANT_ID, resident_id: PROFILE_ID, is_deidentified: true, patient_mrn: null, patient_dob: null },
-    ];
+  it('returns nulls without audit for de-identified cases', async () => {
+    phiResult = {
+      id: CASE_ID,
+      tenant_id: TENANT_ID,
+      resident_id: PROFILE_ID,
+      is_deidentified: true,
+      patient_mrn: null,
+      patient_dob: null,
+      revealed: false,
+    };
     const res = await call('tenant-a', CASE_ID);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ mrn: null, dob: null, revealed: false });
-    expect(auditInserts).toHaveLength(0);
   });
 
-  it('returns 500 without leaking PHI when the audit write fails', async () => {
-    auditInsertError = { message: 'db down' };
+  it('returns 500 without leaking PHI when the audited RPC fails', async () => {
+    rpcError = { message: 'audit insert failed' };
     const res = await call('tenant-a', CASE_ID);
     expect(res.status).toBe(500);
     const body = await res.json();
@@ -220,6 +188,6 @@ describe('POST /api/[tenant]/cases/[id]/phi-reveal', () => {
     unauthenticated = true;
     const res = await call('tenant-a', CASE_ID);
     expect(res.status).toBe(401);
-    expect(auditInserts).toHaveLength(0);
+    expect(rpcCalls).toHaveLength(0);
   });
 });

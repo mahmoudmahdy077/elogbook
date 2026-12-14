@@ -14,7 +14,6 @@ import { supabase } from '../../lib/supabase';
 import { bestKnownCapability } from '../../lib/session';
 import { submitApproval, requestVerification } from '../../lib/operations';
 import { submitSavedCase } from '../../lib/mobile-api';
-import { logPhiRead } from '../../lib/security/audit-trail';
 
 import { useHaptics } from '../../lib/haptics';
 import Animated from 'react-native-reanimated';
@@ -36,6 +35,7 @@ interface CaseDetail {
   is_deidentified: boolean;
   patient_mrn: string | null;
   patient_dob: string | null;
+  has_phi: boolean;
   patient_age_years: number | null;
   patient_hash: string | null;
   field_values: Record<string, unknown>;
@@ -45,13 +45,6 @@ interface CaseDetail {
   updated_at: string;
 }
 
-function maskIdentifier(value: string | null): string {
-  if (!value) return '—';
-  const trimmed = value.trim();
-  if (trimmed.length <= 4) return '••••';
-  return `••••${trimmed.slice(-4)}`;
-}
-
 export default function CaseDetailScreen() {
   const { caseId } = useLocalSearchParams<{ caseId: string }>();
   const [caseDetail, setCaseDetail] = useState<CaseDetail | null>(null);
@@ -59,8 +52,8 @@ export default function CaseDetailScreen() {
   const [isOffline, setIsOffline] = useState(false);
   const [role, setRole] = useState<UserRole | null>(null);
   const [viewerProfileId, setViewerProfileId] = useState<string | null>(null);
-  const [viewerUserId, setViewerUserId] = useState<string | null>(null);
   const [phiRevealed, setPhiRevealed] = useState(false);
+  const [revealingPhi, setRevealingPhi] = useState(false);
   const [viewerTenantId, setViewerTenantId] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
   const [submittingDraft, setSubmittingDraft] = useState(false);
@@ -94,7 +87,6 @@ export default function CaseDetailScreen() {
     }
 
     setRole(profile.role as UserRole);
-    setViewerUserId(user.id);
     setViewerProfileId(profile.id as string);
     setViewerTenantId(profile.tenant_id as string);
 
@@ -102,7 +94,7 @@ export default function CaseDetailScreen() {
       const { data: entry } = await supabase
         .from('case_entries')
         .select(
-          'id, case_date, status, is_deidentified, patient_mrn, patient_dob, patient_age_years, patient_hash, field_values, created_at, updated_at, template_id, resident_id, case_templates(name, specialty), profiles(full_name), approval_requests(comment, status)'
+          'id, case_date, status, is_deidentified, patient_age_years, patient_hash, field_values, created_at, updated_at, template_id, resident_id, case_templates(name, specialty), profiles(full_name), approval_requests(comment, status)'
         )
         .eq('id', caseId)
         .is('deleted_at', null)
@@ -110,6 +102,10 @@ export default function CaseDetailScreen() {
 
       if (entry) {
         const e = entry as Record<string, unknown>;
+        const { data: phiRows } = await supabase.rpc('get_case_phi_display', {
+          p_case_ids: [e.id],
+        });
+        const phi = ((phiRows ?? []) as Array<{ mrn_masked: string | null; dob_masked: string | null; has_phi: boolean }>)[0];
         const rejectionRequest = (e.approval_requests as Record<string, unknown>[] | undefined)?.find(
           (r: Record<string, unknown>) => r.status === 'rejected'
         );
@@ -121,8 +117,9 @@ export default function CaseDetailScreen() {
           case_date: (e.case_date as string),
           status: e.status as CaseStatus,
           is_deidentified: e.is_deidentified as boolean,
-          patient_mrn: e.patient_mrn as string,
-          patient_dob: e.patient_dob as string,
+          patient_mrn: phi?.has_phi ? phi.mrn_masked : null,
+          patient_dob: phi?.has_phi ? phi.dob_masked : null,
+          has_phi: Boolean(phi?.has_phi),
           patient_age_years: Number(e.patient_age_years) || null,
           patient_hash: e.patient_hash as string,
           field_values: (e.field_values ?? {}) as Record<string, unknown>,
@@ -348,10 +345,10 @@ export default function CaseDetailScreen() {
         ) : (
           <View>
             <Text className="text-gray-900 text-sm" style={{ fontFamily: 'Geist Mono' }}>
-              MRN: {phiRevealed ? caseDetail.patient_mrn ?? '—' : maskIdentifier(caseDetail.patient_mrn)}
+              MRN: {caseDetail.patient_mrn ?? '—'}
             </Text>
             <Text className="text-gray-400 text-xs mt-1" style={{ fontFamily: 'Geist Mono' }}>
-              DOB: {phiRevealed ? caseDetail.patient_dob ?? '—' : maskIdentifier(caseDetail.patient_dob)}
+              DOB: {caseDetail.patient_dob ?? '—'}
             </Text>
           </View>
         )}
@@ -396,27 +393,36 @@ export default function CaseDetailScreen() {
 
       {!caseDetail.is_deidentified &&
         !phiRevealed &&
-        viewerUserId &&
-        (caseDetail.patient_mrn || caseDetail.patient_dob) && (
+        caseDetail.has_phi && (
           <TouchableOpacity
-            onPress={() => {
-              setPhiRevealed(true);
-              void logPhiRead({
-                userId: viewerUserId,
-                table: 'case_entries',
-                rowId: caseDetail.id,
-                phiFields: {
-                  patient_mrn: caseDetail.patient_mrn,
-                  patient_dob: caseDetail.patient_dob,
-                },
-              });
+            onPress={async () => {
+              if (revealingPhi) return;
+              setRevealingPhi(true);
+              try {
+                const { data, error } = await supabase.rpc('reveal_case_phi', { p_case_id: caseDetail.id });
+                if (error || !data) {
+                  Alert.alert('Could not reveal', 'Please try again.');
+                  return;
+                }
+                const revealed = data as { patient_mrn?: string | null; patient_dob?: string | null; revealed?: boolean };
+                if (!revealed.revealed) return;
+                setCaseDetail((prev) =>
+                  prev
+                    ? { ...prev, patient_mrn: revealed.patient_mrn ?? null, patient_dob: revealed.patient_dob ?? null }
+                    : prev
+                );
+                setPhiRevealed(true);
+              } finally {
+                setRevealingPhi(false);
+              }
             }}
+            disabled={revealingPhi}
             accessibilityLabel="Reveal patient identifiers"
             accessibilityRole="button"
             style={{ alignSelf: 'flex-start', marginBottom: 12, paddingHorizontal: 12, paddingVertical: 8 }}
           >
             <Text style={{ fontFamily: clinicalTokens.fonts.heading, color: clinicalTokens.colors.primary.DEFAULT }}>
-              Reveal patient identifiers
+              {revealingPhi ? 'Revealing…' : 'Reveal patient identifiers'}
             </Text>
           </TouchableOpacity>
         )}

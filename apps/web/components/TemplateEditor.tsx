@@ -103,7 +103,7 @@ export default function TemplateEditor({ tenantId, templates }: TemplateEditorPr
     const supabase = createClient();
     const { count } = await supabase
       .from('case_entries')
-      .select('*', { count: 'exact', head: true })
+      .select('id', { count: 'exact', head: true })
       .eq('template_id', id)
       .is('deleted_at', null);
     setDeletingId(id);

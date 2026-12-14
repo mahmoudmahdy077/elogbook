@@ -37,6 +37,8 @@ const slugA = `http-a-${run}`;
 const slugB = `http-b-${run}`;
 const markerA = `A-ONLY-${run}`;
 const markerB = `B-SECRET-${run}`;
+const phiMrnA = `PHI-A-ONLY-${run}-4321`;
+const phiDobA = '1981-02-03';
 const password = randomBytes(18).toString('hex');
 
 const ids = {
@@ -46,6 +48,7 @@ const ids = {
   templateB: randomUUID(),
   caseA: randomUUID(),
   caseB: randomUUID(),
+  caseAPhi: randomUUID(),
   caseADraft: randomUUID(),
   caseAApproved: randomUUID(),
   attA: randomUUID(),
@@ -336,6 +339,23 @@ async function setupDatabase() {
         [id, tenant, resident, template, fields, status],
       );
     }
+
+    // Identified case fixture for F4 (raw PHI column lockdown + audited reveal).
+    await client.query('UPDATE public.installation_policy SET phi_ready = true, allow_identifiable = true WHERE id = 1');
+    await client.query(
+      "UPDATE public.tenants SET allow_identifiable = true, data_mode_requested = 'identifiable' WHERE id = $1",
+      [ids.tenantA],
+    );
+    await client.query(
+      `INSERT INTO public.case_entries (id, tenant_id, resident_id, template_id, patient_mrn, patient_dob, case_date, field_values, status, is_deidentified)
+       VALUES ($1,$2,$3,$4,$5,$6::date,'2026-12-01',$7::jsonb,'pending',false)`,
+      [ids.caseAPhi, ids.tenantA, ids.profileA, ids.templateA, phiMrnA, phiDobA, JSON.stringify({ note: markerA })],
+    );
+    await client.query(
+      "UPDATE public.tenants SET allow_identifiable = false, data_mode_requested = 'deidentified' WHERE id = $1",
+      [ids.tenantA],
+    );
+    await client.query('UPDATE public.installation_policy SET phi_ready = false, allow_identifiable = false WHERE id = 1');
 
     // SEC-002 denies approved inserts from a profile-less caller, so the
     // pre-approved fixture is written under the supervisor identity.
@@ -751,6 +771,51 @@ async function main() {
     post(`/api/${slugA}/cases/${ids.caseB}/phi-reveal`, residentA, {}));
   await expectStatus('B40', `POST /api/${slugB}/cases/<B id>/phi-reveal as resident A`, '403', [403], () =>
     post(`/api/${slugB}/cases/${ids.caseB}/phi-reveal`, residentA, {}));
+
+  // ---- F4: raw PHI columns locked down; audited reveal still works ----
+  await check('F4-1', 'GET /rest/v1/case_entries?select=patient_mrn as supervisor A (PostgREST)', '401/403, no raw MRN', async () => {
+    const res = await rest(`/rest/v1/case_entries?id=eq.${ids.caseAPhi}&select=patient_mrn`, { user: supervisorA });
+    const text = await bodyText(res);
+    return { ok: [401, 403].includes(res.status) && !text.includes(phiMrnA), detail: statusDetail(res, text.slice(0, 120)) };
+  });
+  await check('F4-2', 'GET /rest/v1/case_entries?select=patient_dob as supervisor A (PostgREST)', '401/403, no raw DOB', async () => {
+    const res = await rest(`/rest/v1/case_entries?id=eq.${ids.caseAPhi}&select=patient_dob`, { user: supervisorA });
+    const text = await bodyText(res);
+    return { ok: [401, 403].includes(res.status) && !text.includes(phiDobA), detail: statusDetail(res, text.slice(0, 120)) };
+  });
+  await check('F4-3', 'GET /rest/v1/case_entries?select=id,status as supervisor A (PostgREST)', '200, safe columns readable', async () => {
+    const res = await rest(`/rest/v1/case_entries?id=eq.${ids.caseAPhi}&select=id,status`, { user: supervisorA });
+    const text = await bodyText(res);
+    let rows = [];
+    try { rows = JSON.parse(text); } catch { /* non-json */ }
+    return { ok: res.ok && Array.isArray(rows) && rows[0]?.id === ids.caseAPhi, detail: statusDetail(res, `${Array.isArray(rows) ? rows.length : 'non-array'} rows`) };
+  });
+  await check('F4-4', `POST /api/${slugA}/cases/<A phi>/phi-reveal as supervisor A`, '200 raw PHI + phi_view audit row', async () => {
+    const res = await post(`/api/${slugA}/cases/${ids.caseAPhi}/phi-reveal`, supervisorA, {});
+    const text = await bodyText(res);
+    let body = {};
+    try { body = JSON.parse(text); } catch { /* non-json */ }
+    const audit = await serviceQuery(
+      "SELECT count(*)::int AS n FROM public.audit_logs WHERE action = 'phi_view' AND resource_id = $1 AND user_id = $2",
+      [ids.caseAPhi, (await serviceQuery('SELECT user_id FROM public.profiles WHERE id = $1', [ids.profileSupA])).rows[0]?.user_id],
+    );
+    return {
+      ok: res.status === 200 && body.mrn === phiMrnA && body.dob === phiDobA && body.revealed === true && audit.rows[0]?.n === 1,
+      detail: statusDetail(res, `revealed ${body.revealed === true}, audit ${audit.rows[0]?.n}`),
+    };
+  });
+  await check('F4-5', `POST /api/${slugB}/cases/<A phi>/phi-reveal as supervisor A`, '403, no A PHI', async () => {
+    const cross = await post(`/api/${slugB}/cases/${ids.caseAPhi}/phi-reveal`, supervisorA, {});
+    const text = await bodyText(cross);
+    return { ok: cross.status === 403 && !text.includes(phiMrnA), detail: statusDetail(cross) };
+  });
+  await check('F4-6', `GET /${slugA}/cases/<A phi> as supervisor A`, '200, masked identifiers only', async () => {
+    const res = await http(`/${slugA}/cases/${ids.caseAPhi}`, { user: supervisorA });
+    const text = await bodyText(res);
+    const masked = text.includes('***-**-4321') && text.includes('****-**-03');
+    const leaked = text.includes(phiMrnA) || text.includes(phiDobA);
+    return { ok: res.status === 200 && masked && !leaked, detail: statusDetail(res, `masked ${masked}, leaked ${leaked}`) };
+  });
 
   await check('B41', `POST /api/${slugA}/approvals/action approve own case as supervisor A`, '200, case approved', async () => {
     const res = await post(`/api/${slugA}/approvals/action`, supervisorA, { action: 'approve', entry_id: ids.caseA, comment: 'http matrix' });
