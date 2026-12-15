@@ -26,7 +26,7 @@ const SENSITIVE_TABLES = new Set([
   'case_templates', 'tenants',
 ]);
 const ADAPTER_IMPORTS = ['lib/case-submit', 'lib/operations', 'lib/attachments-store', 'lib/consent-store', 'lib/profile-store', 'lib/comments-store'];
-const READ_RPCS = new Set(['hash_patient_mrn']);
+const READ_RPCS = new Set(['hash_patient_mrn', 'get_case_phi_display']);
 
 function walk(dir, out = []) {
   let names = [];
