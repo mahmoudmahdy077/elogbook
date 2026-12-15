@@ -31,7 +31,12 @@ function cleanText(raw: string | undefined, max: number): string | null {
   if (!raw) return null;
   // Strip control characters and collapse whitespace; keep the first line only.
   const firstLine = raw.split(/[\r\n]+/)[0] ?? '';
-  const cleaned = firstLine.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+  let printable = '';
+  for (const ch of firstLine) {
+    const code = ch.charCodeAt(0);
+    printable += code < 0x20 || code === 0x7f ? ' ' : ch;
+  }
+  const cleaned = printable.replace(/\s+/g, ' ').trim();
   if (!cleaned) return null;
   return cleaned.length > max ? `${cleaned.slice(0, max - 1)}…` : cleaned;
 }
