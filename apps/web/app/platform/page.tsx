@@ -1,7 +1,9 @@
 import { createServiceRoleClient } from '@/lib/supabase/admin';
 import TenantCreateForm from './TenantCreateForm';
 import PlatformMobilePanel from './PlatformMobilePanel';
+import PlatformMaintenancePanel, { type PlatformMaintenanceConfig } from './PlatformMaintenancePanel';
 import { parsePlatformMobileConfig, type PlatformMobileConfig } from '@elogbook/shared';
+import { readPlatformWebMaintenance } from '@/lib/maintenance/platform-web-maintenance';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -22,6 +24,7 @@ export default async function PlatformHomePage() {
   }[] = [];
   let error: string | null = null;
   let mobileConfig: PlatformMobileConfig | null = null;
+  let maintenanceConfig: PlatformMaintenanceConfig | null = null;
   try {
     const adminClient = createServiceRoleClient();
     const { data, error: queryError } = await adminClient
@@ -38,6 +41,11 @@ export default async function PlatformHomePage() {
       .eq('id', true)
       .maybeSingle();
     mobileConfig = parsePlatformMobileConfig(mobileRow);
+
+    const maintenanceResult = await readPlatformWebMaintenance(adminClient);
+    if (maintenanceResult.ok) {
+      maintenanceConfig = maintenanceResult.record.state;
+    }
   } catch {
     error = 'Could not load tenants.';
   }
@@ -113,6 +121,8 @@ export default async function PlatformHomePage() {
       </section>
 
       <TenantCreateForm />
+
+      <PlatformMaintenancePanel initialConfig={maintenanceConfig} />
 
       <PlatformMobilePanel initialConfig={mobileConfig} />
     </div>
