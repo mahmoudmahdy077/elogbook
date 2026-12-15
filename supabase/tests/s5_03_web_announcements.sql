@@ -96,7 +96,9 @@ SELECT is(
 );
 
 UPDATE public.platform_web_announcements
-SET active = TRUE, expires_at = now() - interval '1 minute';
+SET active = TRUE,
+    starts_at = now() - interval '2 hours',
+    expires_at = now() - interval '1 minute';
 
 SELECT is(
   jsonb_array_length(public.get_active_web_announcements()),
