@@ -4,6 +4,11 @@ import { normalizeSupabaseKey, normalizeSupabaseUrl } from '@elogbook/env/supaba
 import { getAuthCookieOptions } from './cookie-options';
 import { jwtAuthEpoch, profileAuthEpoch } from './auth-epoch';
 import { isLoginPath, isPublicPath } from './public-routes';
+import {
+  evaluateWebMaintenanceRequest,
+  parseWebMaintenanceState,
+  renderMaintenanceHtml,
+} from '@/lib/maintenance/web-maintenance';
 
 /**
  * P1.5: Defense-in-depth CSRF check for state-changing requests
@@ -121,6 +126,62 @@ async function getUserTenantSlug(
   return { slug: tenants?.slug ?? '', role: data.role, authEpoch: profileAuthEpoch(data) };
 }
 
+/**
+ * Platform-wide web maintenance gate. Reads the public state RPC on every
+ * request and enforces full/read-only centrally before auth or routing, so
+ * route handlers cannot be hit directly while maintenance is active.
+ *
+ * Exemptions (handled by evaluateWebMaintenanceRequest): /api/health,
+ * /api/ready, and the /platform + /api/platform operator paths. A state-read
+ * failure fails open (logged) so a transient database blip does not turn into
+ * a total outage; auth and tenant guards still run normally.
+ */
+async function webMaintenanceResponse(
+  supabase: ReturnType<typeof createServerClient>,
+  request: NextRequest,
+): Promise<NextResponse | null> {
+  if (typeof (supabase as { rpc?: unknown }).rpc !== 'function') return null;
+  try {
+    const { data, error } = await supabase.rpc('get_web_maintenance_state');
+    if (error || !data) return null;
+    const state = parseWebMaintenanceState(data);
+    const decision = evaluateWebMaintenanceRequest(state, {
+      method: request.method,
+      pathname: request.nextUrl.pathname,
+    });
+    if (decision.action === 'allow') return null;
+
+    if (decision.isApi) {
+      const headers: Record<string, string> = {};
+      if (decision.status === 503) headers['Retry-After'] = '120';
+      return NextResponse.json(
+        {
+          error: decision.error,
+          code: decision.code,
+          maintenance: { mode: state.mode, expires_at: state.expiresAt },
+        },
+        { status: decision.status, headers },
+      );
+    }
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    };
+    if (decision.status === 503) headers['Retry-After'] = '120';
+    return new NextResponse(renderMaintenanceHtml(decision.message), {
+      status: decision.status,
+      headers,
+    });
+  } catch (error) {
+    console.error(
+      '[proxy] maintenance check failed open:',
+      error instanceof Error ? error.message : 'unknown error',
+    );
+    return null;
+  }
+}
+
 function clearAuthCookies(
   response: NextResponse,
   request: NextRequest,
@@ -186,6 +247,11 @@ export async function updateSession(request: NextRequest) {
       },
     },
   });
+
+  // Maintenance applies to every route the proxy handles, including public
+  // pages and APIs. Health probes and the platform operator area stay open.
+  const maintenanceResponse = await webMaintenanceResponse(supabase, request);
+  if (maintenanceResponse) return maintenanceResponse;
 
   // Don't run session logic on the home page or static assets: the public path
   // list lives in ./public-routes so it can be tested on its own.

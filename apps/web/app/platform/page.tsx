@@ -1,7 +1,11 @@
 import { createServiceRoleClient } from '@/lib/supabase/admin';
 import TenantCreateForm from './TenantCreateForm';
 import PlatformMobilePanel from './PlatformMobilePanel';
+import PlatformMaintenancePanel, { type PlatformMaintenanceConfig } from './PlatformMaintenancePanel';
+import PlatformAnnouncementsPanel, { type PlatformAnnouncementItem } from './PlatformAnnouncementsPanel';
 import { parsePlatformMobileConfig, type PlatformMobileConfig } from '@elogbook/shared';
+import { readPlatformWebMaintenance } from '@/lib/maintenance/platform-web-maintenance';
+import { readPlatformWebAnnouncements } from '@/lib/announcements/platform-web-announcements';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -22,6 +26,8 @@ export default async function PlatformHomePage() {
   }[] = [];
   let error: string | null = null;
   let mobileConfig: PlatformMobileConfig | null = null;
+  let maintenanceConfig: PlatformMaintenanceConfig | null = null;
+  let announcements: PlatformAnnouncementItem[] = [];
   try {
     const adminClient = createServiceRoleClient();
     const { data, error: queryError } = await adminClient
@@ -38,6 +44,25 @@ export default async function PlatformHomePage() {
       .eq('id', true)
       .maybeSingle();
     mobileConfig = parsePlatformMobileConfig(mobileRow);
+
+    const maintenanceResult = await readPlatformWebMaintenance(adminClient);
+    if (maintenanceResult.ok) {
+      maintenanceConfig = maintenanceResult.record.state;
+    }
+
+    const announcementsResult = await readPlatformWebAnnouncements(adminClient);
+    if (announcementsResult.ok) {
+      announcements = announcementsResult.announcements.map((a) => ({
+        id: a.id,
+        title: a.title,
+        body: a.body,
+        severity: a.severity,
+        active: a.active,
+        startsAt: a.startsAt,
+        expiresAt: a.expiresAt,
+        revision: a.revision,
+      }));
+    }
   } catch {
     error = 'Could not load tenants.';
   }
@@ -113,6 +138,9 @@ export default async function PlatformHomePage() {
       </section>
 
       <TenantCreateForm />
+
+      <PlatformAnnouncementsPanel initialAnnouncements={announcements} />
+      <PlatformMaintenancePanel initialConfig={maintenanceConfig} />
 
       <PlatformMobilePanel initialConfig={mobileConfig} />
     </div>
