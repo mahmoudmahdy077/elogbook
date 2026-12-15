@@ -258,8 +258,6 @@ serve(async (req) => {
       id,
       tenant_id,
       resident_id,
-      patient_mrn,
-      patient_dob,
       case_date,
       field_values,
       status,

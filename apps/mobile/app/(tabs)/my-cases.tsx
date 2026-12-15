@@ -62,7 +62,7 @@ const CaseCard = React.memo(function CaseCard({
             {item.template_specialty} - {item.template_name}
           </Text>
           <Text className="text-text-muted text-xs mt-1" style={{ fontFamily: clinicalTokens.fonts.mono }}>
-            {item.is_deidentified ? `Hash: ${item.patient_hash?.slice(0, 12) ?? '—'}` : `MRN: ${item.patient_mrn}`}
+            {item.is_deidentified ? `Hash: ${item.patient_hash?.slice(0, 12) ?? '—'}` : `MRN: ${item.patient_mrn ?? '—'}`}
           </Text>
           <Text className="text-text-muted text-xs mt-1" style={{ fontFamily: clinicalTokens.fonts.mono }}>
             {item.case_date}
@@ -112,26 +112,39 @@ export default function MyCasesScreen() {
 
     const { data: entries } = await supabase
       .from('case_entries')
-      .select('id, patient_mrn, patient_hash, patient_dob, case_date, status, is_deidentified, template_id, case_templates(name, specialty)')
+      .select('id, patient_hash, case_date, status, is_deidentified, template_id, case_templates(name, specialty)')
       .eq('resident_id', profile.id)
       .is('deleted_at', null)
       .order('case_date', { ascending: false })
       .range(0, limit - 1);
 
-    const mapped: CaseData[] = (entries ?? []).map((entry) => ({
-      id: entry.id,
-      patient_mrn: entry.patient_mrn,
-      patient_hash: entry.patient_hash,
-      patient_dob: entry.patient_dob,
-      case_date: entry.case_date,
-      status: entry.status ?? ('draft' as CaseStatus),
-      // PostgREST returns to-one joins as arrays; index before reading
-      template_name: (entry.case_templates as { name: string }[] | null)?.[0]?.name ?? '',
-      template_specialty: (entry.case_templates as { specialty: string | null }[] | null)?.[0]?.specialty ?? '',
-      is_deidentified: entry.is_deidentified ?? true,
-      // Server rows are by definition synced; local-only pending rows live in WatermelonDB.
-      local_sync_status: 'synced',
-    }));
+    const phiById = new Map<string, { mrn_masked: string | null; dob_masked: string | null; has_phi: boolean }>();
+    if ((entries ?? []).length > 0) {
+      const { data: phiRows } = await supabase.rpc('get_case_phi_display', {
+        p_case_ids: (entries ?? []).map((e: { id: string }) => e.id),
+      });
+      for (const row of (phiRows ?? []) as Array<{ entry_id: string; mrn_masked: string | null; dob_masked: string | null; has_phi: boolean }>) {
+        phiById.set(row.entry_id, row);
+      }
+    }
+
+    const mapped: CaseData[] = (entries ?? []).map((entry) => {
+      const phi = phiById.get(entry.id);
+      return {
+        id: entry.id,
+        patient_mrn: phi?.has_phi ? phi.mrn_masked : null,
+        patient_hash: entry.patient_hash,
+        patient_dob: phi?.has_phi ? phi.dob_masked : null,
+        case_date: entry.case_date,
+        status: entry.status ?? ('draft' as CaseStatus),
+        // PostgREST returns to-one joins as arrays; index before reading
+        template_name: (entry.case_templates as { name: string }[] | null)?.[0]?.name ?? '',
+        template_specialty: (entry.case_templates as { specialty: string | null }[] | null)?.[0]?.specialty ?? '',
+        is_deidentified: entry.is_deidentified ?? true,
+        // Server rows are by definition synced; local-only pending rows live in WatermelonDB.
+        local_sync_status: 'synced',
+      };
+    });
 
     setCases(mapped);
     setConflictDrafts([]);

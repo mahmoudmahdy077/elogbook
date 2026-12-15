@@ -1,6 +1,5 @@
 import { createServerSupabase } from '@/lib/supabase/server';
 import { enforceSessionEpoch } from '@/lib/supabase/session-guard';
-import { createServiceRoleClient } from '@/lib/supabase/admin';
 import { NextResponse } from 'next/server';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit-redis';
 
@@ -12,10 +11,11 @@ export const dynamic = 'force-dynamic';
  *
  * The case detail page renders patient_mrn / patient_dob MASKED ONLY — the
  * full values are never included in the RSC payload. This endpoint returns
- * them on explicit user request, writing an immutable `phi_view` audit-log
- * row first (audit_logs blocks authenticated INSERTs by design, migration
- * 00012, so the write goes through the service-role client after the
- * caller's access has already been verified against the RLS-bound read).
+ * them on explicit user request. Raw columns are not readable by
+ * authenticated directly (20261215010000_f4_phi_column_lockdown.sql), so the
+ * reveal goes through public.reveal_case_phi(), a SECURITY DEFINER RPC that
+ * enforces tenant/owner/supervisor+ visibility and writes the immutable
+ * `phi_view` audit-log row in the same transaction before returning PHI.
  */
 export async function POST(
   _request: Request,
@@ -50,45 +50,32 @@ export async function POST(
     return NextResponse.json({ error: 'Tenant mismatch' }, { status: 403 });
   }
 
-  // RLS-bound read: same-tenant visibility only (mirrors the page's access
-  // checks; residents additionally see only their own entries).
-  const { data: entry } = await supabase
-    .from('case_entries')
-    .select('id, tenant_id, resident_id, is_deidentified, patient_mrn, patient_dob, deleted_at')
-    .eq('id', id)
-    .single();
-
-  if (!entry || (entry as { deleted_at?: string | null }).deleted_at) {
-    return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  }
-
-  const isResident = profile.role === 'resident';
-  if (isResident && entry.resident_id !== profile.id) {
-    return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  }
-
-  // De-identified cases carry no PHI — nothing to reveal, no audit row.
-  if (entry.is_deidentified || (!entry.patient_mrn && !entry.patient_dob)) {
-    return NextResponse.json({ mrn: null, dob: null, revealed: false });
-  }
-
-  const adminClient = createServiceRoleClient();
-  const { error: auditError } = await adminClient.from('audit_logs').insert({
-    tenant_id: entry.tenant_id,
-    user_id: user.id,
-    action: 'phi_view',
-    resource_type: 'case_entry',
-    resource_id: id,
-    changes: { fields: ['patient_mrn', 'patient_dob'] },
+  const { data: phi, error: phiError } = await supabase.rpc('reveal_case_phi', {
+    p_case_id: id,
   });
 
-  if (auditError) {
+  if (phiError) {
     return NextResponse.json({ error: 'Failed to record audit' }, { status: 500 });
   }
 
+  if (!phi) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  }
+
+  const entry = phi as {
+    is_deidentified?: boolean;
+    patient_mrn?: string | null;
+    patient_dob?: string | null;
+    revealed?: boolean;
+  };
+
+  if (!entry.revealed || entry.is_deidentified) {
+    return NextResponse.json({ mrn: null, dob: null, revealed: false });
+  }
+
   return NextResponse.json({
-    mrn: entry.patient_mrn,
-    dob: entry.patient_dob,
+    mrn: entry.patient_mrn ?? null,
+    dob: entry.patient_dob ?? null,
     revealed: true,
   });
 }

@@ -36,6 +36,7 @@ vi.mock('@/lib/supabase/server', () => ({
         }),
       }),
     }),
+    rpc: () => Promise.resolve({ data: { patient_mrn: null, patient_dob: null }, error: null }),
   }),
 }));
 

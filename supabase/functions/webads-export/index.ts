@@ -160,8 +160,11 @@ serve(async (req) => {
     );
   }
 
-  // Build query
-  let query = supabase
+  // Build query. Raw patient_mrn/patient_dob are not readable directly by the
+  // authenticated role (20261215010000_f4_phi_column_lockdown.sql), so the
+  // export reads them with the server client after authenticate() + role +
+  // tenant validation above, and remains audited below.
+  let query = serviceSupabase
     .from('case_entries')
     .select(`
       id,

@@ -258,11 +258,11 @@ async function fetchRetentionData(
   const [{ count: totalCaseEntries }, { count: softDeletedCases }] = await Promise.all([
     supabase
       .from('case_entries')
-      .select('*', { count: 'exact', head: true })
+      .select('id', { count: 'exact', head: true })
       .eq('tenant_id', tenantId),
     supabase
       .from('case_entries')
-      .select('*', { count: 'exact', head: true })
+      .select('id', { count: 'exact', head: true })
       .eq('tenant_id', tenantId)
       .not('deleted_at', 'is', null),
   ]);

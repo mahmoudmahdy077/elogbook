@@ -15,7 +15,9 @@ export default async function CaseEditPage({ params }: { params: Promise<{ tenan
   const { data: entry, error: entryError } = await supabase
     .from('case_entries')
     .select(`
-      *,
+      id, tenant_id, resident_id, template_id, case_date, field_values, status,
+      is_deidentified, patient_age_years, patient_hash, accreditation_mappings,
+      procedure_codes, canmeds_roles, created_at, updated_at, deleted_at,
       case_templates(name, specialty, fields)
     `)
     .eq('id', id)
@@ -37,9 +39,23 @@ export default async function CaseEditPage({ params }: { params: Promise<{ tenan
     return <ErrorDisplay message="Only draft or rejected cases can be edited." />;
   }
 
+  // The edit form prefills the resident's own draft identifiers; this goes
+  // through the audited reveal RPC (raw columns are not directly selectable).
+  const { data: phi, error: phiError } = await supabase.rpc('reveal_case_phi', {
+    p_case_id: id,
+  });
+  if (phiError) {
+    return <ErrorDisplay message={phiError.message} />;
+  }
+  const edited = {
+    ...entry,
+    patient_mrn: (phi as { patient_mrn?: string | null } | null)?.patient_mrn ?? null,
+    patient_dob: (phi as { patient_dob?: string | null } | null)?.patient_dob ?? null,
+  } as unknown as import('react').ComponentProps<typeof CaseEditForm>['entry'];
+
   return (
     <CaseEditForm
-      entry={entry}
+      entry={edited}
       tenantSlug={tenantSlug}
     />
   );

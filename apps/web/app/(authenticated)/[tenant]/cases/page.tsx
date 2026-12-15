@@ -63,7 +63,7 @@ export default async function CasesPage({
 
   let casesQuery = supabase
     .from('case_entries')
-    .select('id, case_date, patient_mrn, status, resident_id, case_templates!inner(name, specialty)', { count: 'exact' })
+    .select('id, case_date, status, resident_id, case_templates!inner(name, specialty)', { count: 'exact' })
     .eq('tenant_id', auth.profile.tenant_id)
     .is('deleted_at', null);
   if (isResident) casesQuery = casesQuery.eq('resident_id', auth.profile.id);
@@ -74,7 +74,7 @@ export default async function CasesPage({
   if (sortFilter === 'date_asc') orderAsc = true;
   else if (sortFilter === 'status_asc') { orderColumn = 'status'; orderAsc = true; }
   else if (sortFilter === 'status_desc') { orderColumn = 'status'; }
-  const { data: entries, error, count } = await casesQuery
+  const { data: rawEntries, error, count } = await casesQuery
     .order(orderColumn, { ascending: orderAsc })
     .range(offset, offset + PAGE_SIZE - 1);
 
@@ -87,9 +87,33 @@ export default async function CasesPage({
     );
   }
 
+  // Raw patient_mrn is not readable by authenticated; fetch masked display
+  // values through the tenant-scoped SECURITY DEFINER RPC.
+  const phiById = new Map<string, { mrn_masked: string | null; has_phi: boolean }>();
+  if (rawEntries && rawEntries.length > 0) {
+    const { data: phiRows, error: phiError } = await supabase.rpc('get_case_phi_display', {
+      p_case_ids: rawEntries.map((e: { id: string }) => e.id),
+    });
+    if (phiError) {
+      return (
+        <div className="case-page">
+          <h1 className="case-head">My Cases</h1>
+          <ErrorDisplay message={phiError.message} />
+        </div>
+      );
+    }
+    for (const row of (phiRows ?? []) as Array<{ entry_id: string; mrn_masked: string | null; has_phi: boolean }>) {
+      phiById.set(row.entry_id, { mrn_masked: row.mrn_masked, has_phi: row.has_phi });
+    }
+  }
+  const entries: CaseEntryRow[] = (rawEntries ?? []).map((entry: Omit<CaseEntryRow, 'patient_mrn'>) => {
+    const phi = phiById.get(entry.id);
+    return { ...entry, patient_mrn: phi?.has_phi ? phi.mrn_masked : null };
+  });
+
   const totalPages = Math.ceil((count || 0) / PAGE_SIZE);
   // A de-identified tenant stores no MRN; do not ship a column of dashes.
-  const showMrn = (entries ?? []).some((e: CaseEntryRow) => Boolean(e.patient_mrn));
+  const showMrn = entries.some((e: CaseEntryRow) => Boolean(e.patient_mrn));
 
   return (
     <div className="case-page">
