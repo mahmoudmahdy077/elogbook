@@ -167,7 +167,7 @@ export default async function CasesPage({
                       <Link href={`/${tenantSlug}/cases/${entry.id}`} className="case-mini case-mini--view">
                         View
                       </Link>
-                      {entry.resident_id === auth.profile.id && entry.status === 'draft' && (
+                      {entry.resident_id === auth.profile.id && (entry.status === 'draft' || entry.status === 'rejected') && (
                         <Link href={`/${tenantSlug}/cases/${entry.id}/edit`} className="case-mini">
                           Edit
                         </Link>

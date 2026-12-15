@@ -326,6 +326,37 @@ describe('POST /api/[tenant]/cases/[id]/submit', () => {
     expect(body.error).toMatch(/not a draft/i);
   });
 
+  it('accepts a rejected case and resubmits it through submit_case', async () => {
+    setTableData('case_entries', [
+      { id: 'c-128', tenant_id: 't-1', resident_id: 'p-1', status: 'rejected' },
+    ]);
+    setTableData('profiles', [
+      { id: 'p-1', user_id: 'u-1', role: 'resident', tenant_id: 't-1' },
+      { id: 'sup-1', role: 'supervisor', tenant_id: 't-1' },
+    ]);
+    setTableData('tenants', [{ id: 't-1', tenant_type: 'institution', status: 'active' }]);
+    setTableData('subscriptions', [{ tenant_id: 't-1', status: 'active' }]);
+    mockSupabase.auth.getUser.mockResolvedValue({
+      data: { user: { id: 'u-1' } },
+      error: null,
+    });
+    mockSupabase.rpc.mockResolvedValueOnce({
+      data: { status: 'pending', auto_approved: false },
+      error: null,
+    });
+
+    const req = makePostRequest('https://app.elogbook.dev/demo/cases/c-128/submit', {
+      origin: 'https://app.elogbook.dev',
+    });
+    const params = Promise.resolve({ tenant: 'demo', id: 'c-128' });
+
+    const res = await POST(req, { params });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.success).toBe(true);
+    expect(mockSupabase.rpc).toHaveBeenCalledWith('submit_case', { p_entry_id: 'c-128' });
+  });
+
   it('still succeeds when the approval_requests insert fails', async () => {
     setTableData('case_entries', [
       { id: 'c-126', tenant_id: 't-1', resident_id: 'p-1', status: 'draft' },
