@@ -6,7 +6,7 @@
 -- direct-resubmit button follows the same transition. This pins the DB half
 -- of the contract alongside the web/mobile UI and route tests.
 BEGIN;
-SELECT plan(9);
+SELECT plan(8);
 
 INSERT INTO tenants (id, name, slug, tenant_type, mrn_hash_salt) VALUES
   ('00000000-0000-0000-0000-00000000f001', 'S1 Inst', 's1-inst', 'institution', encode(gen_random_bytes(32), 'hex'))
