@@ -1,0 +1,1003 @@
+[
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2F%28authenticated%29%2F%5Btenant%5D%2Fcases%2F%5Bid%5D%2Fedit%2Fpage.tsx::Rejected%20case%20correction%20authorization::web::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/(authenticated)/[tenant]/cases/[id]/edit/page.tsx",
+      "boundary": "Rejected case correction authorization",
+      "subsystem": "web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/(authenticated)/[tenant]/cases/[id]/edit/page.tsx",
+    "boundary": "Rejected case correction authorization",
+    "subsystem": "web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/(authenticated)/[tenant]/cases/[id]/edit/page.tsx",
+      "apps/web/components/CaseEditForm.tsx"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is SKILLS25 loop 19, not the core workflow."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the core workflow."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/(authenticated)/[tenant]/cases/[id]/edit/page.tsx",
+      "apps/web/components/CaseEditForm.tsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/(authenticated)/[tenant]/cases/[id]/edit/page.tsx",
+          "apps/web/components/CaseEditForm.tsx"
+        ],
+        "invariant": "Only the owner may edit a draft or rejected case, and the write stays inside the tenant.",
+        "method": "source",
+        "result": "PASS: getAuthContext (tenant/status/epoch), owner check, draft-or-rejected gate, RLS update policy scoped to tenant+owner.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2F%28authenticated%29%2F%5Btenant%5D%2Fcases%2F%5Bid%5D%2Frequest-verification%2Froute.ts::Verification%20request%20authorization::web::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/(authenticated)/[tenant]/cases/[id]/request-verification/route.ts",
+      "boundary": "Verification request authorization",
+      "subsystem": "web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/(authenticated)/[tenant]/cases/[id]/request-verification/route.ts",
+    "boundary": "Verification request authorization",
+    "subsystem": "web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/(authenticated)/[tenant]/cases/[id]/request-verification/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is SKILLS25 loop 19, not the core workflow."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the core workflow."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/(authenticated)/[tenant]/cases/[id]/request-verification/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/(authenticated)/[tenant]/cases/[id]/request-verification/route.ts"
+        ],
+        "invariant": "Only the owner, for an approved case in an active tenant, with a live session, may create verification rows.",
+        "method": "source",
+        "result": "FINDING: the route did not run enforceSessionEpoch or check the tenant status; a deactivated/stale-epoch resident could create verification rows. Fixed in this loop with tests.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "core/request-verification/missing-session-guard"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2F%28authenticated%29%2F%5Btenant%5D%2Fcases%2F%5Bid%5D%2Fsubmit%2Froute.ts::Resident%20case%20submission%20authorization::web::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/(authenticated)/[tenant]/cases/[id]/submit/route.ts",
+      "boundary": "Resident case submission authorization",
+      "subsystem": "web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/(authenticated)/[tenant]/cases/[id]/submit/route.ts",
+    "boundary": "Resident case submission authorization",
+    "subsystem": "web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/(authenticated)/[tenant]/cases/[id]/submit/route.ts",
+      "apps/web/lib/cases/submit-entry.ts",
+      "apps/web/lib/csrf.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is SKILLS25 loop 19, not the core workflow."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the core workflow."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/(authenticated)/[tenant]/cases/[id]/submit/route.ts",
+      "apps/web/lib/cases/submit-entry.ts",
+      "apps/web/lib/csrf.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/(authenticated)/[tenant]/cases/[id]/submit/route.ts",
+          "apps/web/lib/cases/submit-entry.ts",
+          "apps/web/lib/csrf.ts"
+        ],
+        "invariant": "Submit requires an authenticated owner or privileged same-tenant caller, CSRF, rate limit and the DB RPC's own tenant/status checks.",
+        "method": "source",
+        "result": "PASS: route validates CSRF, rate limit, tenant slug, then submitDraftEntry checks deleted_at/status/owner/tenant/subscription and submit_case re-checks tenant and status.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fassign-role%2Froute.ts::Role%20change%20authorization::web::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/admin/assign-role/route.ts",
+      "boundary": "Role change authorization",
+      "subsystem": "web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/admin/assign-role/route.ts",
+    "boundary": "Role change authorization",
+    "subsystem": "web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/admin/assign-role/route.ts",
+      "apps/web/lib/supabase/require-admin.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is SKILLS25 loop 19, not the core workflow."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the core workflow."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/admin/assign-role/route.ts",
+      "apps/web/lib/supabase/require-admin.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/admin/assign-role/route.ts",
+          "apps/web/lib/supabase/require-admin.ts"
+        ],
+        "invariant": "Only an institution_admin/admin of the tenant may change a role; admin role only by admin; the target must be in the tenant; the epoch bumps.",
+        "method": "source",
+        "result": "PASS: requireTenantAdmin (status, epoch, tenant, role), service-role target lookup filtered by tenant, last-admin guard, audit and epoch trigger.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fadmin%2Fusers%2F%5Bid%5D%2Faction%2Froute.ts::Deactivation%20authorization::web::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/admin/users/[id]/action/route.ts",
+      "boundary": "Deactivation authorization",
+      "subsystem": "web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/admin/users/[id]/action/route.ts",
+    "boundary": "Deactivation authorization",
+    "subsystem": "web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/admin/users/[id]/action/route.ts",
+      "apps/web/lib/supabase/require-admin.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is SKILLS25 loop 19, not the core workflow."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the core workflow."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/admin/users/[id]/action/route.ts",
+      "apps/web/lib/supabase/require-admin.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/admin/users/[id]/action/route.ts",
+          "apps/web/lib/supabase/require-admin.ts"
+        ],
+        "invariant": "Deactivation is tenant-scoped, bans the auth user, bumps the epoch and cannot target another tenant.",
+        "method": "source",
+        "result": "PASS: requireTenantAdmin, tenant-filtered target, last-admin guard, GoTrue ban, profile status update (epoch trigger) and audit.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fapprovals%2Faction%2Froute.ts::Supervisor%20decision%20authorization::web::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/approvals/action/route.ts",
+      "boundary": "Supervisor decision authorization",
+      "subsystem": "web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/approvals/action/route.ts",
+    "boundary": "Supervisor decision authorization",
+    "subsystem": "web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/approvals/action/route.ts",
+      "supabase/migrations/20261201000400_e1_case_status_guard.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is SKILLS25 loop 19, not the core workflow."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the core workflow."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/approvals/action/route.ts",
+      "supabase/migrations/20261201000400_e1_case_status_guard.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/approvals/action/route.ts",
+          "supabase/migrations/20261201000400_e1_case_status_guard.sql"
+        ],
+        "invariant": "Only a supervisor+ of the case's tenant can decide, once, with CSRF, rate limit, session epoch and already_reviewed surfaced.",
+        "method": "source",
+        "result": "PASS: role/tenant/slug checks, enforceSessionEpoch, entry tenant check, RPC returns already_reviewed and the route maps it to 409 without side effects.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Fcases%2F%5Bid%5D%2Fphi-reveal%2Froute.ts::PHI%20reveal%20audit::web::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts",
+      "boundary": "PHI reveal audit",
+      "subsystem": "web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts",
+    "boundary": "PHI reveal audit",
+    "subsystem": "web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is SKILLS25 loop 19, not the core workflow."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the core workflow."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/cases/[id]/phi-reveal/route.ts"
+        ],
+        "invariant": "Raw identifiers leave only through the reveal route, which checks session/tenant/ownership and writes a phi_view row first.",
+        "method": "source",
+        "result": "PASS (carried F4 decision): the route is correct; the direct PostgREST column read remains the recorded owner decision from SKILLS25 loop 17/25 and is not reopened here.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2F%5Btenant%5D%2Ftemplates%2Froute.ts::Template%20write%20authorization::web::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/[tenant]/templates/route.ts",
+      "boundary": "Template write authorization",
+      "subsystem": "web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/[tenant]/templates/route.ts",
+    "boundary": "Template write authorization",
+    "subsystem": "web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/[tenant]/templates/route.ts",
+      "apps/web/app/api/[tenant]/templates/[id]/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is SKILLS25 loop 19, not the core workflow."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the core workflow."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/[tenant]/templates/route.ts",
+      "apps/web/app/api/[tenant]/templates/[id]/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/[tenant]/templates/route.ts",
+          "apps/web/app/api/[tenant]/templates/[id]/route.ts"
+        ],
+        "invariant": "Only director+ may create/edit/delete a tenant template, mutations run the session guard, and global templates are read-only.",
+        "method": "source",
+        "result": "PASS: enforceSessionEpoch on GET and mutations, role check, tenant checks, RLS director+ insert/update/delete with tenant predicates.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2Fmobile%2Fv1%2Fcases%2F%5Bid%5D%2Fsubmit%2Froute.ts::Mobile%20case%20submission%20authorization::web::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/mobile/v1/cases/[id]/submit/route.ts",
+      "boundary": "Mobile case submission authorization",
+      "subsystem": "web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/mobile/v1/cases/[id]/submit/route.ts",
+    "boundary": "Mobile case submission authorization",
+    "subsystem": "web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/mobile/v1/cases/[id]/submit/route.ts",
+      "apps/web/lib/supabase/mobile-auth.ts",
+      "apps/web/lib/cases/submit-entry.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is SKILLS25 loop 19, not the core workflow."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the core workflow."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/mobile/v1/cases/[id]/submit/route.ts",
+      "apps/web/lib/supabase/mobile-auth.ts",
+      "apps/web/lib/cases/submit-entry.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/mobile/v1/cases/[id]/submit/route.ts",
+          "apps/web/lib/supabase/mobile-auth.ts",
+          "apps/web/lib/cases/submit-entry.ts"
+        ],
+        "invariant": "The bearer path uses the same rules as the web submit core and rejects stale epochs.",
+        "method": "source",
+        "result": "PASS: bearer token validated by GoTrue, auth_epoch compared, then the shared submit core and RPC.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Fapp%2Fapi%2Fplatform%2Ftenants%2F%5Bid%5D%2Fstatus%2Froute.ts::Tenant%20lifecycle%20authorization::web::Access%20control",
+    "canonical_refs": {
+      "surface": "apps/web/app/api/platform/tenants/[id]/status/route.ts",
+      "boundary": "Tenant lifecycle authorization",
+      "subsystem": "web",
+      "attack_class": "Access control"
+    },
+    "surface": "apps/web/app/api/platform/tenants/[id]/status/route.ts",
+    "boundary": "Tenant lifecycle authorization",
+    "subsystem": "web",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "apps/web/app/api/platform/tenants/[id]/status/route.ts",
+      "apps/web/app/api/platform/tenants/route.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is SKILLS25 loop 19, not the core workflow."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the core workflow."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/app/api/platform/tenants/[id]/status/route.ts",
+      "apps/web/app/api/platform/tenants/route.ts"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/app/api/platform/tenants/[id]/status/route.ts",
+          "apps/web/app/api/platform/tenants/route.ts"
+        ],
+        "invariant": "Only a platform admin may create or change a tenant; slug/type/status are validated and audited.",
+        "method": "source",
+        "result": "PASS: requirePlatformAdmin (registry + AAL2), slug validation and reserved list, optimistic concurrency, audit row.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "apps%2Fweb%2Flib%2Fcases%2Fsubmit-entry.ts::Case%20submission%20state%20and%20gates::web::Business%20logic",
+    "canonical_refs": {
+      "surface": "apps/web/lib/cases/submit-entry.ts",
+      "boundary": "Case submission state and gates",
+      "subsystem": "web",
+      "attack_class": "Business logic"
+    },
+    "surface": "apps/web/lib/cases/submit-entry.ts",
+    "boundary": "Case submission state and gates",
+    "subsystem": "web",
+    "attack_class": "Business logic",
+    "starting_paths": [
+      "apps/web/lib/cases/submit-entry.ts",
+      "supabase/migrations/20261201000400_e1_case_status_guard.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is SKILLS25 loop 19, not the core workflow."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the core workflow."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "apps/web/lib/cases/submit-entry.ts",
+      "supabase/migrations/20261201000400_e1_case_status_guard.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "apps/web/lib/cases/submit-entry.ts",
+          "supabase/migrations/20261201000400_e1_case_status_guard.sql"
+        ],
+        "invariant": "A case can only move draft/rejected -> pending through submit_case, with subscription, inactive-account and suspended-tenant refusals.",
+        "method": "source",
+        "result": "PASS: status whitelist, account status, tenant status, subscription check before the RPC; the RPC re-checks owner/tenant/state; CORE loop 5 trigger blocks suspended/archived tenants.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00002_rls_policies.sql%23case_entries::Cross-tenant%20case%20rows::database::Data%20isolation",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00002_rls_policies.sql#case_entries",
+      "boundary": "Cross-tenant case rows",
+      "subsystem": "database",
+      "attack_class": "Data isolation"
+    },
+    "surface": "supabase/migrations/00002_rls_policies.sql#case_entries",
+    "boundary": "Cross-tenant case rows",
+    "subsystem": "database",
+    "attack_class": "Data isolation",
+    "starting_paths": [
+      "supabase/migrations/00002_rls_policies.sql",
+      "supabase/migrations/20260818100000_fix_rls_case_submission_and_templates.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Data isolation",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is SKILLS25 loop 19, not the core workflow."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the core workflow."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00002_rls_policies.sql",
+      "supabase/migrations/20260818100000_fix_rls_case_submission_and_templates.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00002_rls_policies.sql",
+          "supabase/migrations/20260818100000_fix_rls_case_submission_and_templates.sql"
+        ],
+        "invariant": "Case reads/writes are tenant-scoped; residents see only their own rows; supervisors see their tenant.",
+        "method": "source",
+        "result": "PASS: every policy predicates tenant_id = get_tenant_id(); E1 matrix and s3_01 cover foreign-tenant reads/writes.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F00079_rotations.sql::Rotation%20write%20scope::database::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/00079_rotations.sql",
+      "boundary": "Rotation write scope",
+      "subsystem": "database",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/00079_rotations.sql",
+    "boundary": "Rotation write scope",
+    "subsystem": "database",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/00079_rotations.sql",
+      "supabase/migrations/20261202000500_s3_write_scope.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is SKILLS25 loop 19, not the core workflow."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the core workflow."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/00079_rotations.sql",
+      "supabase/migrations/20261202000500_s3_write_scope.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/00079_rotations.sql",
+          "supabase/migrations/20261202000500_s3_write_scope.sql"
+        ],
+        "invariant": "Only director+ of the tenant can insert/update/delete a rotation; members read their tenant.",
+        "method": "source",
+        "result": "PASS: 2026-11-26 dropped the blanket FOR ALL policy; 20261202000500 gives every write policy the tenant predicate and director+ role; s3_01 covers cross-tenant writes.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20260812180000_analytics_rpcs.sql%23get_report_counts::Report%20tenant%20scope::database::Data%20isolation",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20260812180000_analytics_rpcs.sql#get_report_counts",
+      "boundary": "Report tenant scope",
+      "subsystem": "database",
+      "attack_class": "Data isolation"
+    },
+    "surface": "supabase/migrations/20260812180000_analytics_rpcs.sql#get_report_counts",
+    "boundary": "Report tenant scope",
+    "subsystem": "database",
+    "attack_class": "Data isolation",
+    "starting_paths": [
+      "supabase/migrations/20260812180000_analytics_rpcs.sql",
+      "apps/web/app/(authenticated)/[tenant]/reports/page.tsx"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Data isolation",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is SKILLS25 loop 19, not the core workflow."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the core workflow."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20260812180000_analytics_rpcs.sql",
+      "apps/web/app/(authenticated)/[tenant]/reports/page.tsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20260812180000_analytics_rpcs.sql",
+          "apps/web/app/(authenticated)/[tenant]/reports/page.tsx"
+        ],
+        "invariant": "The report RPC only returns the caller's tenant and refuses a foreign p_tenant_id.",
+        "method": "source",
+        "result": "PASS: auth.role/get_tenant_id guard raises 42501; CORE loop 4 pgTAP covers foreign-tenant refusal and counts.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261201000400_e1_case_status_guard.sql%23approve_case%2Freject_case::Decision%20state%20machine::database::Business%20logic",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261201000400_e1_case_status_guard.sql#approve_case/reject_case",
+      "boundary": "Decision state machine",
+      "subsystem": "database",
+      "attack_class": "Business logic"
+    },
+    "surface": "supabase/migrations/20261201000400_e1_case_status_guard.sql#approve_case/reject_case",
+    "boundary": "Decision state machine",
+    "subsystem": "database",
+    "attack_class": "Business logic",
+    "starting_paths": [
+      "supabase/migrations/20261201000400_e1_case_status_guard.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is SKILLS25 loop 19, not the core workflow."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the core workflow."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261201000400_e1_case_status_guard.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261201000400_e1_case_status_guard.sql"
+        ],
+        "invariant": "Only pending can be decided; a second decision returns already_reviewed; the acting row is bound to auth.uid().",
+        "method": "source",
+        "result": "PASS: FOR UPDATE row lock, status check, actor check, GUC-gated status write; CORE loop 3 pgTAP covers second-decision already_reviewed.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261203000200_e2_invite_expiry.sql::Invite%20binding%20and%20acceptance::database::Access%20control",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261203000200_e2_invite_expiry.sql",
+      "boundary": "Invite binding and acceptance",
+      "subsystem": "database",
+      "attack_class": "Access control"
+    },
+    "surface": "supabase/migrations/20261203000200_e2_invite_expiry.sql",
+    "boundary": "Invite binding and acceptance",
+    "subsystem": "database",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "supabase/migrations/20261203000200_e2_invite_expiry.sql",
+      "supabase/migrations/20260818150000_fix_handle_new_user_global_tenant.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is SKILLS25 loop 19, not the core workflow."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the core workflow."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261203000200_e2_invite_expiry.sql",
+      "supabase/migrations/20260818150000_fix_handle_new_user_global_tenant.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261203000200_e2_invite_expiry.sql",
+          "supabase/migrations/20260818150000_fix_handle_new_user_global_tenant.sql"
+        ],
+        "invariant": "An invite binds only a pending, unexpired row to the inviting tenant/role and is accepted once by its own user.",
+        "method": "source",
+        "result": "PASS: handle_new_user filters status/expiry and does not consume; accept_tenant_invite checks auth.uid, profile tenant and one-time consumption; CORE loop 4 pgTAP covers resident/supervisor binding.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261203000300_core_approval_resolution.sql::Approval%20queue%20resolution::database::Business%20logic",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261203000300_core_approval_resolution.sql",
+      "boundary": "Approval queue resolution",
+      "subsystem": "database",
+      "attack_class": "Business logic"
+    },
+    "surface": "supabase/migrations/20261203000300_core_approval_resolution.sql",
+    "boundary": "Approval queue resolution",
+    "subsystem": "database",
+    "attack_class": "Business logic",
+    "starting_paths": [
+      "supabase/migrations/20261203000300_core_approval_resolution.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is SKILLS25 loop 19, not the core workflow."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the core workflow."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261203000300_core_approval_resolution.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261203000300_core_approval_resolution.sql"
+        ],
+        "invariant": "A decision resolves every pending approval row; a resubmission opens a fresh queue without crossing tenants.",
+        "method": "source",
+        "result": "PASS: AFTER UPDATE trigger resolves pending rows; ensure_pending_approvals checks auth.uid, tenant, owner/role and pending status.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fmigrations%2F20261203000400_core_tenant_active_guard.sql::Suspension%20enforcement::database::Business%20logic",
+    "canonical_refs": {
+      "surface": "supabase/migrations/20261203000400_core_tenant_active_guard.sql",
+      "boundary": "Suspension enforcement",
+      "subsystem": "database",
+      "attack_class": "Business logic"
+    },
+    "surface": "supabase/migrations/20261203000400_core_tenant_active_guard.sql",
+    "boundary": "Suspension enforcement",
+    "subsystem": "database",
+    "attack_class": "Business logic",
+    "starting_paths": [
+      "supabase/migrations/20261203000400_core_tenant_active_guard.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "Dependency and release review is SKILLS25 loop 19, not the core workflow."
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "No model or agent surface in the core workflow."
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "worker",
+    "reviewed_paths": [
+      "supabase/migrations/20261203000400_core_tenant_active_guard.sql"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "worker",
+        "reviewed_paths": [
+          "supabase/migrations/20261203000400_core_tenant_active_guard.sql"
+        ],
+        "invariant": "A suspended or archived tenant cannot insert a case or move its status, by any path.",
+        "method": "source",
+        "result": "PASS: BEFORE INSERT OR UPDATE OF status trigger raises 42501 unless the tenant is active; CORE loop 5 pgTAP and HTTP matrix T1 cover it.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  }
+]
