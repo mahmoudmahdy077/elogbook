@@ -6,6 +6,7 @@ import { Outfit, Inter, Geist_Mono } from 'next/font/google';
 import { APP_NAME } from '@elogbook/shared';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import InstallPrompt from '@/components/InstallPrompt';
+import AnnouncementBanner from '@/components/AnnouncementBanner';
 import { ToastProvider } from '@/components/Toast';
 import { KeyboardShortcutsProvider } from '@/lib/shortcuts';
 import ShortcutsRenderer from '@/components/ShortcutsRenderer';
@@ -166,6 +167,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <NextIntlClientProvider>
             <ToastProvider>
               <KeyboardShortcutsProvider>
+                <AnnouncementBanner />
                 {children}
                 <ShortcutsRenderer />
               </KeyboardShortcutsProvider>
