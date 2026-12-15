@@ -86,6 +86,10 @@ export async function POST(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+  // CORE loop 4: mutations run the same status/epoch/AAL2 guard as the reads.
+  const epochError = await enforceSessionEpoch(supabase, user);
+  if (epochError) return epochError;
+
   const { data: profile } = await supabase
     .from('profiles')
     .select('id, tenant_id, role, tenants!inner(slug)')
