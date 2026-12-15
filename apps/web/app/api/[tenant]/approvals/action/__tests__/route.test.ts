@@ -48,10 +48,19 @@ vi.mock('@/lib/rate-limit-redis', () => ({
 }));
 
 // ---------------------------------------------------------------------------
-// Mock webhooks
+// Mock webhooks and capture the notification insert
 // ---------------------------------------------------------------------------
+const h = vi.hoisted(() => ({ webhook: vi.fn(), notificationInsert: vi.fn() }));
+
 vi.mock('@/lib/webhooks', () => ({
-  dispatchWebhookEvent: vi.fn().mockResolvedValue([]),
+  dispatchWebhookEvent: (...args: unknown[]) => {
+    h.webhook(...args);
+    return Promise.resolve([]);
+  },
+}));
+
+vi.mock('@/lib/notifications', () => ({
+  notifyCaseApproval: vi.fn().mockResolvedValue(undefined),
 }));
 
 // ---------------------------------------------------------------------------
@@ -90,6 +99,8 @@ describe('POST /api/[tenant]/approvals/action', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    h.webhook.mockClear();
+    h.notificationInsert.mockClear();
     mockValidateOrigin.mockReturnValue(null);
     mockCheckRateLimit.mockReturnValue({ allowed: true, retryAfter: 0 });
     mockSupabase.auth.getUser.mockResolvedValue({
@@ -129,14 +140,15 @@ describe('POST /api/[tenant]/approvals/action', () => {
       }
       if (table === 'notifications') {
         return {
-          insert: vi.fn().mockReturnValue({
-            maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
-          }),
+          insert: (rows: unknown) => {
+            h.notificationInsert(rows);
+            return { maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) };
+          },
         };
       }
       return { select: vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ single: vi.fn().mockResolvedValue({ data: null, error: null }) }) }) };
     });
-    mockRpc.mockResolvedValue({ error: null });
+    mockRpc.mockResolvedValue({ data: { success: true }, error: null });
   });
 
   it('rejects request when CSRF validation fails', async () => {
@@ -412,6 +424,41 @@ describe('POST /api/[tenant]/approvals/action', () => {
     expect(res.status).toBe(500);
     const body = await res.json();
     expect(body.error).toContain('RPC timeout');
+  });
+
+  it('returns 409 already_reviewed without notifying or firing a webhook', async () => {
+    mockRpc.mockResolvedValueOnce({
+      data: { error: 'Case already reviewed', code: 'already_reviewed', current_status: 'approved' },
+      error: null,
+    });
+
+    const req = makePostRequest('https://app.elogbook.dev/demo/approvals/action', {}, {
+      action: 'approve',
+      entry_id: 'entry-1',
+    });
+    const res = await POST(req, { params });
+
+    expect(res.status).toBe(409);
+    const body = await res.json();
+    expect(body.code).toBe('already_reviewed');
+    expect(body.current_status).toBe('approved');
+    expect(h.notificationInsert).not.toHaveBeenCalled();
+    expect(h.webhook).not.toHaveBeenCalled();
+  });
+
+  it('returns 403 when the RPC reports a forbidden decision', async () => {
+    mockRpc.mockResolvedValueOnce({
+      data: { error: 'Case does not belong to your tenant', code: 'forbidden' },
+      error: null,
+    });
+
+    const req = makePostRequest('https://app.elogbook.dev/demo/approvals/action', {}, {
+      action: 'approve',
+      entry_id: 'entry-1',
+    });
+    const res = await POST(req, { params });
+    expect(res.status).toBe(403);
+    expect(h.notificationInsert).not.toHaveBeenCalled();
   });
 
   it('handles approve with null comment gracefully', async () => {

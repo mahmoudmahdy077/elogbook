@@ -357,7 +357,7 @@ describe('POST /api/[tenant]/cases/[id]/submit', () => {
     expect(mockSupabase.rpc).toHaveBeenCalledWith('submit_case', { p_entry_id: 'c-128' });
   });
 
-  it('still succeeds when the approval_requests insert fails', async () => {
+  it('still succeeds when the approval queue reset fails', async () => {
     setTableData('case_entries', [
       { id: 'c-126', tenant_id: 't-1', resident_id: 'p-1', status: 'draft' },
     ]);
@@ -371,24 +371,10 @@ describe('POST /api/[tenant]/cases/[id]/submit', () => {
     setTableData('subscriptions', [
       { tenant_id: 't-1', status: 'active' },
     ]);
-    // Make the insert fail by having it return an error
-    const originalFrom = mockSupabase.from;
-    let insertFailed = false;
-    mockSupabase.from = vi.fn((table: string) => {
-      const builder = originalFrom(table);
-      if (table === 'approval_requests') {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        builder.insert = ((..._args: any[]) => {
-          insertFailed = true;
-          return {
-            then: (resolve: (v: unknown) => void) => resolve({ error: new Error('insert failure') }),
-            error: null,
-          };
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        }) as any;
-      }
-      return builder;
-    });
+    // submit_case succeeds; the queue reset (ensure_pending_approvals) fails.
+    mockSupabase.rpc
+      .mockResolvedValueOnce({ data: { status: 'pending', auto_approved: false }, error: null })
+      .mockResolvedValueOnce({ data: null, error: { message: 'queue failure' } });
     mockSupabase.auth.getUser.mockResolvedValue({
       data: { user: { id: 'u-1' } },
       error: null,
@@ -405,6 +391,8 @@ describe('POST /api/[tenant]/cases/[id]/submit', () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.success).toBe(true);
-    expect(insertFailed).toBe(true);
+    expect(mockSupabase.rpc).toHaveBeenCalledWith('ensure_pending_approvals', {
+      p_entry_id: 'c-126',
+    });
   });
 });

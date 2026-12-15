@@ -43,13 +43,23 @@ export async function POST(
     return NextResponse.json({ error: 'You can only request verification for your own cases' }, { status: 403 });
   }
 
-  const { data: existingRequest } = await supabase
+  // CORE loop 3 (G2): read the row set, not `.maybeSingle()`. An approved case
+  // normally has at least one approval row (the decision itself), and a
+  // multi-supervisor tenant has one per reviewer; `.maybeSingle()` returned an
+  // error in that case, the route ignored it, and it inserted duplicate
+  // verification rows. Any existing row means this case is not a fresh
+  // verification candidate — the detail page hides the action on the same rule.
+  const { data: existingRequests, error: existingError } = await supabase
     .from('approval_requests')
     .select('id')
     .eq('entry_id', id)
-    .maybeSingle();
+    .limit(1);
 
-  if (existingRequest) {
+  if (existingError) {
+    return NextResponse.json({ error: existingError.message }, { status: 500 });
+  }
+
+  if (existingRequests && existingRequests.length > 0) {
     return NextResponse.json({ error: 'Verification already requested for this case' }, { status: 400 });
   }
 
