@@ -1,4 +1,4 @@
--- 20261203000400_core_tenant_active_guard.sql
+-- 20261215040000_core_tenant_active_guard.sql
 --
 -- CORE loop 5 — a suspended or archived tenant cannot write the case workflow.
 --

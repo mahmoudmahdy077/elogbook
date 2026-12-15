@@ -1,4 +1,4 @@
--- 20261203000300_core_approval_resolution.sql
+-- 20261215030000_core_approval_resolution.sql
 --
 -- CORE loop 3 — one decision resolves the review queue, and a resubmission
 -- opens a fresh one.
