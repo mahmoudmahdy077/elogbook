@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
  * The case detail page renders patient_mrn / patient_dob MASKED ONLY — the
  * full values are never included in the RSC payload. This endpoint returns
  * them on explicit user request. Raw columns are not readable by
- * authenticated directly (20261214000000_f4_phi_column_lockdown.sql), so the
+ * authenticated directly (20261215010000_f4_phi_column_lockdown.sql), so the
  * reveal goes through public.reveal_case_phi(), a SECURITY DEFINER RPC that
  * enforces tenant/owner/supervisor+ visibility and writes the immutable
  * `phi_view` audit-log row in the same transaction before returning PHI.

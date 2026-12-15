@@ -1,5 +1,5 @@
 -- ============================================================================
--- 20261214000000_f4_phi_column_lockdown.sql
+-- 20261215010000_f4_phi_column_lockdown.sql
 --
 -- F4 (CORE-FINAL owner decision, high): authenticated users (supervisor+ and
 -- residents) could SELECT raw patient_mrn / patient_dob from case_entries
