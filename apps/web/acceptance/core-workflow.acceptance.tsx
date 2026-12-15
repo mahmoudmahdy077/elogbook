@@ -10,10 +10,10 @@
  *   - approve_case / reject_case: role from profile, same tenant, pending only,
  *     already_reviewed otherwise (same migration)
  *
- * Two legs are deliberately red at this head because the workflow is broken:
- *   1. a resident cannot edit a rejected case (the edit page allows draft only);
- *   2. request-verification treats a multi-row maybeSingle error as "no request"
- *      and inserts duplicate rows.
+ * CORE loop 2 turned the rejected leg green (the edit page now accepts a
+ * rejected case and saving it returns the row to draft). One leg stays red on
+ * purpose: request-verification treats a multi-row maybeSingle error as "no
+ * request" and inserts duplicate rows — that is CORE loop 3.
  *
  * Run: pnpm exec vitest run --config vitest.acceptance.config.ts
  */
