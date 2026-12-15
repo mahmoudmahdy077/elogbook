@@ -118,6 +118,14 @@ export async function POST(
   });
 
   if (rpcError) {
+    // CORE loop 5: a suspended/archived tenant is refused by the database
+    // guard; that is an authorization answer, not a server fault.
+    if (/tenant is .*(suspended|archived|not active)/i.test(rpcError.message ?? '')) {
+      return NextResponse.json(
+        { error: rpcError.message, code: 'tenant_inactive' },
+        { status: 403 },
+      );
+    }
     return NextResponse.json(
       { error: rpcError.message || 'Failed to process approval action' },
       { status: 500 },

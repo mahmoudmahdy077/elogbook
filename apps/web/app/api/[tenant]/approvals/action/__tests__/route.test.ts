@@ -446,6 +446,22 @@ describe('POST /api/[tenant]/approvals/action', () => {
     expect(h.webhook).not.toHaveBeenCalled();
   });
 
+  it('returns 403 when the case tenant is suspended', async () => {
+    mockRpc.mockResolvedValueOnce({
+      data: null,
+      error: { message: 'Tenant is suspended: case workflow is disabled' },
+    });
+
+    const req = makePostRequest('https://app.elogbook.dev/demo/approvals/action', {}, {
+      action: 'approve',
+      entry_id: 'entry-1',
+    });
+    const res = await POST(req, { params });
+    expect(res.status).toBe(403);
+    expect(h.notificationInsert).not.toHaveBeenCalled();
+    expect(h.webhook).not.toHaveBeenCalled();
+  });
+
   it('returns 403 when the RPC reports a forbidden decision', async () => {
     mockRpc.mockResolvedValueOnce({
       data: { error: 'Case does not belong to your tenant', code: 'forbidden' },
