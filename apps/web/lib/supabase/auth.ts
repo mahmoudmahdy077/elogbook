@@ -1,5 +1,6 @@
 import { cache } from 'react';
 import { isTokenEpochCurrent } from './auth-epoch';
+import { isMfaBypassAllowed } from './mfa-policy';
 import { createServerSupabase } from './server';
 
 export type UserRole = 'resident' | 'supervisor' | 'director' | 'institution_admin' | 'admin';
@@ -89,13 +90,13 @@ export const getAuthContext = cache(async (): Promise<AuthResult> => {
   const subscription = subscriptionResult.data;
   const role = profile.role as UserRole;
   const aal = (aalResult.data?.currentLevel === 'aal2' ? 'aal2' : 'aal1') as 'aal1' | 'aal2';
-  if (process.env.DISABLE_MFA === 'true' && process.env.NODE_ENV !== 'production' && !warnedDisableMfa) {
+  if (isMfaBypassAllowed() && !warnedDisableMfa) {
     warnedDisableMfa = true;
     console.warn('[auth] DISABLE_MFA=true: privileged MFA is bypassed in this non-production environment.');
   }
 
   const mfaRequired =
-    process.env.DISABLE_MFA !== 'true' &&
+    !isMfaBypassAllowed() &&
     isMfaRequiredForRole(role) &&
     aal !== 'aal2';
 

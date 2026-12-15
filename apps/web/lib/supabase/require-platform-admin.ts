@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceRoleClient } from '@/lib/supabase/admin';
 import { isTokenEpochCurrent } from './auth-epoch';
+import { isMfaBypassAllowed } from './mfa-policy';
 
 /**
  * Platform operator guard (T17).
@@ -9,8 +10,8 @@ import { isTokenEpochCurrent } from './auth-epoch';
  * `admin`/`institution_admin` label confers no host permission. Checks,
  * in order: live session, active home profile (any tenant), active
  * registry row (via service-role; RLS denies direct reads), AAL2 with an
- * enrolled factor (fail closed; DISABLE_MFA=true bypasses for local dev
- * only, mirroring auth.ts P6.1).
+ * enrolled factor (fail closed; DISABLE_MFA=true bypasses in non-production
+ * only, mirroring the shared mfa-policy used by auth.ts).
  *
  * Server-side only: imports the service-role client. Never import from
  * client components or the mobile app.
@@ -55,7 +56,7 @@ export async function requirePlatformAdmin(supabase: SupabaseClient) {
     return { ok: false as const, error: 'Platform access required', status: 403 as const };
   }
 
-  if (process.env.DISABLE_MFA !== 'true') {
+  if (!isMfaBypassAllowed()) {
     let aal = 'aal1';
     try {
       const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();

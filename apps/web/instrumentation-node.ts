@@ -13,9 +13,14 @@
 
 export async function registerNode(): Promise<void> {
   try {
+    // Boot contract first: a production process must never start with the MFA
+    // bypass flag. This is a named refusal, separate from the generic schema
+    // error, so the boot gate and CI can assert the exact cause.
+    const { assertProductionBootSafety, parseWebFullEnv } = await import('@elogbook/env');
+    assertProductionBootSafety(process.env as Record<string, string | undefined>);
+
     // Validate the full env schema — throws if RATE_LIMIT_MODE missing in prod
     // or if distributed mode lacks Upstash credentials.
-    const { parseWebFullEnv } = await import('@elogbook/env');
     parseWebFullEnv(process.env as Record<string, string | undefined>);
 
     // Validate and memoise the rate-limit mode; logs the startup warning for

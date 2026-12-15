@@ -49,6 +49,7 @@ const optionalSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   ANALYZE: z.string().optional().transform((v) => v === 'true'),
   DISABLE_MFA: z.enum(['true', 'false']).optional(),
+  INVITE_TTL_DAYS: z.coerce.number().int().min(1).max(30).optional(),
 });
 
 const baseEnvSchema = webPublicSchema.merge(webServerSchema).merge(optionalSchema);
@@ -110,12 +111,36 @@ export function parseWebPublicEnv(source: Record<string, string | undefined>) {
   return parseOrThrow(webPublicSchema, source, 'web-public');
 }
 
+/**
+ * Boot contract that must hold before any traffic is served.
+ *
+ * `parseWebFullEnv` also carries this rule in its refinement, but the boot
+ * entry calls this first so the refusal is explicit, named, and testable by a
+ * real production boot rather than inferred from the schema. Keeping it here
+ * means every entry point that imports `@elogbook/env` can apply the same
+ * contract.
+ */
+export function assertProductionBootSafety(
+  source: Record<string, string | undefined>,
+): void {
+  if (source.NODE_ENV === 'production' && source.DISABLE_MFA === 'true') {
+    throw new Error(
+      '[boot] DISABLE_MFA=true is not allowed in production: privileged roles must complete MFA. ' +
+        'Remove DISABLE_MFA (or set it to false) before starting the server.',
+    );
+  }
+}
+
 export function parseWebServerEnv(source: Record<string, string | undefined>) {
   return parseOrThrow(webServerSchema, source, 'web-server');
 }
 
 export function parseWebFullEnv(source: Record<string, string | undefined>) {
+  assertProductionBootSafety(source);
   return parseOrThrow(envSchema, source, 'web-full');
 }
 
-export const env = () => parseOrThrow(envSchema, process.env, 'default');
+export const env = () => {
+  assertProductionBootSafety(process.env);
+  return parseOrThrow(envSchema, process.env, 'default');
+};
