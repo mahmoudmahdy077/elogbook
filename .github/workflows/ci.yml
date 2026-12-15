@@ -4,7 +4,8 @@ permissions:
 
 on:
   pull_request:
-    branches: [main]
+    # Also run for PRs stacked on swarm/* branches so their DB/test evidence is proven before restack.
+    branches: [main, 'swarm/**']
   push:
     branches: [main]
 # N6: no global warning suppression (NODE_NO_WARNINGS /
