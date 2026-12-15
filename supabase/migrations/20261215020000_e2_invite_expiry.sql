@@ -1,4 +1,4 @@
--- 20261203000200_e2_invite_expiry.sql
+-- 20261215020000_e2_invite_expiry.sql
 --
 -- E2 loop 6: invite expiry and explicit acceptance.
 --
