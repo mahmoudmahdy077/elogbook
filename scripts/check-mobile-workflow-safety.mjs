@@ -11,7 +11,7 @@
  *
  * Usage: node scripts/check-mobile-workflow-safety.mjs
  */
-import { readFileSync } from 'fs';
+import { readFileSync, readdirSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -49,6 +49,39 @@ for (const job of ['typecheck', 'lint', 'ledger-check', 'fork-validation']) {
 
 if (!jobSecrets.has('build') || jobSecrets.get('build').length === 0) {
   failures.push(`${path}: build job expected to carry release secrets but found none`);
+}
+
+// Every job that sets up Node must install pnpm first. setup-node v5
+// auto-enables pnpm caching from package.json, and without pnpm on PATH
+// the job fails before any step runs ("Unable to locate executable file: pnpm").
+const workflowDir = '.github/workflows';
+for (const file of readdirSync(resolve(ROOT, workflowDir)).filter((f) => /\.ya?ml$/.test(f)).sort()) {
+  const rel = `${workflowDir}/${file}`;
+  const wfLines = readFileSync(resolve(ROOT, rel), 'utf-8').split('\n');
+  let inJobs = false;
+  let job = null;
+  const jobs = new Map();
+  for (let i = 0; i < wfLines.length; i++) {
+    const line = wfLines[i];
+    if (/^jobs:\s*$/.test(line)) { inJobs = true; continue; }
+    if (inJobs && /^\S/.test(line)) { inJobs = false; job = null; }
+    if (!inJobs) continue;
+    const jobMatch = line.match(/^  ([A-Za-z0-9_-]+):\s*$/);
+    if (jobMatch) {
+      job = jobMatch[1];
+      jobs.set(job, { pnpmAt: -1, setupNodeAt: -1 });
+      continue;
+    }
+    if (!job) continue;
+    const entry = jobs.get(job);
+    if (/uses:\s*pnpm\/action-setup@/.test(line) && entry.pnpmAt === -1) entry.pnpmAt = i;
+    if (/uses:\s*actions\/setup-node@/.test(line) && entry.setupNodeAt === -1) entry.setupNodeAt = i;
+  }
+  for (const [name, entry] of jobs) {
+    if (entry.setupNodeAt !== -1 && (entry.pnpmAt === -1 || entry.pnpmAt > entry.setupNodeAt)) {
+      failures.push(`${rel}: job ${name} runs actions/setup-node before pnpm/action-setup`);
+    }
+  }
 }
 
 // EAS build invocations must only appear in guarded build section.
