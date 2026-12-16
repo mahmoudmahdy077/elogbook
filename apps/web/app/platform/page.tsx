@@ -3,9 +3,11 @@ import TenantCreateForm from './TenantCreateForm';
 import PlatformMobilePanel from './PlatformMobilePanel';
 import PlatformMaintenancePanel, { type PlatformMaintenanceConfig } from './PlatformMaintenancePanel';
 import PlatformAnnouncementsPanel, { type PlatformAnnouncementItem } from './PlatformAnnouncementsPanel';
+import PlatformReleasePanel from './PlatformReleasePanel';
 import { parsePlatformMobileConfig, type PlatformMobileConfig } from '@elogbook/shared';
 import { readPlatformWebMaintenance } from '@/lib/maintenance/platform-web-maintenance';
 import { readPlatformWebAnnouncements } from '@/lib/announcements/platform-web-announcements';
+import { readReleaseInfo } from '@/lib/platform/release-info';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -143,6 +145,8 @@ export default async function PlatformHomePage() {
       <PlatformMaintenancePanel initialConfig={maintenanceConfig} />
 
       <PlatformMobilePanel initialConfig={mobileConfig} />
+
+      <PlatformReleasePanel info={readReleaseInfo()} />
     </div>
   );
 }
