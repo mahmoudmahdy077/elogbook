@@ -63,6 +63,8 @@ jobs:
         with: { node-version: '22', cache: 'pnpm' }
       - run: pnpm install --frozen-lockfile
       - run: pnpm build:web
+      - name: Verify first-load JS budgets
+        run: node apps/web/scripts/verify-bundle-budget.mjs
   docker-boot:
     runs-on: ubuntu-latest
     steps:
