@@ -248,6 +248,50 @@
   font-variant-numeric: tabular-nums;
 }
 
+.pf-reason {
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.pf-row-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--pf-space-xs);
+  flex-wrap: wrap;
+}
+
+.pf-btn--small {
+  min-height: 30px;
+  padding: 0 var(--pf-space-sm);
+  font-size: 0.75rem;
+}
+
+.pf-btn--danger {
+  border-color: color-mix(in srgb, var(--pf-danger) 35%, var(--pf-surface));
+  background: var(--pf-surface);
+  color: var(--pf-danger);
+}
+
+.pf-btn--danger:hover {
+  background: color-mix(in srgb, var(--pf-danger) 8%, var(--pf-surface));
+}
+
+.pf-btn--danger-solid {
+  background: var(--pf-danger);
+  border-color: var(--pf-danger);
+  color: var(--color-text-on-primary, #fff);
+}
+
+.pf-lifecycle {
+  margin-top: var(--pf-space-lg);
+  padding-top: var(--pf-space-lg);
+  border-top: 1px solid var(--pf-rule);
+}
+
+.pf-lifecycle .pf-field {
+  margin-top: var(--pf-space-md);
+}
+
 .pf-chip {
   display: inline-flex;
   align-items: center;

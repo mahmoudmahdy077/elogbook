@@ -66,12 +66,17 @@ export async function POST(
     .update({
       status,
       status_changed_at: new Date().toISOString(),
-      status_reason: reason ?? null,
+      status_reason: reason?.trim() || null,
     })
-    .eq('id', id);
+    .eq('id', id)
+    .select('id, status, status_changed_at, updated_at')
+    .single();
 
-  if (updateError) {
-    return NextResponse.json({ error: updateError.message }, { status: 500 });
+  if (updateError || !updated) {
+    return NextResponse.json(
+      { error: updateError?.message ?? 'Could not update tenant status' },
+      { status: 500 },
+    );
   }
 
   await adminClient.from('audit_logs').insert({
@@ -87,6 +92,15 @@ export async function POST(
     },
   });
 
-  const row = (Array.isArray(updated) ? updated[0] : updated) as { status?: string } | null;
-  return NextResponse.json({ success: true, status: row?.status ?? status });
+  const changed = updated as {
+    status?: string;
+    status_changed_at?: string | null;
+    updated_at?: string | null;
+  };
+  return NextResponse.json({
+    success: true,
+    status: changed.status ?? status,
+    statusChangedAt: changed.status_changed_at ?? null,
+    updatedAt: changed.updated_at ?? (tenant as { updated_at?: string }).updated_at ?? null,
+  });
 }
