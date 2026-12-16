@@ -1,9 +1,8 @@
 # Production Deploy and Rollback Runbook
 
 Status: **AUTHORITATIVE** for the current production path (Vercel + Supabase Cloud).
-Verified against `origin/main` at `36e0fe7f3bd5a8504de11d8a2e513795cac34321` on 2026-12-16 (UTC).
-This document is documentation-only; the runbook does not change `.github/workflows/cd.yml`,
-secrets, or application code.
+Verified against `origin/main` at `1274fff` on 2026-12-16 (UTC); CD live probe updated for
+`/api/ready` in S4-L4 (draft PR only). No secrets or application code changed.
 
 > **Owner gate:** No agent merges, pushes to `main`, deploys to production, changes secrets or
 > roles, or performs production writes. Production deploy, migrations and rollback decisions
@@ -50,7 +49,7 @@ later is an owner decision and unverified.
 
 ## 2. What CD actually does on `main`
 
-Source: `.github/workflows/cd.yml` at `36e0fe7`. Do not assume additional gates.
+Source: `.github/workflows/cd.yml` at `1274fff` plus S4-L4 draft probe change. Do not assume additional gates.
 
 Triggers: `push` to `main` (ignoring `docs/**`, `*.md`, `.hermes/**`, `specs/**`,
 `supabase/tests/**`, `scripts/verify-*.mjs`) and `workflow_dispatch`.
@@ -67,8 +66,9 @@ in-flight/queued deploy. Wait for CI **and** CD before merging the next change.
    - **`web` job** (`environment: production`): checkout → pnpm install
      `--frozen-lockfile` → `pnpm build:web` → Vercel `--prod --yes` →
      live probe loop (up to 12 attempts, 10 s apart) against
-     `https://elogbook-web.vercel.app`: `/api/health` must be `200`, `/login` must be `200`,
-     `POST /api/setup/deploy-supabase` must be `404`. **CD does not probe `/api/ready`.**
+     `https://elogbook-web.vercel.app`: `/api/health` must be `200`, `/api/ready` must be `200`,
+     `/login` must be `200`, `POST /api/setup/deploy-supabase` must be `404`. A non-200
+     `/api/ready` fails the `web` job (DB probe or rate limiter degraded).
    - **`functions` job** (`environment: production`): matrix deploys `ai-insights`,
      `ai-quality`, `ai-gap-analysis`, `generate-pdf`, `create-checkout`, `payment-webhook`,
      `create-portal-session`, `list-invoices`, `webads-export` with
@@ -140,7 +140,7 @@ project/Supabase ref cannot be confirmed.
    `functions` will not run after a `db` failure.
 4. Watch `web` (`Deploy Web (Vercel)`) and `functions` (`Deploy Edge Functions`). Both run in
    parallel after `db`.
-5. **Post-deploy verification (mandatory; CD misses `/api/ready`):**
+5. **Post-deploy verification (mandatory; CD now probes `/api/ready`, manual checks still confirm detail):**
 
    ```bash
    BASE=https://elogbook-web.vercel.app
@@ -157,9 +157,9 @@ project/Supabase ref cannot be confirmed.
    != 200, setup != 404) or user-impacting errors appear: treat as failed deploy and execute §5.
    Do not wait for CD's probe loop to finish before starting rollback triage.
 
-**Recommended follow-up (not done in this docs loop):** add `/api/ready` to the CD live probe
-and add a pre-migration backup gate/destructive-change check to `cd.yml`. Track these as
-workflow changes requiring owner approval, not documentation edits.
+**Remaining follow-up:** add a pre-migration backup gate/destructive-change check to `cd.yml`
+(tracked as a workflow change requiring owner approval). `/api/ready` is in the CD live probe
+as of S4-L4.
 
 ## 5. Rollback procedures
 
