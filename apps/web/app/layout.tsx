@@ -7,6 +7,7 @@ import { APP_NAME } from '@elogbook/shared';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import InstallPrompt from '@/components/InstallPrompt';
 import AnnouncementBanner from '@/components/AnnouncementBanner';
+import WebVitalsReporter from '@/components/WebVitalsReporter';
 import { ToastProvider } from '@/components/Toast';
 import { KeyboardShortcutsProvider } from '@/lib/shortcuts';
 import ShortcutsRenderer from '@/components/ShortcutsRenderer';
@@ -168,6 +169,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <ToastProvider>
               <KeyboardShortcutsProvider>
                 <AnnouncementBanner />
+                <WebVitalsReporter />
                 {children}
                 <ShortcutsRenderer />
               </KeyboardShortcutsProvider>
