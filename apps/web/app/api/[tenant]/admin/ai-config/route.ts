@@ -35,7 +35,7 @@ export async function POST(
     .eq('status', 'active')
     .maybeSingle();
   const features = (sub as { subscription_plans?: { features?: Record<string, unknown> } | null })?.subscription_plans?.features ?? null;
-  if (!features?.ai_config) {
+  if (features?.ai !== true && features?.ai_config !== true) {
     return NextResponse.json({ error: 'Not available on your plan' }, { status: 503 });
   }
 

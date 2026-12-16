@@ -15,7 +15,7 @@ interface AIConfigData {
 }
 
 interface AIConfigPanelProps {
-  tenantId: string;
+  tenantSlug: string;
   config: AIConfigData | null;
 }
 
@@ -37,7 +37,7 @@ const DEFAULT_MODELS: Record<string, string> = {
   custom: '',
 };
 
-export default function AIConfigPanel({ tenantId, config }: AIConfigPanelProps) {
+export default function AIConfigPanel({ tenantSlug, config }: AIConfigPanelProps) {
   const router = useRouter();
 
   const [provider, setProvider] = useState(config?.provider ?? 'openai');
@@ -86,7 +86,7 @@ export default function AIConfigPanel({ tenantId, config }: AIConfigPanelProps) 
     }
 
     try {
-      const res = await fetch(`/api/${tenantId}/admin/ai-config`, {
+      const res = await fetch(`/api/${tenantSlug}/admin/ai-config`, {
         method: config?.id ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
