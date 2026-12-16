@@ -8,11 +8,12 @@ interface Props {
   tenantSlug: string;
   tenantId: string;
   initialBranding: Record<string, string>;
+  disabled?: boolean;
 }
 
 const HEX_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
-export default function WhiteLabelForm({ tenantSlug, initialBranding }: Props) {
+export default function WhiteLabelForm({ tenantSlug, initialBranding, disabled = false }: Props) {
   const router = useRouter();
   const [logoUrl, setLogoUrl] = useState(initialBranding.logo_url ?? '');
   const [primaryColor, setPrimaryColor] = useState(initialBranding.primary_color ?? '#007AFF');
@@ -23,6 +24,7 @@ export default function WhiteLabelForm({ tenantSlug, initialBranding }: Props) {
   const [success, setSuccess] = useState<string | null>(null);
 
   async function handleSave() {
+    if (disabled) return;
     setError(null);
     setSuccess(null);
 
@@ -73,7 +75,8 @@ export default function WhiteLabelForm({ tenantSlug, initialBranding }: Props) {
             value={logoUrl}
             onChange={(e) => setLogoUrl(e.target.value)}
             placeholder="https://example.com/logo.png"
-            className="rounded-xl bg-neutral-dark border border-border p-3 w-full text-sm"
+            disabled={disabled}
+            className="rounded-xl bg-neutral-dark border border-border p-3 w-full text-sm disabled:opacity-60"
           />
           <p className="text-xs text-text-muted mt-1">HTTPS URL to your logo. Upload roadmap: direct storage upload.</p>
           {logoUrl && isValidUrl(logoUrl) && (
@@ -90,7 +93,8 @@ export default function WhiteLabelForm({ tenantSlug, initialBranding }: Props) {
               type="color"
               value={HEX_RE.test(primaryColor) ? primaryColor : '#007AFF'}
               onChange={(e) => setPrimaryColor(e.target.value)}
-              className="h-11 w-11 p-1 rounded-lg border border-border cursor-pointer"
+              disabled={disabled}
+              className="h-11 w-11 p-1 rounded-lg border border-border cursor-pointer disabled:opacity-60"
               aria-label="Pick primary color"
             />
             <input
@@ -99,7 +103,8 @@ export default function WhiteLabelForm({ tenantSlug, initialBranding }: Props) {
               value={primaryColor}
               onChange={(e) => setPrimaryColor(e.target.value)}
               placeholder="#007AFF"
-              className="flex-1 rounded-xl bg-neutral-dark border border-border p-3 text-sm font-mono"
+              disabled={disabled}
+              className="flex-1 rounded-xl bg-neutral-dark border border-border p-3 text-sm font-mono disabled:opacity-60"
             />
           </div>
           <div className="mt-2 h-2 rounded-full border border-border" style={{ background: HEX_RE.test(primaryColor) ? primaryColor : '#e5e7eb' }} />
@@ -114,7 +119,8 @@ export default function WhiteLabelForm({ tenantSlug, initialBranding }: Props) {
             onChange={(e) => setInstitutionName(e.target.value)}
             placeholder="Johns Hopkins"
             maxLength={80}
-            className="rounded-xl bg-neutral-dark border border-border p-3 w-full text-sm"
+            disabled={disabled}
+            className="rounded-xl bg-neutral-dark border border-border p-3 w-full text-sm disabled:opacity-60"
           />
         </div>
 
@@ -127,7 +133,8 @@ export default function WhiteLabelForm({ tenantSlug, initialBranding }: Props) {
             onChange={(e) => setFooterText(e.target.value)}
             placeholder="Powered by E-Logbook"
             maxLength={120}
-            className="rounded-xl bg-neutral-dark border border-border p-3 w-full text-sm"
+            disabled={disabled}
+            className="rounded-xl bg-neutral-dark border border-border p-3 w-full text-sm disabled:opacity-60"
           />
         </div>
       </div>
@@ -135,8 +142,8 @@ export default function WhiteLabelForm({ tenantSlug, initialBranding }: Props) {
       <button
         type="button"
         onClick={() => void handleSave()}
-        disabled={loading}
-        className={`rounded-full bg-primary text-white px-5 py-2.5 text-sm font-medium transition-opacity ${loading ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-90'}`}
+        disabled={loading || disabled}
+        className={`rounded-full bg-primary text-white px-5 py-2.5 text-sm font-medium transition-opacity ${loading || disabled ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-90'}`}
       >
         {loading ? 'Saving…' : 'Save Branding'}
       </button>

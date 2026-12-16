@@ -1,12 +1,13 @@
 'use client';
 
-import { APP_NAME } from '@elogbook/shared';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import ThemeToggle from '@/components/ThemeToggle';
 import LocaleSwitcher from '@/components/LocaleSwitcher';
 import NotificationBell from '@/components/NotificationBell';
+import TenantBrandMark from '@/components/TenantBrandMark';
+import type { ParsedBranding } from '@/lib/tenant-branding';
 
 type NavLink = {
   href: string;
@@ -21,6 +22,7 @@ export default function Sidebar({
   user,
   userId,
   tenantId,
+  branding,
 }: {
   visibleLinks: NavLink[];
   tenantSlug: string;
@@ -29,6 +31,8 @@ export default function Sidebar({
   /** Auth user id — enables the notification bell when present. */
   userId?: string;
   tenantId?: string;
+  /** Validated white-label branding applied in the tenant shell. */
+  branding?: ParsedBranding | null;
 }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(() => {
@@ -88,14 +92,7 @@ export default function Sidebar({
             className="flex items-center gap-2 hover:opacity-80 transition-opacity"
             aria-label="Go to dashboard"
           >
-            <span className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
-              EL
-            </span>
-            {!collapsed && (
-              <span className="font-heading font-semibold text-base text-text-primary tracking-tight">
-                {APP_NAME}
-              </span>
-            )}
+            <TenantBrandMark branding={branding} compact={collapsed} />
           </Link>
           {!collapsed && (
             <button

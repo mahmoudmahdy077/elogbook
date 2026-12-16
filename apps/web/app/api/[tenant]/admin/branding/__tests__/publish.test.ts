@@ -3,9 +3,29 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // T22: theme publication validates against platform ceilings, archives a
 // revision for revert, and republishes prior revisions on request.
 
+let planFeatures: Record<string, unknown> | null = { custom_branding: true };
+const serverFrom = vi.fn((table: string) => {
+  if (table === 'subscriptions') {
+    return {
+      select: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          eq: vi.fn(() => ({
+            maybeSingle: vi.fn(async () => ({
+              data: planFeatures ? { subscription_plans: { features: planFeatures } } : null,
+              error: null,
+            })),
+          })),
+        })),
+      })),
+    };
+  }
+  return {};
+});
+
 vi.mock('@/lib/supabase/server', () => ({
   createServerSupabase: vi.fn(async () => ({
     auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'u1' } } })) },
+    from: serverFrom,
   })),
 }));
 vi.mock('@/lib/supabase/require-admin', () => ({ requireTenantAdmin: vi.fn() }));
@@ -21,7 +41,7 @@ vi.mock('@/lib/csrf', () => ({
 
 import { requireTenantAdmin } from '@/lib/supabase/require-admin';
 import { createServiceRoleClient } from '@/lib/supabase/admin';
-import { POST } from '../route';
+import { GET, POST } from '../route';
 
 type Guard = Awaited<ReturnType<typeof requireTenantAdmin>>;
 const OPERATOR = {
@@ -93,12 +113,61 @@ function mockAdmin(opts: {
 }
 
 describe('POST branding publish (T22)', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    planFeatures = { custom_branding: true };
+  });
 
   it('denies non-operators with 403', async () => {
     vi.mocked(requireTenantAdmin).mockResolvedValue(DENIED);
     const res = await POST(postReq({ primary_color: '#007AFF' }), ctx);
     expect(res.status).toBe(403);
+  });
+
+  it('blocks publishing when the active plan lacks custom_branding (503) and does not write', async () => {
+    vi.mocked(requireTenantAdmin).mockResolvedValue(OPERATOR);
+    planFeatures = { sso: true };
+    const { calls } = mockAdmin({});
+    const res = await POST(postReq({ primary_color: '#007AFF' }), ctx);
+    expect(res.status).toBe(503);
+    const body = await res.json();
+    expect(body.error).toMatch(/plan/i);
+    expect(calls.update).toEqual([]);
+    expect(calls.insertRevision).toEqual([]);
+    expect(calls.audit).toEqual([]);
+  });
+
+  it('blocks publishing when there is no active subscription (503)', async () => {
+    vi.mocked(requireTenantAdmin).mockResolvedValue(OPERATOR);
+    planFeatures = null;
+    const { calls } = mockAdmin({});
+    const res = await POST(postReq({ primary_color: '#007AFF' }), ctx);
+    expect(res.status).toBe(503);
+    expect(calls.update).toEqual([]);
+  });
+
+  it('GET is plan-gated too', async () => {
+    vi.mocked(requireTenantAdmin).mockResolvedValue(OPERATOR);
+    planFeatures = {};
+    mockAdmin({ existing: { primary_color: '#007AFF' } });
+    const res = await GET(
+      new Request('http://localhost/x') as unknown as Parameters<typeof GET>[0],
+      ctx,
+    );
+    expect(res.status).toBe(503);
+  });
+
+  it('GET returns branding on an entitled plan', async () => {
+    vi.mocked(requireTenantAdmin).mockResolvedValue(OPERATOR);
+    planFeatures = { custom_branding: true };
+    mockAdmin({ existing: { primary_color: '#007AFF' } });
+    const res = await GET(
+      new Request('http://localhost/x') as unknown as Parameters<typeof GET>[0],
+      ctx,
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.branding.primary_color).toBe('#007AFF');
   });
 
   it('blocks low-contrast themes without touching tenants', async () => {

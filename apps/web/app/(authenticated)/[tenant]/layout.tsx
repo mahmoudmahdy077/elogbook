@@ -7,6 +7,8 @@ import ClientProviders from '@/components/ClientProviders';
 import { SubscriptionStatusProvider } from '@/components/SubscriptionStatusProvider';
 import ReadOnlyBanner from '@/components/ReadOnlyBanner';
 import Breadcrumbs from '@/components/Breadcrumbs';
+import TenantBrandMark from '@/components/TenantBrandMark';
+import TenantBrandFooter from '@/components/TenantBrandFooter';
 
 type NavLink = {
   href: string;
@@ -87,8 +89,10 @@ export default async function TenantLayout({
   }
 
   // T21: tenant branding applies on initial server render (no flash, no
-  // client fetch). Only validated values reach the style attribute.
-  const brandingStyle = brandingCssVars(parseBranding(auth.tenant.custom_branding));
+  // client fetch). Only validated values reach the style attribute, logo,
+  // brand name and footer.
+  const branding = parseBranding(auth.tenant.custom_branding);
+  const brandingStyle = brandingCssVars(branding);
 
   return (
     <div className="min-h-screen bg-backdrop flex" style={brandingStyle}>
@@ -98,6 +102,7 @@ export default async function TenantLayout({
         pendingCount={pendingApprovals}
         userId={auth.user.id}
         tenantId={auth.profile.tenant_id}
+        branding={branding}
         user={{
           name: auth.profile.full_name,
           role: auth.profile.role,
@@ -115,10 +120,15 @@ export default async function TenantLayout({
           <ReadOnlyBanner tenantSlug={tenantSlug} />
           {/* U2.4 + U2.5: responsive padding (p-3 on phones, p-6 on larger) + content max-width for readability. */}
           <div className="p-3 sm:p-6">
+            {/* S1-L2: compact brand header on mobile, where the sidebar is hidden. */}
+            <div className="md:hidden mb-3 flex items-center gap-2 px-1">
+              <TenantBrandMark branding={branding} />
+            </div>
             {/* U2.2: Breadcrumbs on sub-pages for navigation context. */}
             <Breadcrumbs tenantSlug={tenantSlug} />
             <div className="max-w-7xl mx-auto w-full">
               <ClientProviders>{children}</ClientProviders>
+              <TenantBrandFooter branding={branding} />
             </div>
           </div>
         </main>

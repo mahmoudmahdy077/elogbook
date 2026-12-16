@@ -60,7 +60,7 @@ const PLAN_FALLBACK: Plan[] = [
     name: 'Institution Enterprise',
     slug: 'institution-enterprise',
     price_monthly: 0,
-    features: { ai: true, pdf_export: true, approval_workflow: true, goal_tracking: true, audit_trail: true, sso: true },
+    features: { ai: true, pdf_export: true, approval_workflow: true, goal_tracking: true, audit_trail: true, sso: true, custom_branding: true },
     tenant_type: 'institution',
     max_residents: null,
   },
