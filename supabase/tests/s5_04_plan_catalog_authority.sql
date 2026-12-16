@@ -18,6 +18,13 @@ INSERT INTO auth.users (id, instance_id, email) VALUES
   ('00000000-0000-0000-0000-0000000e5b03', '00000000-0000-0000-0000-000000000000', 's5-plan-resident@example.com')
 ON CONFLICT (id) DO NOTHING;
 
+-- The MFA trigger requires verified factors before inserting admin profiles.
+INSERT INTO auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+VALUES
+  (gen_random_uuid(), '00000000-0000-0000-0000-0000000e5b01', 'pgtap', 'totp', 'verified', NOW(), NOW(), encode(gen_random_bytes(16), 'hex')),
+  (gen_random_uuid(), '00000000-0000-0000-0000-0000000e5b02', 'pgtap', 'totp', 'verified', NOW(), NOW(), encode(gen_random_bytes(16), 'hex'))
+ON CONFLICT DO NOTHING;
+
 DELETE FROM profiles WHERE user_id IN (
   '00000000-0000-0000-0000-0000000e5b01',
   '00000000-0000-0000-0000-0000000e5b02',
