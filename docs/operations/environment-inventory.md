@@ -5,23 +5,24 @@
 | System | Owner | Purpose | Notes |
 |--------|-------|---------|-------|
 | GitHub | @mahmoudmahdy077 | Source control, CI/CD, security scanning | `github.com/mahmoudmahdy077/elogbook` |
-| Vercel | @mahmoudmahdy077 | Web hosting, preview deployments | Project: `prj_wfSsVg7qWVQkvFGB0Ftmh9ls503K` |
-| Supabase | @mahmoudmahdy077 | Database, Auth, Storage, Edge Functions | Project: `nuyedxkzaimlzaetbpaw` (single project for all envs) |
+| Vercel | @mahmoudmahdy077 | Web hosting, preview deployments | Production project: `prj_wfSsVg7qWVQkvFGB0Ftmh9ls503K` (`elogbook-web`, verified by CD live probe). Legacy projects `elogbook` and `elogbook_fresh` are still connected (asserted from supervisor records); do not target them for rollback. |
+| Supabase | @mahmoudmahdy077 | Database, Auth, Storage, Edge Functions | Project: `nuyedxkzaimlzaetbpaw` (single project for all envs, per this inventory; whether preview secrets point elsewhere is unverified). `docs/operations/deploy-rollback-runbook.md` is authoritative for production. |
 | EAS (Expo) | @mahmoudmahdy077 | Mobile build/submit service | Project: `1c826a68-2477-4df8-8311-ebeba4b46d9e` |
 
 ## Canonical Domains
 
 | Environment | Domain | Notes |
 |-------------|--------|-------|
-| Production | `elogbook.app` | Canonical public domain |
-| Preview | Vercel-generated `.vercel.app` | Per PR |
+| Production | `https://elogbook-web.vercel.app` | Verified production URL (CD live probe target; `/api/health`, `/api/ready`, `/login` 200 on 2026-12-16). |
+| Production (attempted canonical domain) | `elogbook.app` | **Not the app as of 2026-12-16:** served by Squarespace (`/api/ready` 405, HTML responses). Do not use as production health target; custom-domain mapping is not active/unverified. |
+| Preview | Vercel-generated `.vercel.app` | Per PR; may fall back to production Supabase credentials when `PREVIEW_SUPABASE_*` are unset (unverified whether set) |
 | Local | `http://localhost:3000` | Developer machine |
 
 ## Branch Strategy
 
 | Branch | Purpose | Protection |
 |--------|---------|------------|
-| `main` | Production branch, deployment source | PR required, required checks, no direct push |
+| `main` | Production branch, deployment source (CD runs on push) | **Unverified:** protection/required checks could not be read with agent access; T28 recorded it unprotected on 2026-09-07. Do not assume GitHub enforces the TODO below. |
 
 > **TODO:** Configure GitHub branch protection for `main`:
 > - Require pull request before merging
@@ -58,8 +59,11 @@
 - [ ] Supabase project linked (`supabase link --project-ref <ref>`)
 - [ ] Migration ledger matches committed migrations
 - [ ] Vercel deployment from `main` succeeds
-- [ ] All CI checks pass
+- [ ] All CI checks pass (condition-skipped jobs such as `e2e` are not passes)
+- [ ] Pre-migration backup gate satisfied or risk explicitly accepted (F1 open: current
+      `backup.yml` writes only to the ephemeral runner — see `deploy-rollback-runbook.md`)
 - [ ] Service worker does not cache authenticated routes
 - [ ] CSP nonce is correctly forwarded
-- [ ] Health endpoint responds without exposing internals
+- [ ] Health endpoint (`/api/health`) and readiness endpoint (`/api/ready`) respond without
+      exposing internals; `/api/ready` is probed manually post-deploy (CD does not probe it)
 - [ ] Sentry and PostHog use reviewed config for environment
