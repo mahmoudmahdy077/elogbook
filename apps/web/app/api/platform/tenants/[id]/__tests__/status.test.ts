@@ -28,7 +28,15 @@ const TENANT = { id: 't1', slug: 'demo', status: 'active', updated_at: '2026-09-
 
 function mockAdmin(current = TENANT) {
   const single = vi.fn(async () => ({ data: { ...current }, error: null }));
-  const updateEq = vi.fn(async () => ({ data: [{ ...current, status: 'suspended' }], error: null }));
+  const updatedRow = {
+    ...current,
+    status: 'suspended',
+    status_changed_at: '2026-12-16T00:00:00.000Z',
+    updated_at: '2026-12-16T00:00:00.000Z',
+  };
+  const updateSingle = vi.fn(async () => ({ data: updatedRow, error: null }));
+  const updateSelect = vi.fn(() => ({ single: updateSingle }));
+  const updateEq = vi.fn(() => ({ select: updateSelect }));
   const selectEq = vi.fn(() => ({ single }));
   const update = vi.fn(() => ({ eq: updateEq }));
   const insert = vi.fn(async () => ({ error: null }));
@@ -38,7 +46,7 @@ function mockAdmin(current = TENANT) {
       return { select: vi.fn(() => ({ eq: selectEq })), update };
     }),
   } as never);
-  return { single, selectEq, update, updateEq, insert };
+  return { single, selectEq, update, updateEq, updateSelect, updateSingle, insert };
 }
 
 describe('POST /api/platform/tenants/[id]/status (T18)', () => {
@@ -64,9 +72,31 @@ describe('POST /api/platform/tenants/[id]/status (T18)', () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.status).toBe('suspended');
+    expect(body.statusChangedAt).toBe('2026-12-16T00:00:00.000Z');
+    expect(body.updatedAt).toBe('2026-12-16T00:00:00.000Z');
     expect(insert).toHaveBeenCalledOnce();
     const auditRow = (insert.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
     expect(auditRow).toMatchObject({ tenant_id: 't1', action: 'tenant_status_change' });
+  });
+
+  it('returns 500 when the status update fails', async () => {
+    vi.mocked(requirePlatformAdmin).mockResolvedValue(OPERATOR);
+    const selectEq = vi.fn(() => ({
+      single: vi.fn(async () => ({ data: { ...TENANT }, error: null })),
+    }));
+    const update = vi.fn(() => ({
+      eq: vi.fn(() => ({
+        select: vi.fn(() => ({
+          single: vi.fn(async () => ({ data: null, error: { message: 'db write failed' } })),
+        })),
+      })),
+    }));
+    vi.mocked(createServiceRoleClient).mockReturnValue({
+      from: vi.fn(() => ({ select: vi.fn(() => ({ eq: selectEq })), update })),
+    } as never);
+    const res = await POST(postReq('t1', { status: 'suspended' }), ctx('t1'));
+    expect(res.status).toBe(500);
+    expect((await res.json()).error).toBe('db write failed');
   });
 
   it('returns 404 for unknown tenants', async () => {
