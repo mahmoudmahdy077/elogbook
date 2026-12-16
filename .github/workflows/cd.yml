@@ -62,16 +62,17 @@ jobs:
           url="https://elogbook-web.vercel.app"
           for i in $(seq 1 12); do
             health=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url/api/health")
+            ready=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url/api/ready")
             login=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url/login")
             setup=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -X POST "$url/api/setup/deploy-supabase")
-            if [ "$health" = "200" ] && [ "$login" = "200" ] && [ "$setup" = "404" ]; then
-              echo "live: health=$health login=$login setup=$setup"
+            if [ "$health" = "200" ] && [ "$ready" = "200" ] && [ "$login" = "200" ] && [ "$setup" = "404" ]; then
+              echo "live: health=$health ready=$ready login=$login setup=$setup"
               exit 0
             fi
-            echo "attempt $i/12: health=$health login=$login setup=$setup (waiting for alias)"
+            echo "attempt $i/12: health=$health ready=$ready login=$login setup=$setup (waiting for alias)"
             sleep 10
           done
-          echo "::error::Deployed site is not serving: health=$health login=$login setup=$setup. Check the Vercel runtime logs; a boot-contract exit or a middleware failure reads as 500 here."
+          echo "::error::Deployed site is not serving: health=$health ready=$ready login=$login setup=$setup. A ready!=200 means the DB probe or rate limiter is degraded; check /api/ready and Vercel runtime logs."
           exit 1
 
   # ----------------------------------------------------------------------

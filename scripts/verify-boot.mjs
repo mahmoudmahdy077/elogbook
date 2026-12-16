@@ -36,6 +36,12 @@ check('web middleware uses the Edge file convention (middleware.ts, not proxy.ts
 const proxy=readFileSync(join(ROOT,'apps/web/middleware.ts'),'utf8');
 check('proxy exempts /api/health and /api/ready', proxy.includes('/api/health') && proxy.includes('/api/ready'));
 
+// 3b. CD live probe must gate on ready (not only health/login/setup 404)
+const cd=readFileSync(join(ROOT,'.github/workflows/cd.yml'),'utf8');
+check('CD live probe checks /api/health', cd.includes('/api/health'));
+check('CD live probe checks /api/ready', cd.includes('"$url/api/ready"'));
+check('CD live probe requires ready=200', cd.includes('"$ready" = "200"'));
+
 // 4. RATE_LIMIT_MODE unset in prod must exit non-zero (instrumentation)
 // Check source for prod-required throw and instrumentation hook
 const limiterSrc=readFileSync(join(ROOT,'apps/web/lib/rate-limit-redis.ts'),'utf8');
