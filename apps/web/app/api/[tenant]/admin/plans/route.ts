@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { enforceSessionEpoch } from '@/lib/supabase/session-guard';
+import { requirePlatformAdmin } from '@/lib/supabase/require-platform-admin';
 
 const ADMIN_ROLES = ['institution_admin', 'admin'];
 
@@ -61,31 +62,19 @@ export async function GET(
   return NextResponse.json({ plans: enrichedPlans });
 }
 
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ tenant: string }> }
-) {
+export async function POST(request: NextRequest) {
   const contentLength = parseInt(request.headers.get('content-length') ?? '0', 10);
   if (contentLength > 64 * 1024) return NextResponse.json({ error: 'Body too large' }, { status: 413 });
 
-  const { tenant: tenantSlug } = await params;
+  // Plan catalogue is installation-global: only an active platform operator
+  // (MFA-verified, from the platform_admins registry) may mutate it.
   const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('id, tenant_id, role, tenants!inner(slug)')
-    .eq('user_id', user.id)
-    .single();
-
-  if (!profile || (profile.tenants as unknown as { slug: string }).slug !== tenantSlug) {
-    return NextResponse.json({ error: 'Invalid tenant' }, { status: 403 });
+  const platform = await requirePlatformAdmin(supabase);
+  if (!platform.ok) {
+    return NextResponse.json({ error: platform.error }, { status: platform.status });
   }
-
-  if (!ADMIN_ROLES.includes(profile.role)) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 });
-  }
+  const user = platform.user;
+  const profile = platform.profile as { tenant_id: string };
 
   const body = await request.json();
   const { name, slug, price_monthly, features, tenant_type, max_residents, custom_features, stripe_price_id } = body;
@@ -149,31 +138,19 @@ export async function POST(
   return NextResponse.json({ plan }, { status: 201 });
 }
 
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: Promise<{ tenant: string }> }
-) {
+export async function PUT(request: NextRequest) {
   const contentLength = parseInt(request.headers.get('content-length') ?? '0', 10);
   if (contentLength > 64 * 1024) return NextResponse.json({ error: 'Body too large' }, { status: 413 });
 
-  const { tenant: tenantSlug } = await params;
+  // Plan catalogue is installation-global: only an active platform operator
+  // (MFA-verified, from the platform_admins registry) may mutate it.
   const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('id, tenant_id, role, tenants!inner(slug)')
-    .eq('user_id', user.id)
-    .single();
-
-  if (!profile || (profile.tenants as unknown as { slug: string }).slug !== tenantSlug) {
-    return NextResponse.json({ error: 'Invalid tenant' }, { status: 403 });
+  const platform = await requirePlatformAdmin(supabase);
+  if (!platform.ok) {
+    return NextResponse.json({ error: platform.error }, { status: platform.status });
   }
-
-  if (!ADMIN_ROLES.includes(profile.role)) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 });
-  }
+  const user = platform.user;
+  const profile = platform.profile as { tenant_id: string };
 
   const body = await request.json();
   const { id, name, slug, price_monthly, features, tenant_type, max_residents, custom_features, stripe_price_id } = body;
@@ -241,31 +218,19 @@ export async function PUT(
   return NextResponse.json({ success: true });
 }
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ tenant: string }> }
-) {
+export async function DELETE(request: NextRequest) {
   const contentLength = parseInt(request.headers.get('content-length') ?? '0', 10);
   if (contentLength > 64 * 1024) return NextResponse.json({ error: 'Body too large' }, { status: 413 });
 
-  const { tenant: tenantSlug } = await params;
+  // Plan catalogue is installation-global: only an active platform operator
+  // (MFA-verified, from the platform_admins registry) may mutate it.
   const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('id, tenant_id, role, tenants!inner(slug)')
-    .eq('user_id', user.id)
-    .single();
-
-  if (!profile || (profile.tenants as unknown as { slug: string }).slug !== tenantSlug) {
-    return NextResponse.json({ error: 'Invalid tenant' }, { status: 403 });
+  const platform = await requirePlatformAdmin(supabase);
+  if (!platform.ok) {
+    return NextResponse.json({ error: platform.error }, { status: platform.status });
   }
-
-  if (!ADMIN_ROLES.includes(profile.role)) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 });
-  }
+  const user = platform.user;
+  const profile = platform.profile as { tenant_id: string };
 
   const { searchParams } = new URL(request.url);
   const planId = searchParams.get('id');
