@@ -30,6 +30,8 @@ const FEATURE_LABELS: Record<string, string> = {
   goals: 'Goals & Milestones',
   audit: 'Audit Trail',
   sso: 'SSO',
+  scim: 'SCIM Provisioning',
+  webhooks: 'Webhooks',
   max_cases: 'Case Logging',
   priority_support: 'Priority Support',
   custom_branding: 'Custom Branding',
