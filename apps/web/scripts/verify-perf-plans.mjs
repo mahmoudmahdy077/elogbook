@@ -7,11 +7,17 @@
  * role (authenticated + JWT claims) for the paths the app hits:
  *
  *   - resident case list
- *   - dashboard status counts
+ *   - cases page query (tenant-wide newest-first join + exact count, status
+ *     sort, template-name ILIKE search)
+ *   - dashboard status counts, recent 5 cases, resident_counts, pending
+ *     approvals and total residents (get_dashboard_data internals)
  *   - supervisor approvals inbox
  *   - institution_admin payment history
  *   - storage object sign lookup + folder listing
  *   - the lapsed-tenant INSERT policy (INSERT plan, rolled back)
+ *
+ * Also asserts get_dashboard_data returns resident_counts for director+ so a
+ * future function replacement cannot silently drop the aggregate again.
  *
  * Tables small enough for a correct seq scan are re-planned with
  * enable_seqscan=off to show index availability; the script says so.
@@ -165,10 +171,77 @@ async function main() {
       ORDER BY created_at DESC LIMIT 25`,
   );
   await plan(
+    'cases page list (supervisor, tenant-wide newest first, join template)',
+    'supervisor', supervisorUser,
+    `SELECT ce.id, ce.case_date, ce.status, ce.resident_id, ct.name, ct.specialty
+       FROM public.case_entries ce
+       JOIN public.case_templates ct ON ct.id = ce.template_id
+      WHERE ce.tenant_id = '${tenantId}' AND ce.deleted_at IS NULL
+      ORDER BY ce.created_at DESC LIMIT 20 OFFSET 0`,
+  );
+  await plan(
+    'cases page exact count (supervisor, join template)',
+    'supervisor', supervisorUser,
+    `SELECT count(*)
+       FROM public.case_entries ce
+       JOIN public.case_templates ct ON ct.id = ce.template_id
+      WHERE ce.tenant_id = '${tenantId}' AND ce.deleted_at IS NULL`,
+  );
+  await plan(
+    'cases page status sort (supervisor, join template, status ASC)',
+    'supervisor', supervisorUser,
+    `SELECT ce.id, ce.case_date, ce.status, ce.resident_id, ct.name, ct.specialty
+       FROM public.case_entries ce
+       JOIN public.case_templates ct ON ct.id = ce.template_id
+      WHERE ce.tenant_id = '${tenantId}' AND ce.deleted_at IS NULL
+      ORDER BY ce.status ASC LIMIT 20 OFFSET 0`,
+  );
+  await plan(
+    'cases page template-name search (supervisor, ILIKE leading wildcard)',
+    'supervisor', supervisorUser,
+    `SELECT ce.id, ce.case_date, ce.status, ce.resident_id, ct.name, ct.specialty
+       FROM public.case_entries ce
+       JOIN public.case_templates ct ON ct.id = ce.template_id
+      WHERE ce.tenant_id = '${tenantId}' AND ce.deleted_at IS NULL
+        AND ct.name ILIKE '%perf%'
+      ORDER BY ce.created_at DESC LIMIT 20 OFFSET 0`,
+  );
+  await plan(
     'dashboard status counts (supervisor, tenant)',
     'supervisor', supervisorUser,
     `SELECT status, count(*) FROM public.case_entries
       WHERE tenant_id = '${tenantId}' AND deleted_at IS NULL GROUP BY status`,
+  );
+  await plan(
+    'dashboard RPC recent 5 cases (supervisor, join template)',
+    'supervisor', supervisorUser,
+    `SELECT ce.id, ce.case_date, ce.status, ct.name AS template_name,
+            ct.specialty AS template_specialty, ce.created_at
+       FROM public.case_entries ce
+       JOIN public.case_templates ct ON ct.id = ce.template_id
+      WHERE ce.tenant_id = '${tenantId}' AND ce.deleted_at IS NULL
+      ORDER BY ce.created_at DESC LIMIT 5`,
+  );
+  await plan(
+    'dashboard RPC resident_counts (director, tenant-wide group by resident)',
+    'director', adminUser,
+    `SELECT ce.resident_id, count(*) AS total,
+            count(*) FILTER (WHERE ce.status = 'approved') AS approved
+       FROM public.case_entries ce
+      WHERE ce.tenant_id = '${tenantId}' AND ce.deleted_at IS NULL
+      GROUP BY ce.resident_id`,
+  );
+  await plan(
+    'dashboard RPC pending approvals (supervisor, badge count)',
+    'supervisor', supervisorUser,
+    `SELECT count(*) FROM public.case_entries
+      WHERE tenant_id = '${tenantId}' AND status = 'pending' AND deleted_at IS NULL`,
+  );
+  await plan(
+    'dashboard RPC total residents (supervisor, profiles count)',
+    'supervisor', supervisorUser,
+    `SELECT count(*) FROM public.profiles
+      WHERE tenant_id = '${tenantId}' AND role = 'resident'`,
   );
   await plan(
     'approvals inbox (supervisor, pending, newest first)',
@@ -204,6 +277,23 @@ async function main() {
 
   // Index-availability checks for tables the planner may seq-scan at this size.
   await plan(
+    'cases page list with seqscan disabled',
+    'supervisor', supervisorUser,
+    `SELECT ce.id, ce.case_date, ce.status, ce.resident_id, ct.name, ct.specialty
+       FROM public.case_entries ce
+       JOIN public.case_templates ct ON ct.id = ce.template_id
+      WHERE ce.tenant_id = '${tenantId}' AND ce.deleted_at IS NULL
+      ORDER BY ce.created_at DESC LIMIT 20 OFFSET 0`,
+    { seqOff: true },
+  );
+  await plan(
+    'tenant layout pending badge with seqscan disabled',
+    'supervisor', supervisorUser,
+    `SELECT count(*) FROM public.case_entries
+      WHERE tenant_id = '${tenantId}' AND status = 'pending' AND deleted_at IS NULL`,
+    { seqOff: true },
+  );
+  await plan(
     'approvals inbox with seqscan disabled',
     'supervisor', supervisorUser,
     `SELECT id FROM public.approval_requests
@@ -225,8 +315,41 @@ async function main() {
     { seqOff: true },
   );
 
+  await checkDashboardResidentCounts();
+
   await client.end();
   console.log(`\nPERF SUMMARY | tenant ${tenantId} | 10000 cases, 10000 approvals, 5000 storage objects, 1000 payments`);
+}
+
+async function checkDashboardResidentCounts() {
+  await client.query('BEGIN');
+  try {
+    await client.query("SET LOCAL statement_timeout = '120s'");
+    await client.query('SET LOCAL ROLE authenticated');
+    await client.query("SELECT set_config('request.jwt.claims', $1, true)", [claims(adminUser, 'director')]);
+    const res = await client.query(
+      'SELECT public.get_dashboard_data($1, $2, $3) AS data',
+      [tenantId, adminId, 'director'],
+    );
+    const counts = res.rows[0]?.data?.resident_counts;
+    const row = Array.isArray(counts) ? counts.find((c) => c.resident_id === residentId) : undefined;
+    // Fixture: 1 seeded pending row + generate_series(1, 9999) where g % 3 === 2 is approved.
+    const expectedApproved = 3333;
+    if (!Array.isArray(counts) || !row || Number(row.total) !== 10000 || Number(row.approved) !== expectedApproved) {
+      console.error('\n=== dashboard resident_counts contract ===');
+      console.error(`FAIL: expected resident_counts with total=10000 approved=${expectedApproved}; got ${JSON.stringify(counts)}`);
+      process.exitCode = 1;
+    } else {
+      console.log('\n=== dashboard resident_counts contract ===');
+      console.log(`OK: director received resident_counts total=10000 approved=${expectedApproved}`);
+    }
+  } catch (error) {
+    console.error('\n=== dashboard resident_counts contract ===');
+    console.error(`ERROR: ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+  } finally {
+    await client.query('ROLLBACK');
+  }
 }
 
 main().catch(async (error) => {
