@@ -5,6 +5,9 @@ import { NextResponse } from 'next/server';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit-redis';
 import { validateThemePublish, PLATFORM_THEME_CEILINGS } from '@/lib/theme-policy';
 import { validateOrigin, defaultTrustedOrigins } from '@/lib/csrf';
+import { hasBrandingEntitlement } from '@/lib/branding-entitlement';
+
+const PLAN_GATE_ERROR = 'Custom branding is not available on your plan';
 
 const HEX_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
@@ -25,6 +28,11 @@ export async function GET(
   const supabase = await createServerSupabase();
   const auth = await requireTenantAdmin(supabase, tenantSlug, ['director', 'institution_admin', 'admin']);
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+
+  // Plan gate: custom branding is an Institution Enterprise feature.
+  if (!(await hasBrandingEntitlement(supabase, auth.profile.tenant_id))) {
+    return NextResponse.json({ error: PLAN_GATE_ERROR }, { status: 503 });
+  }
 
   const adminClient = createServiceRoleClient();
   const { data, error } = await adminClient
@@ -60,6 +68,11 @@ export async function POST(
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const profile = auth.profile;
   const user = auth.user;
+
+  // Plan gate: custom branding is an Institution Enterprise feature.
+  if (!(await hasBrandingEntitlement(supabase, profile.tenant_id))) {
+    return NextResponse.json({ error: PLAN_GATE_ERROR }, { status: 503 });
+  }
 
   let body: {
     logo_url?: string | null;

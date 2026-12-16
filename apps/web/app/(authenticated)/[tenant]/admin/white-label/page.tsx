@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import ErrorDisplay from '@/components/ErrorDisplay';
 import WhiteLabelForm from './WhiteLabelForm';
+import { hasBrandingEntitlement } from '@/lib/branding-entitlement';
 
 export default async function WhiteLabelPage({
   params,
@@ -31,15 +32,9 @@ export default async function WhiteLabelPage({
 
   const branding = (tenant as unknown as { custom_branding?: Record<string, unknown> })?.custom_branding ?? {};
 
-  // Check if plan includes custom_branding for informational banner (non-blocking)
-  const { data: sub } = await supabase
-    .from('subscriptions')
-    .select('subscription_plans!inner(features)')
-    .eq('tenant_id', auth.profile.tenant_id)
-    .eq('status', 'active')
-    .maybeSingle();
-  const features = (sub as unknown as { subscription_plans?: { features?: Record<string, unknown> } | null })?.subscription_plans?.features ?? null;
-  const hasBrandingFeature = Boolean(features?.custom_branding);
+  // Branding is an Institution Enterprise feature; the API enforces the same
+  // gate, so the form is read-only when the active plan lacks the flag.
+  const hasBrandingFeature = await hasBrandingEntitlement(supabase, auth.profile.tenant_id);
 
   return (
     <div>
@@ -58,7 +53,7 @@ export default async function WhiteLabelPage({
       {!hasBrandingFeature && (
         <div className="panel p-4 mb-6 border border-amber-500/20 bg-amber-500/5">
           <p className="text-sm text-amber-700 dark:text-amber-400">
-            Custom branding is an Enterprise feature. You can still configure it here; it will apply when your plan is upgraded. Self-serve theming roadmap: logo upload &amp; CSS variable theming.
+            Custom branding is available on the Institution Enterprise plan. Upgrade your plan to change these settings; the current values below stay visible but cannot be edited.
           </p>
         </div>
       )}
@@ -67,6 +62,7 @@ export default async function WhiteLabelPage({
         tenantSlug={tenantSlug}
         tenantId={auth.profile.tenant_id}
         initialBranding={branding as Record<string, string>}
+        disabled={!hasBrandingFeature}
       />
 
       <div className="panel p-4 mt-6">
