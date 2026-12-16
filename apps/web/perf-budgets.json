@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "metric": "first-load JS = union of unique JS chunks in the route client reference manifest (raw bytes before compression)",
+  "defaultMaxKb": 700,
+  "routes": {
+    "/": 280,
+    "/login": 660,
+    "/login/sso": 260,
+    "/pricing": 260,
+    "/privacy": 260,
+    "/terms": 260,
+    "/contact": 280,
+    "/platform": 320,
+    "/[tenant]/dashboard": 700,
+    "/[tenant]/cases": 700,
+    "/[tenant]/cases/new": 700,
+    "/[tenant]/admin": 720,
+    "/[tenant]/consent": 920
+  },
+  "requiredRoutes": [
+    "/",
+    "/login",
+    "/pricing",
+    "/privacy",
+    "/terms",
+    "/contact",
+    "/platform",
+    "/[tenant]/dashboard",
+    "/[tenant]/cases",
+    "/[tenant]/admin"
+  ]
+}
