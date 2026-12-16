@@ -78,24 +78,18 @@ SELECT throws_ok(
   NULL,
   'tenant admin cannot insert a global subscription plan'
 );
-SELECT is(
-  (WITH updated AS (
-     UPDATE public.subscription_plans SET name = 'Hijacked'
-     WHERE id = '00000000-0000-0000-0000-0000000e5d01'
-     RETURNING 1
-   ) SELECT count(*)::int FROM updated),
-  0,
-  'tenant admin update changes no global plan rows'
-);
-SELECT is(
-  (WITH deleted AS (
-     DELETE FROM public.subscription_plans
-     WHERE id = '00000000-0000-0000-0000-0000000e5d01'
-     RETURNING 1
-   ) SELECT count(*)::int FROM deleted),
-  0,
-  'tenant admin delete removes no global plan rows'
-);
+WITH updated AS (
+  UPDATE public.subscription_plans SET name = 'Hijacked'
+  WHERE id = '00000000-0000-0000-0000-0000000e5d01'
+  RETURNING 1
+)
+SELECT is(count(*)::int, 0, 'tenant admin update changes no global plan rows') FROM updated;
+WITH deleted AS (
+  DELETE FROM public.subscription_plans
+  WHERE id = '00000000-0000-0000-0000-0000000e5d01'
+  RETURNING 1
+)
+SELECT is(count(*)::int, 0, 'tenant admin delete removes no global plan rows') FROM deleted;
 SELECT throws_ok(
   $$INSERT INTO public.custom_plan_features (plan_id, feature_key, feature_value)
     VALUES ('00000000-0000-0000-0000-0000000e5d01', 'hijacked', 'true'::jsonb)$$,
@@ -119,15 +113,12 @@ SELECT lives_ok(
     VALUES ('Operator Plan', 's5-operator-plan', 25, '{}'::jsonb, 'institution')$$,
   'platform operator can insert a global plan'
 );
-SELECT is(
-  (WITH updated AS (
-     UPDATE public.subscription_plans SET name = 'Operator Plan Updated'
-     WHERE id = '00000000-0000-0000-0000-0000000e5d01'
-     RETURNING 1
-   ) SELECT count(*)::int FROM updated),
-  1,
-  'platform operator can update a global plan'
-);
+WITH updated AS (
+  UPDATE public.subscription_plans SET name = 'Operator Plan Updated'
+  WHERE id = '00000000-0000-0000-0000-0000000e5d01'
+  RETURNING 1
+)
+SELECT is(count(*)::int, 1, 'platform operator can update a global plan') FROM updated;
 SELECT lives_ok(
   $$INSERT INTO public.custom_plan_features (plan_id, feature_key, feature_value)
     VALUES ('00000000-0000-0000-0000-0000000e5d01', 's5_flag', 'true'::jsonb)$$,
