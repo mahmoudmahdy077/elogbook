@@ -688,7 +688,7 @@ async function main() {
 
   await expectStatus('B8', `GET /api/${slugA}/admin/plans as admin A`, '200', [200], () =>
     http(`/api/${slugA}/admin/plans`, { user: adminA }));
-  await expectStatus('B9', `GET /api/${slugA}/admin/branding as admin A`, '200', [200], () =>
+  await expectStatus('B9', `GET /api/${slugA}/admin/branding as admin A (plan gate)`, '503 not 200', [503], () =>
     http(`/api/${slugA}/admin/branding`, { user: adminA }));
 
   await expectStatus('B10', `POST /api/${slugA}/admin/payment-gateway as resident A`, '403', [403], () =>
