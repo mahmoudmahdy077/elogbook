@@ -33,6 +33,7 @@ describe('web vitals classification', () => {
     expect(categorizePage('/login')).toBe('public');
     expect(categorizePage('/login/sso')).toBe('public');
     expect(categorizePage('/pub/institution-handbook')).toBe('public');
+    expect(categorizePage('/p/cairo-hospital/about-us')).toBe('public');
     expect(categorizePage('/platform')).toBe('platform');
     expect(categorizePage('/platform/pages/abc')).toBe('platform');
     expect(categorizePage('/demo/dashboard')).toBe('authenticated');

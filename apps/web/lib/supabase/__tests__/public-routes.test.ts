@@ -12,6 +12,11 @@ describe('middleware public paths', () => {
     expect(isPublicPath('/reset-password')).toBe(true);
   });
 
+  it('lets published platform and tenant editorial pages through', () => {
+    expect(isPublicPath('/pub/institution-handbook')).toBe(true);
+    expect(isPublicPath('/p/cairo-hospital/about-us')).toBe(true);
+  });
+
   it('keeps tenant and platform pages behind the session and the tenant check', () => {
     for (const path of ['/demo/dashboard', '/demo/cases', '/platform', '/settings', '/reset-password/../demo']) {
       expect(isPublicPath(path), path).toBe(false);

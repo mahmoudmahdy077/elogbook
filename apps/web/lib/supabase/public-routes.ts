@@ -36,6 +36,9 @@ export function isPublicPath(pathname: string): boolean {
   const isResetPasswordRoute = pathname === '/reset-password';
   // The service-worker offline page is served without a session.
   const isOfflineRoute = pathname === '/offline';
+  // Published editorial pages: platform (/pub/<slug>) and tenant
+  // (/p/<tenant>/<slug>) renderers only ever serve published revisions.
+  const isPublicSiteRoute = pathname.startsWith('/pub/') || pathname.startsWith('/p/');
   const isPublicApiRoute =
     pathname === '/api/health' || pathname === '/api/ready' || pathname === '/api/contact' || pathname === '/api/sso/check' ||
     pathname.startsWith('/api/auth') ||
@@ -46,6 +49,6 @@ export function isPublicPath(pathname: string): boolean {
   return (
     isHomePage || isLoginPath(pathname) || isAuthRoute || isOnboardingRoute || isMfaRoute ||
     isPricingRoute || isSignupRoute || isContactRoute || isApiDocsRoute || isLegalRoute ||
-    isResetPasswordRoute || isOfflineRoute || isPublicApiRoute
+    isResetPasswordRoute || isOfflineRoute || isPublicSiteRoute || isPublicApiRoute
   );
 }

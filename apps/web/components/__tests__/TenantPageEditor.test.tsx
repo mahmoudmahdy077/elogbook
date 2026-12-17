@@ -26,6 +26,30 @@ describe('TenantPageEditor', () => {
     vi.unstubAllGlobals();
   });
 
+  it('links to the public page only once a revision is published', () => {
+    const { rerender } = render(
+      <TenantPageEditor
+        tenantSlug="demo"
+        pageId="page-1"
+        pageSlug="about-us"
+        revisions={[REVISION]}
+        publishedId={null}
+      />,
+    );
+    expect(screen.queryByText('Open public page')).toBeNull();
+    rerender(
+      <TenantPageEditor
+        tenantSlug="demo"
+        pageId="page-1"
+        pageSlug="about-us"
+        revisions={[REVISION]}
+        publishedId={REVISION.id}
+      />,
+    );
+    const link = screen.getByText('Open public page').closest('a');
+    expect(link?.getAttribute('href')).toBe('/p/demo/about-us');
+  });
+
   it('rejects invalid JSON before calling the API', () => {
     render(
       <TenantPageEditor

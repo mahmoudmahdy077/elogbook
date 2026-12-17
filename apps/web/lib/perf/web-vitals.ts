@@ -53,7 +53,12 @@ export function categorizePage(pathname: string): PageCategory {
   if (!pathname.startsWith('/')) return 'other';
   if (pathname.startsWith('/platform')) return 'platform';
   if (pathname.startsWith('/api/')) return 'other';
-  if (PUBLIC_PATHS.has(pathname) || pathname.startsWith('/pub/') || pathname.startsWith('/login/')) {
+  if (
+    PUBLIC_PATHS.has(pathname) ||
+    pathname.startsWith('/pub/') ||
+    pathname.startsWith('/p/') ||
+    pathname.startsWith('/login/')
+  ) {
     return 'public';
   }
   return 'authenticated';
