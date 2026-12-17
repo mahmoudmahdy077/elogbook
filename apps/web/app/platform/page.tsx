@@ -6,7 +6,9 @@ import PlatformMaintenancePanel, { type PlatformMaintenanceConfig } from './Plat
 import PlatformAnnouncementsPanel, { type PlatformAnnouncementItem } from './PlatformAnnouncementsPanel';
 import PlatformReleasePanel from './PlatformReleasePanel';
 import PlatformOperatorsPanel from './PlatformOperatorsPanel';
+import PlatformAuditLogPanel from './PlatformAuditLogPanel';
 import { readPlatformOperators, type PlatformOperatorItem } from '@/lib/platform/operator-registry';
+import { readPlatformAuditLog, type PlatformAuditEntry } from '@/lib/platform/audit-log';
 import { parsePlatformMobileConfig, type PlatformMobileConfig } from '@elogbook/shared';
 import { readPlatformWebMaintenance } from '@/lib/maintenance/platform-web-maintenance';
 import { readPlatformWebAnnouncements } from '@/lib/announcements/platform-web-announcements';
@@ -27,6 +29,8 @@ export default async function PlatformHomePage() {
   let maintenanceConfig: PlatformMaintenanceConfig | null = null;
   let announcements: PlatformAnnouncementItem[] = [];
   let operators: PlatformOperatorItem[] = [];
+  let auditEntries: PlatformAuditEntry[] = [];
+  let auditError: string | null = null;
   try {
     const adminClient = createServiceRoleClient();
     const { data, error: queryError } = await adminClient
@@ -67,6 +71,13 @@ export default async function PlatformHomePage() {
     if (operatorsResult.ok) {
       operators = operatorsResult.operators;
     }
+
+    const auditResult = await readPlatformAuditLog(adminClient, { limit: 25 });
+    if (auditResult.ok) {
+      auditEntries = auditResult.entries;
+    } else {
+      auditError = 'Could not load the audit trail.';
+    }
   } catch {
     error = 'Could not load tenants.';
   }
@@ -101,6 +112,8 @@ export default async function PlatformHomePage() {
       <PlatformMobilePanel initialConfig={mobileConfig} />
 
       <PlatformOperatorsPanel initialOperators={operators} />
+
+      <PlatformAuditLogPanel initialEntries={auditEntries} initialError={auditError} />
 
       <PlatformReleasePanel info={readReleaseInfo()} />
     </div>
