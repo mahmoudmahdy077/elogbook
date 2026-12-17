@@ -156,6 +156,7 @@ export default function AdminTabPanel({
                 { href: 'white-label', label: 'White Label', hint: 'Logo, colours, portal name' },
                 { href: 'mobile', label: 'Mobile App', hint: 'Modules, maintenance, versions, push' },
                 { href: 'retention', label: 'Data Retention', hint: 'Retention window and purge' },
+                { href: 'pages', label: 'Public Pages', hint: 'Author and publish tenant pages' },
               ].map((item) => (
                 <Link
                   key={item.href}
