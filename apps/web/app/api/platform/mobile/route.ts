@@ -105,7 +105,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'min_app_version must be x.y.z' }, { status: 400 });
   }
   const updateUrl = stringOrNull(body.update_url, 500);
-  if (updateUrl && !/^https:\/\//i.test(updateUrl)) {
+  if (updateUrl && !/^https:\/\//.test(updateUrl)) {
     return NextResponse.json({ error: 'update_url must be https://' }, { status: 400 });
   }
   const forceUpdate = body.force_update === true;
@@ -118,43 +118,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: announcement.error }, { status: 400 });
   }
 
-  const admin = createServiceRoleClient();
-
-  // Keep the dismissal id stable while the text is unchanged, so editing an
-  // unrelated setting does not re-show the banner on every device.
-  if (announcement.value) {
-    const { data: existing } = await admin
-      .from('platform_mobile_config')
-      .select('announcement')
-      .eq('id', true)
-      .maybeSingle();
-    const prev = existing?.announcement as
-      | { id?: string; title?: string; body?: string }
-      | null;
-    if (
-      prev &&
-      typeof prev.id === 'string' &&
-      prev.title === announcement.value.title &&
-      prev.body === announcement.value.body
-    ) {
-      announcement.value.id = prev.id;
-    }
-  }
-  const { data: saved, error } = await admin
-    .from('platform_mobile_config')
-    .update({
-      maintenance_mode: body.maintenance_mode === true,
-      maintenance_message: stringOrNull(body.maintenance_message, 500),
-      min_app_version: minVersion.value,
-      force_update: forceUpdate,
-      update_url: updateUrl,
-      announcement: announcement.value,
-      updated_by: platform.user.id,
-    })
-    .eq('id', true)
-    .select('*')
-    .single();
+  // The RPC re-checks active platform-admin authority from auth.uid(), locks
+  // the singleton row, keeps the announcement dismissal id stable when the
+  // text is unchanged, and writes the platform_audit_logs row in the same
+  // transaction (audit failure rolls the change back).
+  const { data: saved, error } = await supabase.rpc('set_platform_mobile_config', {
+    p_maintenance_mode: body.maintenance_mode === true,
+    p_maintenance_message: stringOrNull(body.maintenance_message, 500),
+    p_min_app_version: minVersion.value,
+    p_force_update: forceUpdate,
+    p_update_url: updateUrl,
+    p_announcement: announcement.value,
+  });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (!saved || typeof saved !== 'object') {
+    return NextResponse.json({ error: 'Mobile policy update returned no record' }, { status: 500 });
+  }
   return NextResponse.json({ success: true, config: saved });
 }
