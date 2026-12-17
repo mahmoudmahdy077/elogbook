@@ -65,6 +65,45 @@ jobs:
       - run: pnpm build:web
       - name: Verify first-load JS budgets
         run: node apps/web/scripts/verify-bundle-budget.mjs
+  lighthouse-public:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+        with: { version: 9.15.0 }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: '22', cache: 'pnpm' }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:web
+      - name: Install Lighthouse CLI (pinned, outside project dependencies)
+        run: npm install --prefix "$RUNNER_TEMP/lighthouse" --no-audit --no-fund lighthouse@13.0.1
+      - name: Audit public pages against Lighthouse budgets
+        env:
+          LIGHTHOUSE_BIN: ${{ runner.temp }}/lighthouse/node_modules/.bin/lighthouse
+        run: |
+          set -euo pipefail
+          NODE_ENV=production \
+          NEXT_PUBLIC_SUPABASE_URL=https://dummy.supabase.co \
+          NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy-anon-key-for-lighthouse-only \
+          SUPABASE_SERVICE_ROLE_KEY=dummy-service-key-for-lighthouse-only \
+          NEXT_PUBLIC_SITE_URL=http://localhost:3000 \
+          RATE_LIMIT_MODE=single-instance \
+          TRUSTED_PROXY_HOPS=1 \
+            pnpm --filter @elogbook/web exec next start -p 3000 > /tmp/lighthouse-web-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/api/health > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:3000/api/health > /dev/null
+          node apps/web/scripts/audit-lighthouse.mjs --base-url=http://localhost:3000
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.1.0
+        with:
+          name: lighthouse-reports
+          path: apps/web/.lighthouse
   docker-boot:
     runs-on: ubuntu-latest
     steps:
@@ -176,7 +215,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          supabase db test supabase/tests/p1_1b_cross_tenant_write_isolation.sql supabase/tests/p1_3_phi_deidentified_enforcement.sql supabase/tests/p2_01_secret_views_role_gate.sql supabase/tests/p2_02_rpc_tenant_checks.sql supabase/tests/p2_03_duty_faculty_rls.sql supabase/tests/p2_04_audit_and_notifications.sql supabase/tests/p2_05_retention_v4.sql supabase/tests/p2_06_analytics_rpc.sql supabase/tests/p2_07_push_tokens_rls.sql supabase/tests/p2_08_ai_quota_release.sql supabase/tests/p2_09_role_destination_guard.sql supabase/tests/p2_10_no_debug_artifacts.sql supabase/tests/p2_11_platform_authority.sql supabase/tests/p2_12_tenant_lifecycle.sql supabase/tests/p2_13_data_mode_policy.sql supabase/tests/p2_14_theme_revisions.sql supabase/tests/p2_15_site_pages.sql supabase/tests/p2_16_sso_secret_encryption.sql supabase/tests/p2_17_submit_case_rpc.sql supabase/tests/p2_18_mobile_app_config_rls.sql supabase/tests/p2_19_attachment_owner_delete.sql supabase/tests/p2_20_consent_tenant_scope.sql supabase/tests/p2_21_platform_mobile_config.sql supabase/tests/p2_22_comments_select_scope.sql supabase/tests/p2_23_log_phi_access.sql supabase/tests/p2_24_sync_pull_scope.sql supabase/tests/p2_25_case_stats_4arg_drift.sql supabase/tests/p2_26_approval_read_scope.sql supabase/tests/p2_27_payment_read_scope.sql supabase/tests/p2_28_owner_column_pinning.sql supabase/tests/p2_30_case_insert_matrix.sql supabase/tests/p2_31_storage_owner_update.sql supabase/tests/p2_32_storage_tenant_isolation.sql supabase/tests/p2_29_case_status_rpc_only.sql supabase/tests/p2_33_preapproval_final_states.sql supabase/tests/p2_34_adversarial_matrix.sql supabase/tests/p2_35_subscription_history_insert.sql supabase/tests/e2_01_auth_epoch.sql supabase/tests/e2_02_self_epoch_bump.sql supabase/tests/e2_03_mfa_recovery.sql supabase/tests/e2_04_recovery_aal2.sql supabase/tests/p3_01_mobile_qualification_boundaries.sql supabase/tests/p3_02_publish_contract.sql supabase/tests/p3_03_case_operation_rpc.sql supabase/tests/p3_04_mode_immutable.sql supabase/tests/p3_05_definer_audit.sql supabase/tests/p3_06_push_token_handover.sql supabase/tests/p3_07_webhook_secret_scope.sql supabase/tests/s3_01_cross_tenant_write_scope.sql supabase/tests/s5_01_payment_intent_unique.sql supabase/tests/s5_02_web_maintenance.sql supabase/tests/s5_03_web_announcements.sql supabase/tests/p2_36_anon_privileges.sql supabase/tests/s1_01_rejected_resubmit.sql supabase/tests/p2_37_phi_column_lockdown.sql supabase/tests/e2_05_invite_expiry.sql supabase/tests/core_01_resident_case_entry.sql supabase/tests/core_02_supervisor_decisions.sql supabase/tests/core_04_institution_control.sql supabase/tests/core_05_tenant_lifecycle.sql supabase/tests/s3_02_dashboard_resident_counts.sql supabase/tests/s5_04_plan_catalog_authority.sql supabase/tests/s5_05_operator_registry.sql
+          supabase db test supabase/tests/p1_1b_cross_tenant_write_isolation.sql supabase/tests/p1_3_phi_deidentified_enforcement.sql supabase/tests/p2_01_secret_views_role_gate.sql supabase/tests/p2_02_rpc_tenant_checks.sql supabase/tests/p2_03_duty_faculty_rls.sql supabase/tests/p2_04_audit_and_notifications.sql supabase/tests/p2_05_retention_v4.sql supabase/tests/p2_06_analytics_rpc.sql supabase/tests/p2_07_push_tokens_rls.sql supabase/tests/p2_08_ai_quota_release.sql supabase/tests/p2_09_role_destination_guard.sql supabase/tests/p2_10_no_debug_artifacts.sql supabase/tests/p2_11_platform_authority.sql supabase/tests/p2_12_tenant_lifecycle.sql supabase/tests/p2_13_data_mode_policy.sql supabase/tests/p2_14_theme_revisions.sql supabase/tests/p2_15_site_pages.sql supabase/tests/p2_16_sso_secret_encryption.sql supabase/tests/p2_17_submit_case_rpc.sql supabase/tests/p2_18_mobile_app_config_rls.sql supabase/tests/p2_19_attachment_owner_delete.sql supabase/tests/p2_20_consent_tenant_scope.sql supabase/tests/p2_21_platform_mobile_config.sql supabase/tests/p2_22_comments_select_scope.sql supabase/tests/p2_23_log_phi_access.sql supabase/tests/p2_24_sync_pull_scope.sql supabase/tests/p2_25_case_stats_4arg_drift.sql supabase/tests/p2_26_approval_read_scope.sql supabase/tests/p2_27_payment_read_scope.sql supabase/tests/p2_28_owner_column_pinning.sql supabase/tests/p2_30_case_insert_matrix.sql supabase/tests/p2_31_storage_owner_update.sql supabase/tests/p2_32_storage_tenant_isolation.sql supabase/tests/p2_29_case_status_rpc_only.sql supabase/tests/p2_33_preapproval_final_states.sql supabase/tests/p2_34_adversarial_matrix.sql supabase/tests/p2_35_subscription_history_insert.sql supabase/tests/e2_01_auth_epoch.sql supabase/tests/e2_02_self_epoch_bump.sql supabase/tests/e2_03_mfa_recovery.sql supabase/tests/e2_04_recovery_aal2.sql supabase/tests/p3_01_mobile_qualification_boundaries.sql supabase/tests/p3_02_publish_contract.sql supabase/tests/p3_03_case_operation_rpc.sql supabase/tests/p3_04_mode_immutable.sql supabase/tests/p3_05_definer_audit.sql supabase/tests/p3_06_push_token_handover.sql supabase/tests/p3_07_webhook_secret_scope.sql supabase/tests/s3_01_cross_tenant_write_scope.sql supabase/tests/s5_01_payment_intent_unique.sql supabase/tests/s5_02_web_maintenance.sql supabase/tests/s5_03_web_announcements.sql supabase/tests/p2_36_anon_privileges.sql supabase/tests/s1_01_rejected_resubmit.sql supabase/tests/p2_37_phi_column_lockdown.sql supabase/tests/e2_05_invite_expiry.sql supabase/tests/core_01_resident_case_entry.sql supabase/tests/core_02_supervisor_decisions.sql supabase/tests/core_04_institution_control.sql supabase/tests/core_05_tenant_lifecycle.sql supabase/tests/s3_02_dashboard_resident_counts.sql supabase/tests/s5_04_plan_catalog_authority.sql supabase/tests/s1_02_enterprise_integration_flags.sql supabase/tests/s5_05_operator_registry.sql
       - name: Storage signed-URL tenant isolation (HTTP)
         shell: bash
         run: |
