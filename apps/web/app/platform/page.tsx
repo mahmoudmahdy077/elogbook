@@ -5,6 +5,8 @@ import PlatformMobilePanel from './PlatformMobilePanel';
 import PlatformMaintenancePanel, { type PlatformMaintenanceConfig } from './PlatformMaintenancePanel';
 import PlatformAnnouncementsPanel, { type PlatformAnnouncementItem } from './PlatformAnnouncementsPanel';
 import PlatformReleasePanel from './PlatformReleasePanel';
+import PlatformOperatorsPanel from './PlatformOperatorsPanel';
+import { readPlatformOperators, type PlatformOperatorItem } from '@/lib/platform/operator-registry';
 import { parsePlatformMobileConfig, type PlatformMobileConfig } from '@elogbook/shared';
 import { readPlatformWebMaintenance } from '@/lib/maintenance/platform-web-maintenance';
 import { readPlatformWebAnnouncements } from '@/lib/announcements/platform-web-announcements';
@@ -24,6 +26,7 @@ export default async function PlatformHomePage() {
   let mobileConfig: PlatformMobileConfig | null = null;
   let maintenanceConfig: PlatformMaintenanceConfig | null = null;
   let announcements: PlatformAnnouncementItem[] = [];
+  let operators: PlatformOperatorItem[] = [];
   try {
     const adminClient = createServiceRoleClient();
     const { data, error: queryError } = await adminClient
@@ -59,6 +62,11 @@ export default async function PlatformHomePage() {
         revision: a.revision,
       }));
     }
+
+    const operatorsResult = await readPlatformOperators(adminClient);
+    if (operatorsResult.ok) {
+      operators = operatorsResult.operators;
+    }
   } catch {
     error = 'Could not load tenants.';
   }
@@ -91,6 +99,8 @@ export default async function PlatformHomePage() {
       <PlatformMaintenancePanel initialConfig={maintenanceConfig} />
 
       <PlatformMobilePanel initialConfig={mobileConfig} />
+
+      <PlatformOperatorsPanel initialOperators={operators} />
 
       <PlatformReleasePanel info={readReleaseInfo()} />
     </div>
