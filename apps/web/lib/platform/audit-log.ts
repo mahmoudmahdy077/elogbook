@@ -31,6 +31,10 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   platform_page_create: 'Platform page created',
   platform_page_update: 'Platform page updated',
   platform_page_publish: 'Platform page published',
+  mfa_factor_reset: 'MFA factors reset',
+  tenant_page_create: 'Tenant page created',
+  tenant_page_revision_create: 'Tenant page draft saved',
+  site_page_publish: 'Site page published',
 };
 
 export function actionLabel(action: string): string {

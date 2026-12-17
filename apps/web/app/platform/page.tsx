@@ -7,8 +7,10 @@ import PlatformAnnouncementsPanel, { type PlatformAnnouncementItem } from './Pla
 import PlatformReleasePanel from './PlatformReleasePanel';
 import PlatformOperatorsPanel from './PlatformOperatorsPanel';
 import PlatformAuditLogPanel from './PlatformAuditLogPanel';
+import PlatformUsersPanel from './PlatformUsersPanel';
 import { readPlatformOperators, type PlatformOperatorItem } from '@/lib/platform/operator-registry';
 import { readPlatformAuditLog, type PlatformAuditEntry } from '@/lib/platform/audit-log';
+import { readPlatformUsers, type PlatformUserItem } from '@/lib/platform/user-directory';
 import { parsePlatformMobileConfig, type PlatformMobileConfig } from '@elogbook/shared';
 import { readPlatformWebMaintenance } from '@/lib/maintenance/platform-web-maintenance';
 import { readPlatformWebAnnouncements } from '@/lib/announcements/platform-web-announcements';
@@ -31,6 +33,8 @@ export default async function PlatformHomePage() {
   let operators: PlatformOperatorItem[] = [];
   let auditEntries: PlatformAuditEntry[] = [];
   let auditError: string | null = null;
+  let users: PlatformUserItem[] = [];
+  let usersError: string | null = null;
   try {
     const adminClient = createServiceRoleClient();
     const { data, error: queryError } = await adminClient
@@ -78,6 +82,13 @@ export default async function PlatformHomePage() {
     } else {
       auditError = 'Could not load the audit trail.';
     }
+
+    const usersResult = await readPlatformUsers(adminClient, { limit: 100 });
+    if (usersResult.ok) {
+      users = usersResult.users;
+    } else {
+      usersError = 'Could not load the user directory.';
+    }
   } catch {
     error = 'Could not load tenants.';
   }
@@ -112,6 +123,8 @@ export default async function PlatformHomePage() {
       <PlatformMobilePanel initialConfig={mobileConfig} />
 
       <PlatformOperatorsPanel initialOperators={operators} />
+
+      <PlatformUsersPanel initialUsers={users} initialError={usersError} />
 
       <PlatformAuditLogPanel initialEntries={auditEntries} initialError={auditError} />
 
