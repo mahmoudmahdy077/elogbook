@@ -72,6 +72,7 @@ export default function PlatformMobilePanel({
         <p>
           Global floor for every tenant: maintenance applies everywhere, and a higher minimum version
           wins over the tenant setting. Tenant announcements take precedence over the global one.
+          Every save is recorded in the platform audit log with who changed it and the before/after state.
         </p>
       </div>
 
