@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import WebhookManager from '@/components/WebhookManager';
 import ErrorDisplay from '@/components/ErrorDisplay';
+import PlanFeatureUnavailable from '@/components/PlanFeatureUnavailable';
+import { getActivePlanFeatures, isPlanFeatureEnabled } from '@/lib/plans/feature-entitlement';
 
 export default async function AdminWebhooksPage({
   params,
@@ -29,6 +31,27 @@ export default async function AdminWebhooksPage({
 
   if (!['director', 'institution_admin', 'admin'].includes(profile.role)) {
     redirect('/login');
+  }
+
+  // Plan gate: webhooks is an Institution Enterprise feature. Mirror the API
+  // gate so the page shows an honest unavailable state instead of a manager
+  // whose requests would all return 503.
+  const planFeatures = await getActivePlanFeatures(supabase, profile.tenant_id);
+  if (!isPlanFeatureEnabled(planFeatures, 'webhooks')) {
+    return (
+      <div>
+        <div className="flex items-center justify-between mb-6">
+          <h1 className="text-2xl font-bold">Webhook Configuration</h1>
+          <Link
+            href={`/${tenantSlug}/admin`}
+            className="text-sm text-fg-primary hover:underline"
+          >
+            ← Back to Admin
+          </Link>
+        </div>
+        <PlanFeatureUnavailable tenantSlug={tenantSlug} featureLabel="Webhooks" />
+      </div>
+    );
   }
 
   // Fetch webhooks using service role (bypass RLS to read all)

@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import SSOManager from '@/components/SSOManager';
 import ErrorDisplay from '@/components/ErrorDisplay';
+import PlanFeatureUnavailable from '@/components/PlanFeatureUnavailable';
+import { getActivePlanFeatures, isPlanFeatureEnabled } from '@/lib/plans/feature-entitlement';
 
 export default async function AdminSsoPage({
   params,
@@ -29,6 +31,26 @@ export default async function AdminSsoPage({
 
   if (!['director', 'institution_admin', 'admin'].includes(profile.role)) {
     redirect('/login');
+  }
+
+  // Plan gate: SSO is an Institution Enterprise feature (same flag the API
+  // route checks). Show an honest unavailable state on other plans.
+  const planFeatures = await getActivePlanFeatures(supabase, profile.tenant_id);
+  if (!isPlanFeatureEnabled(planFeatures, 'sso')) {
+    return (
+      <div>
+        <div className="flex items-center justify-between mb-6">
+          <h1 className="text-2xl font-bold">SSO Configuration</h1>
+          <Link
+            href={`/${tenantSlug}/admin`}
+            className="text-sm text-fg-primary hover:underline"
+          >
+            ← Back to Admin
+          </Link>
+        </div>
+        <PlanFeatureUnavailable tenantSlug={tenantSlug} featureLabel="Single Sign-On" />
+      </div>
+    );
   }
 
   // Fetch SSO configs using service role (bypass RLS)
