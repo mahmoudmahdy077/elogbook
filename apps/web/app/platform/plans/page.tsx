@@ -12,7 +12,7 @@ export default async function PlatformPlansPage() {
   try {
     const adminClient = createServiceRoleClient();
     const { data: planRows, error: plansError } = await adminClient
-      .from('subscription_plans')
+      .from('subscription_plans') // tenant-scope-exempt: installation-global plan catalogue (platform operator page)
       .select('*')
       .order('price_monthly', { ascending: true });
     if (plansError) {
