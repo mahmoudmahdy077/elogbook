@@ -21,6 +21,7 @@ describe('AdminTabPanel AI section', () => {
       <AdminTabPanel
         tenantSlug="demo"
         tenantId="11111111-1111-1111-1111-111111111111"
+        tenantName="Demo Hospital"
         profileRole="institution_admin"
         templates={[]}
         users={[]}

@@ -17,13 +17,13 @@ export default async function AdminPage({ params }: { params: Promise<{ tenant: 
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('id, role, tenant_id, tenants!inner(slug)')
+    .select('id, role, tenant_id, tenants!inner(slug, name)')
     .eq('user_id', user.id)
     .single();
 
   if (!profile) redirect('/login');
 
-  const tenant = profile.tenants as unknown as { slug: string };
+  const tenant = profile.tenants as unknown as { slug: string; name: string };
   if (!tenant || tenant.slug !== tenantSlug) redirect('/login');
 
   if (!['director', 'institution_admin', 'admin'].includes(profile.role)) {
@@ -130,6 +130,7 @@ export default async function AdminPage({ params }: { params: Promise<{ tenant: 
       <AdminTabPanel
         tenantSlug={tenantSlug}
         tenantId={profile.tenant_id}
+        tenantName={tenant.name}
         profileRole={profile.role}
         templates={templates ?? []}
         users={users ?? []}
