@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "metric": "Lighthouse 13 desktop category scores (0-100), median across runs per public page",
+  "preset": "desktop",
+  "runs": 3,
+  "pages": ["/", "/login", "/pricing", "/privacy", "/terms", "/contact"],
+  "budgets": {
+    "performance": { "min": 50, "target": 90 },
+    "accessibility": { "min": 95 },
+    "best-practices": { "min": 90 },
+    "seo": { "min": 90 }
+  },
+  "notes": "Accessibility, best-practices and SEO targets from E5 fail the job when missed. Performance has an enforced regression floor of 50 (median of 3 runs is noisy on shared runners) while the E5 target of 90 is reported as a warning on pages still below it."
+}

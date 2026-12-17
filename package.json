@@ -63,7 +63,8 @@
     "functions:deploy": "supabase functions deploy generate-pdf && supabase functions deploy ai-insights && supabase functions deploy payment-webhook && supabase functions deploy create-checkout",
     "security:scan": "node scripts/security-audit.mjs && trivy image --severity CRITICAL --exit-code 1 --ignore-unfixed elogbook-web:scan",
     "release:verify": "pnpm check && pnpm build:web && pnpm security:scan",
-    "audit:wcag": "tsx scripts/wcag-audit.mts"
+    "audit:wcag": "tsx scripts/wcag-audit.mts",
+    "audit:lighthouse": "node apps/web/scripts/audit-lighthouse.mjs"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.0",
