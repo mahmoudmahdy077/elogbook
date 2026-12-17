@@ -8,6 +8,7 @@ import PaymentGatewayPanel from '@/components/PaymentGatewayPanel';
 import CompetencyManager from '@/components/CompetencyManager';
 import SubscriptionManager from '@/components/SubscriptionManager';
 import AIConfigPanel from '@/components/AIConfigPanel';
+import InstitutionSettingsPanel from '@/components/InstitutionSettingsPanel';
 
 interface GatewayConfig {
   id: string;
@@ -33,6 +34,7 @@ interface AiConfigData {
 interface AdminTabPanelProps {
   tenantSlug: string;
   tenantId: string;
+  tenantName: string;
   profileRole: string;
   templates: unknown[];
   users: unknown[];
@@ -44,6 +46,7 @@ interface AdminTabPanelProps {
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
+  { id: 'institution', label: 'Institution' },
   { id: 'templates', label: 'Case Templates' },
   { id: 'users', label: 'Users & Roles' },
   { id: 'subscriptions', label: 'Subscriptions' },
@@ -57,6 +60,7 @@ type TabId = (typeof TABS)[number]['id'];
 export default function AdminTabPanel({
   tenantSlug,
   tenantId,
+  tenantName,
   profileRole,
   templates,
   users,
@@ -164,6 +168,12 @@ export default function AdminTabPanel({
               ))}
             </div>
           </div>
+        </div>
+      )}
+
+      {activeTab === 'institution' && (
+        <div className="panel p-5">
+          <InstitutionSettingsPanel tenantSlug={tenantSlug} initialName={tenantName} />
         </div>
       )}
 
