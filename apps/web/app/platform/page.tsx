@@ -108,6 +108,9 @@ export default async function PlatformHomePage() {
         <div className="pf-head__meta" aria-label="Tenant counts">
           <span>{tenants.length} tenant{tenants.length === 1 ? '' : 's'}</span>
           <span>{suspended} suspended</span>
+          <a className="pf-inline-link" href="/platform/pages">
+            Public pages
+          </a>
         </div>
       </div>
 
