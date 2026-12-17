@@ -65,5 +65,5 @@ export function isPageLive(page: Pick<TenantPageSummary, 'published_revision_id'
 }
 
 export function pageStatusLabel(page: Pick<TenantPageSummary, 'published_revision_id'>): string {
-  return isPageLive(page) ? 'Live' : 'Draft only';
+  return isPageLive(page) ? 'Published' : 'Draft only';
 }

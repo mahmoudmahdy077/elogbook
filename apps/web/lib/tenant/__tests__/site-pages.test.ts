@@ -42,6 +42,6 @@ describe('tenant site-page helpers', () => {
 
   it('labels pages by publish state', () => {
     expect(pageStatusLabel({ published_revision_id: null })).toBe('Draft only');
-    expect(pageStatusLabel({ published_revision_id: 'rev-1' })).toBe('Live');
+    expect(pageStatusLabel({ published_revision_id: 'rev-1' })).toBe('Published');
   });
 });

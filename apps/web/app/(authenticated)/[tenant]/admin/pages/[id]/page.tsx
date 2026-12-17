@@ -49,7 +49,7 @@ export default async function TenantPageEditorPage({
         <div>
           <h1 className="text-2xl font-bold">Public page: {row.slug}</h1>
           <p className="mt-1 text-sm text-text-muted">
-            Locale {row.locale} · {pageStatusLabel(row)}. Drafts are never shown publicly.
+            Locale {row.locale} · {pageStatusLabel(row)}. Only published revisions are intended for public rendering.
           </p>
         </div>
         <Link href={`/${tenantSlug}/admin/pages`} className="text-sm text-fg-primary hover:underline">

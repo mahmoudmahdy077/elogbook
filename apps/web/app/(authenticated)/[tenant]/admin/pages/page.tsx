@@ -37,7 +37,7 @@ export default async function TenantPagesAdminPage({
         <div>
           <h1 className="text-2xl font-bold">Public Pages</h1>
           <p className="mt-1 text-sm text-text-muted">
-            Pages authored for {tenantSlug}. Drafts stay private until a revision is published.
+            Pages authored for {tenantSlug}. Saving creates a draft; publishing moves the published pointer.
           </p>
         </div>
         <Link href={`/${tenantSlug}/admin`} className="text-sm text-fg-primary hover:underline">

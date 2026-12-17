@@ -114,7 +114,7 @@ export default function TenantPageEditor({
         <div className="mb-3">
           <h2 id="tenant-revisions-title" className="text-lg font-semibold">Revisions</h2>
           <p className="mt-1 text-sm text-text-muted">
-            Publishing a revision makes it the live version; earlier revisions stay in the list.
+            Publishing a revision updates the published pointer; earlier revisions stay in the list.
           </p>
         </div>
         <ul className="divide-y divide-border">
@@ -127,7 +127,7 @@ export default function TenantPageEditor({
                 </p>
               </div>
               {r.id === publishedId ? (
-                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium">Live</span>
+                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium">Published</span>
               ) : (
                 <button
                   type="button"
