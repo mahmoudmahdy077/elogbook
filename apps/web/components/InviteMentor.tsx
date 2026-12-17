@@ -3,6 +3,13 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/components/Toast';
+import {
+  INVITABLE_ROLES,
+  INVITE_ROLE_HINT,
+  parseBulkInviteEmails,
+  summarizeBulkInvites,
+  type BulkInviteFailure,
+} from '@/lib/invites/bulk';
 
 interface InviteMentorProps {
   tenantSlug: string;
@@ -16,6 +23,8 @@ export default function InviteMentor({ tenantSlug }: InviteMentorProps) {
   const [bulkEmails, setBulkEmails] = useState('');
   const [mode, setMode] = useState<'single' | 'bulk'>('single');
   const [errors, setErrors] = useState<string[]>([]);
+  const [failures, setFailures] = useState<BulkInviteFailure[]>([]);
+  const [skipped, setSkipped] = useState<string[]>([]);
   const [successCount, setSuccessCount] = useState(0);
   const { show: showToast } = useToast();
   const router = useRouter();
@@ -54,12 +63,17 @@ export default function InviteMentor({ tenantSlug }: InviteMentorProps) {
 
   const handleBulkImport = async () => {
     setErrors([]);
+    setFailures([]);
     setSuccessCount(0);
 
-    const emails = bulkEmails
-      .split(/[\n,;]+/)
-      .map(e => e.trim())
-      .filter(e => e && e.includes('@'));
+    const parsed = parseBulkInviteEmails(bulkEmails);
+    const emails = parsed.valid;
+    const skippedList = [
+      ...parsed.invalid.map((raw) => `${raw} (invalid address)`),
+      ...(parsed.duplicates > 0 ? [`${parsed.duplicates} duplicate(s) ignored`] : []),
+      ...(parsed.overflow > 0 ? [`${parsed.overflow} over the ${emails.length}-address batch limit`] : []),
+    ];
+    setSkipped(skippedList);
 
     if (emails.length === 0) {
       setErrors(['No valid emails found']);
@@ -67,8 +81,8 @@ export default function InviteMentor({ tenantSlug }: InviteMentorProps) {
     }
 
     setLoading(true);
-    let success = 0;
-    let failed = 0;
+    const invited: string[] = [];
+    const failed: BulkInviteFailure[] = [];
 
     for (const emailAddr of emails) {
       try {
@@ -77,22 +91,27 @@ export default function InviteMentor({ tenantSlug }: InviteMentorProps) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: emailAddr, role, full_name: emailAddr.split('@')[0] }),
         });
-        if (res.ok) success++;
-        else failed++;
-      } catch {
-        failed++;
+        const payload = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+        if (res.ok) invited.push(emailAddr);
+        else failed.push({ email: emailAddr, error: payload.error ?? `Request failed (${res.status})` });
+      } catch (err) {
+        failed.push({
+          email: emailAddr,
+          error: err instanceof Error ? err.message : 'Network error',
+        });
       }
     }
 
-    setSuccessCount(success);
+    setSuccessCount(invited.length);
+    setFailures(failed);
     setLoading(false);
 
-    if (success > 0) {
-      showToast(`Successfully invited ${success} users`, 'success');
+    if (invited.length > 0) {
+      showToast(summarizeBulkInvites({ invited, failed }), 'success');
       router.refresh();
     }
-    if (failed > 0) {
-      setErrors([`${failed} emails failed to send`]);
+    if (failed.length > 0) {
+      setErrors([`${failed.length} emails failed to send`]);
     }
   };
 
@@ -106,7 +125,7 @@ export default function InviteMentor({ tenantSlug }: InviteMentorProps) {
     setInviteLink(link);
   };
 
-  const bulkCount = bulkEmails.split(/[\n,;]+/).filter(e => e.trim() && e.includes('@')).length;
+  const bulkCount = parseBulkInviteEmails(bulkEmails).valid.length;
 
   return (
     <section className="ap-panel" aria-labelledby="ap-invite-title">
@@ -172,12 +191,30 @@ export default function InviteMentor({ tenantSlug }: InviteMentorProps) {
       {errors.length > 0 && (
         <div className="ap-notice ap-notice--error" role="alert">
           {errors.map((e, i) => <p key={i}>{e}</p>)}
+          {failures.length > 0 && (
+            <ul>
+              {failures.map((failure) => (
+                <li key={failure.email}>
+                  {failure.email}: {failure.error}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {skipped.length > 0 && (
+        <div className="ap-notice ap-notice--warning" role="status">
+          <p className="ap-notice__title">Not sent</p>
+          <ul>
+            {skipped.map((item) => <li key={item}>{item}</li>)}
+          </ul>
         </div>
       )}
 
       {successCount > 0 && (
         <div className="ap-notice ap-notice--success" role="status">
-          Successfully invited {successCount} users
+          Successfully invited {successCount} {successCount === 1 ? 'user' : 'users'}
         </div>
       )}
 
@@ -204,11 +241,11 @@ export default function InviteMentor({ tenantSlug }: InviteMentorProps) {
               onChange={(e) => setRole(e.target.value)}
               className="ap-select"
             >
-              <option value="resident">Resident</option>
-              <option value="supervisor">Supervisor</option>
-              <option value="director">Director</option>
-              <option value="institution_admin">Institution Admin</option>
+              {INVITABLE_ROLES.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
             </select>
+            <p className="ap-hint">{INVITE_ROLE_HINT}</p>
           </div>
 
           <div className="ap-form-actions">
@@ -246,11 +283,11 @@ export default function InviteMentor({ tenantSlug }: InviteMentorProps) {
               onChange={(e) => setRole(e.target.value)}
               className="ap-select"
             >
-              <option value="resident">Resident</option>
-              <option value="supervisor">Supervisor</option>
-              <option value="director">Director</option>
-              <option value="institution_admin">Institution Admin</option>
+              {INVITABLE_ROLES.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
             </select>
+            <p className="ap-hint">{INVITE_ROLE_HINT}</p>
           </div>
 
           <div className="ap-form-actions">
