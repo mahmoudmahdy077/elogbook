@@ -79,6 +79,9 @@ SELECT is(
   'active',
   'active operator grants platform access'
 );
+-- Audit rows are read back as the test owner (postgres) because the table
+-- is intentionally denied to authenticated/anon.
+RESET ROLE;
 SELECT is(
   (SELECT count(*)::int FROM public.platform_audit_logs
    WHERE action = 'platform_admin_grant'
@@ -88,6 +91,7 @@ SELECT is(
   1,
   'grant writes one platform audit row with the actor'
 );
+SET LOCAL ROLE authenticated;
 
 -- 7. Unknown statuses are rejected.
 SELECT throws_ok(
@@ -103,6 +107,7 @@ SELECT is(
   'suspended',
   'operator can suspend another operator'
 );
+RESET ROLE;
 SELECT is(
   (SELECT count(*)::int FROM public.platform_audit_logs
    WHERE action = 'platform_admin_status'
@@ -112,6 +117,7 @@ SELECT is(
   1,
   'status change writes before/after audit state'
 );
+SET LOCAL ROLE authenticated;
 
 -- 10. With only one active operator left, self-revocation is refused.
 SELECT throws_ok(
@@ -120,11 +126,13 @@ SELECT throws_ok(
   'cannot remove the last active platform administrator',
   'last active operator cannot be revoked'
 );
+RESET ROLE;
 SELECT is(
   (SELECT status FROM public.platform_admins WHERE user_id = '00000000-0000-0000-0000-0000000e6b02'),
   'active',
   'last active operator row is unchanged after refusal'
 );
+SET LOCAL ROLE authenticated;
 
 -- 12. Missing operators return not found.
 SELECT throws_ok(
