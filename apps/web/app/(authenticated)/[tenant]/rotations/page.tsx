@@ -2,6 +2,7 @@ import { getAuthContext } from '@/lib/supabase/auth';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import RotationCalendar from '@/components/RotationCalendar';
+import { canManageRotations } from '@/lib/rotations/rotation-input';
 
 interface RotationRow {
   id: string;
@@ -11,6 +12,7 @@ interface RotationRow {
   end_date: string;
   site: string | null;
   resident_id: string;
+  supervisor_id: string | null;
   profiles: { full_name: string }[] | null;
 }
 
@@ -34,13 +36,13 @@ export default async function RotationsPage({
   const supabase = await createServerSupabase();
   const tenantId = auth.profile.tenant_id;
   const role = auth.profile.role;
-  const isDirector = role === 'director' || role === 'institution_admin' || role === 'admin';
+  const isDirector = canManageRotations(role);
   const isResident = role === 'resident';
 
   // Build rotations query
   let rotationsQuery = supabase
     .from('rotations')
-    .select('id, title, specialty, start_date, end_date, site, resident_id, profiles!inner(full_name)')
+    .select('id, title, specialty, start_date, end_date, site, resident_id, supervisor_id, profiles!inner(full_name)')
     .eq('tenant_id', tenantId);
 
   if (isResident) {
@@ -88,7 +90,7 @@ export default async function RotationsPage({
       residents={residents}
       tenantSlug={tenantSlug}
       tenantId={tenantId}
-      canEdit={role === 'director' || role === 'institution_admin' || role === 'admin'}
+      canEdit={isDirector}
       selectedResidentId={residentFilter ?? null}
     />
   );
