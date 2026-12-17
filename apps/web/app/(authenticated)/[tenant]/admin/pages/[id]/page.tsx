@@ -59,6 +59,7 @@ export default async function TenantPageEditorPage({
       <TenantPageEditor
         tenantSlug={tenantSlug}
         pageId={id}
+        pageSlug={row.slug}
         revisions={(revisions ?? []) as { id: string; status: string; created_at: string }[]}
         publishedId={row.published_revision_id}
         revisionsError={revisionsError ? 'Could not load revisions.' : null}

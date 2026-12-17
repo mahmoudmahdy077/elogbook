@@ -11,12 +11,14 @@ import {
 export default function TenantPageEditor({
   tenantSlug,
   pageId,
+  pageSlug,
   revisions,
   publishedId,
   revisionsError = null,
 }: {
   tenantSlug: string;
   pageId: string;
+  pageSlug?: string;
   revisions: TenantPageRevision[];
   publishedId: string | null;
   revisionsError?: string | null;
@@ -116,6 +118,16 @@ export default function TenantPageEditor({
           <p className="mt-1 text-sm text-text-muted">
             Publishing a revision updates the published pointer; earlier revisions stay in the list.
           </p>
+          {publishedId && pageSlug ? (
+            <a
+              href={`/p/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(pageSlug)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-block text-sm text-fg-primary hover:underline"
+            >
+              Open public page
+            </a>
+          ) : null}
         </div>
         <ul className="divide-y divide-border">
           {revisions.map((r) => (

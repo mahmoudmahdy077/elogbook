@@ -36,6 +36,18 @@ describe('TenantPagesPanel', () => {
     expect(link?.getAttribute('href')).toBe(`/demo/admin/pages/${PAGE.id}`);
   });
 
+  it('links published pages to their public tenant URL only', () => {
+    render(
+      <TenantPagesPanel
+        tenantSlug="demo"
+        initialPages={[PAGE, { ...PAGE, id: 'page-live', slug: 'handbook', published_revision_id: 'rev-1' }]}
+      />,
+    );
+    const links = screen.getAllByText('Open public page');
+    expect(links).toHaveLength(1);
+    expect(links[0].closest('a')?.getAttribute('href')).toBe('/p/demo/handbook');
+  });
+
   it('shows an empty state when the tenant has no pages', () => {
     render(<TenantPagesPanel tenantSlug="demo" initialPages={[]} />);
     expect(screen.getByText('No public pages yet.')).toBeTruthy();

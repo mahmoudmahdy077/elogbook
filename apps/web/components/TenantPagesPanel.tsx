@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  isPageLive,
   pageStatusLabel,
   validateNewPageInput,
   type TenantPageSummary,
@@ -138,12 +139,24 @@ export default function TenantPagesPanel({
                     Locale {page.locale} · {pageStatusLabel(page)}
                   </p>
                 </div>
-                <Link
-                  href={`/${tenantSlug}/admin/pages/${page.id}`}
-                  className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-backdrop"
-                >
-                  Open editor
-                </Link>
+                <div className="flex flex-wrap items-center gap-2">
+                  {isPageLive(page) ? (
+                    <a
+                      href={`/p/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(page.slug)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-backdrop"
+                    >
+                      Open public page
+                    </a>
+                  ) : null}
+                  <Link
+                    href={`/${tenantSlug}/admin/pages/${page.id}`}
+                    className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-backdrop"
+                  >
+                    Open editor
+                  </Link>
+                </div>
               </li>
             ))}
           </ul>
