@@ -111,6 +111,9 @@ export default async function PlatformHomePage() {
           <a className="pf-inline-link" href="/platform/pages">
             Public pages
           </a>
+          <a className="pf-inline-link" href="/platform/plans">
+            Plans
+          </a>
         </div>
       </div>
 
