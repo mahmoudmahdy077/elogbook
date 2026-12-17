@@ -3,7 +3,8 @@
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
-import RotationForm from '@/components/RotationForm';
+import RotationForm, { type EditableRotation } from '@/components/RotationForm';
+import { createClient } from '@/lib/supabase/client';
 
 interface Rotation {
   id: string;
@@ -13,6 +14,7 @@ interface Rotation {
   end_date: string;
   site: string | null;
   resident_id: string;
+  supervisor_id?: string | null;
   profiles?: { full_name: string } | null;
 }
 
@@ -67,10 +69,34 @@ export default function RotationCalendar({
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedRotation, setSelectedRotation] = useState<Rotation | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [formRotation, setFormRotation] = useState<EditableRotation | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
   const router = useRouter();
   const [residentFilter, setResidentFilter] = useState<string>(
     selectedResidentId ?? ''
   );
+
+  async function handleCancelRotation(rotation: Rotation) {
+    if (!window.confirm(`Cancel rotation "${rotation.title}"? This cannot be undone.`)) {
+      return;
+    }
+    setCancelling(true);
+    setActionError(null);
+    const supabase = createClient();
+    const { error } = await supabase
+      .from('rotations')
+      .delete()
+      .eq('id', rotation.id)
+      .eq('tenant_id', tenantId);
+    setCancelling(false);
+    if (error) {
+      setActionError(error.message);
+      return;
+    }
+    setSelectedRotation(null);
+    router.refresh();
+  }
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
@@ -240,7 +266,10 @@ export default function RotationCalendar({
           {canEdit && (
             <button
               type="button"
-              onClick={() => setShowForm(true)}
+              onClick={() => {
+                setFormRotation(null);
+                setShowForm(true);
+              }}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-primary text-text-on-primary text-sm font-medium hover:opacity-90 transition-opacity"
             >
               <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor">
@@ -251,6 +280,12 @@ export default function RotationCalendar({
           )}
         </div>
       </div>
+
+      {actionError && (
+        <div role="alert" className="rounded-xl border border-fg-danger/40 bg-fg-danger/10 px-4 py-3 text-sm text-fg-danger">
+          {actionError}
+        </div>
+      )}
 
       {/* Calendar Grid */}
       <div className="bg-surface-solid rounded-2xl border border-border overflow-hidden">
@@ -368,6 +403,39 @@ export default function RotationCalendar({
                 )}
               </div>
 
+              {canEdit && (
+                <div className="flex gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormRotation({
+                        id: selectedRotation.id,
+                        title: selectedRotation.title,
+                        specialty: selectedRotation.specialty,
+                        start_date: selectedRotation.start_date,
+                        end_date: selectedRotation.end_date,
+                        site: selectedRotation.site,
+                        resident_id: selectedRotation.resident_id,
+                        supervisor_id: selectedRotation.supervisor_id ?? null,
+                      });
+                      setSelectedRotation(null);
+                      setShowForm(true);
+                    }}
+                    className="flex-1 rounded-full border border-border px-4 py-2.5 text-center text-sm font-medium text-text-secondary hover:bg-neutral-dark transition-colors"
+                  >
+                    Edit Rotation
+                  </button>
+                  <button
+                    type="button"
+                    disabled={cancelling}
+                    onClick={() => handleCancelRotation(selectedRotation)}
+                    className="flex-1 rounded-full border border-fg-danger/40 px-4 py-2.5 text-center text-sm font-medium text-fg-danger hover:bg-fg-danger/10 transition-colors disabled:opacity-50"
+                  >
+                    {cancelling ? 'Cancelling...' : 'Cancel Rotation'}
+                  </button>
+                </div>
+              )}
+
               <div className="flex gap-2 pt-2">
                 <button
                   type="button"
@@ -383,8 +451,10 @@ export default function RotationCalendar({
       </AnimatePresence>
     <RotationForm
         isOpen={showForm}
+        rotation={formRotation}
         onClose={() => {
           setShowForm(false);
+          setFormRotation(null);
           router.refresh();
         }}
         tenantId={tenantId}

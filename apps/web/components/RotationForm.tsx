@@ -4,12 +4,25 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createClient } from '@/lib/supabase/client';
 import ErrorDisplay from '@/components/ErrorDisplay';
+import { buildRotationPayload, validateRotationInput } from '@/lib/rotations/rotation-input';
+
+export interface EditableRotation {
+  id: string;
+  title: string;
+  specialty: string;
+  start_date: string;
+  end_date: string;
+  site: string | null;
+  resident_id: string;
+  supervisor_id?: string | null;
+}
 
 interface RotationFormProps {
   isOpen: boolean;
   onClose: () => void;
   tenantId: string;
   residentId?: string;
+  rotation?: EditableRotation | null;
 }
 
 export default function RotationForm({
@@ -17,6 +30,7 @@ export default function RotationForm({
   onClose,
   tenantId,
   residentId,
+  rotation,
 }: RotationFormProps) {
   const supabase = createClient();
 
@@ -32,18 +46,18 @@ export default function RotationForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Reset form on open
+  // Reset or prefill form on open
   useEffect(() => {
     if (isOpen) {
-      setTitle('');
-      setSpecialty('');
-      setStartDate('');
-      setEndDate('');
-      setSite('');
-      setSupervisorId('');
+      setTitle(rotation?.title ?? '');
+      setSpecialty(rotation?.specialty ?? '');
+      setStartDate(rotation?.start_date ?? '');
+      setEndDate(rotation?.end_date ?? '');
+      setSite(rotation?.site ?? '');
+      setSupervisorId(rotation?.supervisor_id ?? '');
       setError(null);
     }
-  }, [isOpen]);
+  }, [isOpen, rotation]);
 
   // Load supervisors for the tenant
   useEffect(() => {
@@ -64,44 +78,48 @@ export default function RotationForm({
     e.preventDefault();
     setError(null);
 
-    if (!title.trim()) {
-      setError('Title is required.');
-      return;
-    }
-    if (!startDate) {
-      setError('Start date is required.');
-      return;
-    }
-    if (!endDate) {
-      setError('End date is required.');
-      return;
-    }
-    if (new Date(endDate) < new Date(startDate)) {
-      setError('End date must be after start date.');
-      return;
-    }
-    if (!residentId) {
-      setError('Resident is required.');
+    const effectiveResidentId = rotation?.resident_id ?? residentId ?? '';
+    const validationError = validateRotationInput(
+      {
+        title,
+        specialty,
+        startDate,
+        endDate,
+        site,
+        supervisorId,
+        residentId: effectiveResidentId,
+      },
+    );
+    if (validationError) {
+      setError(validationError);
       return;
     }
 
     setSaving(true);
 
-    const { error: insertError } = await supabase.from('rotations').insert({
-      tenant_id: tenantId,
-      resident_id: residentId,
-      title: title.trim(),
-      specialty: specialty.trim(),
-      start_date: startDate,
-      end_date: endDate,
-      site: site.trim() || null,
-      supervisor_id: supervisorId || null,
+    const payload = buildRotationPayload({
+      tenantId,
+      residentId: effectiveResidentId,
+      title,
+      specialty,
+      startDate,
+      endDate,
+      site,
+      supervisorId,
     });
+
+    const { error: saveError } = rotation
+      ? await supabase
+          .from('rotations')
+          .update(payload)
+          .eq('id', rotation.id)
+          .eq('tenant_id', tenantId)
+      : await supabase.from('rotations').insert(payload);
 
     setSaving(false);
 
-    if (insertError) {
-      setError(insertError.message);
+    if (saveError) {
+      setError(saveError.message);
       return;
     }
 
@@ -128,7 +146,7 @@ export default function RotationForm({
           >
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-lg font-semibold text-text-primary">
-                New Rotation
+                {rotation ? 'Edit Rotation' : 'New Rotation'}
               </h2>
               <button
                 type="button"
@@ -266,7 +284,7 @@ export default function RotationForm({
                       : 'hover:opacity-90'
                   }`}
                 >
-                  {saving ? 'Saving...' : 'Create Rotation'}
+                  {saving ? 'Saving...' : rotation ? 'Save Changes' : 'Create Rotation'}
                 </button>
               </div>
             </form>
