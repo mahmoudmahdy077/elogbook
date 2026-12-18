@@ -1,9 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// T24: platform editorial API. Tenant operators are denied; drafts
-// validate; publish is pointer-moving with optimistic concurrency.
+// T24 + S5-L13: platform editorial API. Tenant operators are denied; drafts
+// validate; mutations run through audited SECURITY DEFINER RPCs; publish is
+// pointer-moving with optimistic concurrency.
 
-vi.mock('@/lib/supabase/server', () => ({ createServerSupabase: vi.fn(async () => ({})) }));
+const { serverRpc } = vi.hoisted(() => ({ serverRpc: vi.fn() }));
+
+vi.mock('@/lib/supabase/server', () => ({
+  createServerSupabase: vi.fn(async () => ({ rpc: serverRpc })),
+}));
 vi.mock('@/lib/supabase/require-platform-admin', () => ({ requirePlatformAdmin: vi.fn() }));
 vi.mock('@/lib/supabase/admin', () => ({ createServiceRoleClient: vi.fn() }));
 
@@ -36,13 +41,24 @@ interface Fixture {
   pageSingle?: Record<string, unknown> | null;
   revisions?: Record<string, unknown>[];
   revisionSingle?: Record<string, unknown> | null;
-  calls?: { update: unknown[]; insert: unknown[]; audit: unknown[] };
+  rpcError?: { message: string; code?: string } | null;
+  rpcResult?: unknown;
 }
 
 function mockAdmin(fx: Fixture = {}) {
-  const calls = (fx.calls = { update: [] as unknown[], insert: [] as unknown[], audit: [] as unknown[] });
-  const awaitable = (value: unknown) => ({
-    then: (resolve: (v: unknown) => void) => resolve(value),
+  serverRpc.mockReset();
+  serverRpc.mockImplementation(async (fn: string) => {
+    if (fx.rpcError) return { data: null, error: fx.rpcError };
+    if (fn === 'platform_create_web_page') {
+      return { data: fx.rpcResult ?? { page: { id: 'page-new', slug: 'about', locale: 'en' }, revision: { id: 'rev-new' } }, error: null };
+    }
+    if (fn === 'platform_save_web_page_draft') {
+      return { data: fx.rpcResult ?? { revision: { id: 'rev-new' } }, error: null };
+    }
+    if (fn === 'platform_publish_web_page') {
+      return { data: fx.rpcResult ?? { published_revision_id: 'rev-new' }, error: null };
+    }
+    return { data: null, error: { message: `unexpected rpc ${fn}` } };
   });
   const selectChain = (rows: unknown) => {
     const chain: Record<string, (...a: never[]) => unknown> = {};
@@ -53,60 +69,23 @@ function mockAdmin(fx: Fixture = {}) {
     return chain;
   };
   vi.mocked(createServiceRoleClient).mockReturnValue({
-    rpc: vi.fn(async (fn: string, args: Record<string, unknown>) => {
-      if (fn === 'publish_site_page') {
-        const expectationSet = (args as { p_expectation_set?: boolean }).p_expectation_set;
-        const expected = (args as { p_expected_pointer?: string | null }).p_expected_pointer ?? null;
-        const page = (fx.pageSingle ?? null) as { published_revision_id?: string | null } | null;
-        const current = page?.published_revision_id ?? null;
-        if (expectationSet && expected !== current) {
-          return { error: { message: 'pointer_conflict', code: 'P0003' } };
-        }
-        calls.update.push({ rpc: fn, args });
-        return { error: null };
-      }
-      return { error: null };
-    }),
     from: vi.fn((table: string) => {
       if (table === 'site_pages') {
         return {
           select: vi.fn(() => selectChain(fx.pages ?? (fx.pageSingle ? [fx.pageSingle] : []))),
-          insert: vi.fn((row: unknown) => {
-            calls.insert.push(row);
-            return { select: () => ({ single: () => Promise.resolve({ data: { id: 'page-new', ...(row as object) }, error: null }) }) };
-          }),
-          update: vi.fn((row: unknown) => {
-            calls.update.push(row);
-            return { eq: () => Promise.resolve({ error: null }) };
-          }),
         };
       }
       if (table === 'site_page_revisions') {
         return {
           select: vi.fn(() => selectChain(fx.revisions ?? (fx.revisionSingle ? [fx.revisionSingle] : []))),
-          insert: vi.fn((row: unknown) => {
-            calls.insert.push(row);
-            return { select: () => ({ single: () => Promise.resolve({ data: { id: 'rev-new', ...(row as object) }, error: null }) }) };
-          }),
-          update: vi.fn((row: unknown) => {
-            calls.update.push(row);
-            return { eq: () => Promise.resolve({ error: null }) };
-          }),
         };
       }
-      return {
-        insert: vi.fn((row: unknown) => {
-          calls.audit.push(row);
-          return Promise.resolve({ error: null });
-        }),
-      };
+      return {};
     }),
   } as never);
-  void awaitable;
-  return calls;
 }
 
-describe('platform pages API (T24)', () => {
+describe('platform pages API (T24 + S5-L13 audited RPCs)', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('denies non-operators on every endpoint', async () => {
@@ -118,35 +97,55 @@ describe('platform pages API (T24)', () => {
     expect((await publishPost(req({ revision_id: 'r' }), pageCtx('p'))).status).toBe(403);
   });
 
-  it('rejects bad slugs and invalid content on create', async () => {
+  it('rejects bad slugs and invalid content on create without calling the RPC', async () => {
     vi.mocked(requirePlatformAdmin).mockResolvedValue(OPERATOR);
     mockAdmin();
     expect((await createPost(req({ slug: 'Bad Slug!' }))).status).toBe(400);
     expect(
       (await createPost(req({ slug: 'ok', content: { blocks: [{ type: 'nope' }] } }))).status,
     ).toBe(400);
+    expect(serverRpc).not.toHaveBeenCalled();
   });
 
-  it('creates pages with an initial draft and audits', async () => {
+  it('creates pages with an initial draft through the audited RPC', async () => {
     vi.mocked(requirePlatformAdmin).mockResolvedValue(OPERATOR);
-    const calls = mockAdmin();
+    mockAdmin();
     const res = await createPost(
-      req({ slug: 'about', content: { blocks: [{ type: 'text', body: 'hi' }] } }),
+      req({ slug: 'about', locale: 'en-US', content: { blocks: [{ type: 'text', body: 'hi' }] } }),
     );
     expect(res.status).toBe(201);
-    expect(calls.audit.length).toBe(1);
+    expect(serverRpc).toHaveBeenCalledWith('platform_create_web_page', {
+      p_slug: 'about',
+      p_locale: 'en-US',
+      p_content: { blocks: [{ type: 'text', body: 'hi' }] },
+    });
+    const body = await res.json();
+    expect(body.page.id).toBe('page-new');
+    expect(body.revision.id).toBe('rev-new');
   });
 
-  it('saves validated drafts only', async () => {
+  it('maps duplicate page conflicts to 409', async () => {
     vi.mocked(requirePlatformAdmin).mockResolvedValue(OPERATOR);
-    mockAdmin({ pageSingle: { id: 'p1' } });
+    mockAdmin({ rpcError: { message: 'duplicate key value violates unique constraint', code: '23505' } });
+    const res = await createPost(req({ slug: 'about' }));
+    expect(res.status).toBe(409);
+  });
+
+  it('saves validated drafts through the audited RPC only', async () => {
+    vi.mocked(requirePlatformAdmin).mockResolvedValue(OPERATOR);
+    mockAdmin();
     const bad = await saveDraft(req({ content: { blocks: [{ type: 'text', body: '<b>x</b>' }] } }), pageCtx('p1'));
     expect(bad.status).toBe(400);
+    expect(serverRpc).not.toHaveBeenCalled();
     const good = await saveDraft(req({ content: { blocks: [{ type: 'text', body: 'hello' }] } }), pageCtx('p1'));
     expect(good.status).toBe(201);
+    expect(serverRpc).toHaveBeenCalledWith('platform_save_web_page_draft', {
+      p_page_id: 'p1',
+      p_content: { blocks: [{ type: 'text', body: 'hello' }] },
+    });
   });
 
-  it('publishes with pointer move and archive; stale editors get 409', async () => {
+  it('publishes through the atomic audited RPC; stale editors get 409', async () => {
     vi.mocked(requirePlatformAdmin).mockResolvedValue(OPERATOR);
     mockAdmin({
       pageSingle: { id: 'p1', published_revision_id: 'rev-old' },
@@ -157,12 +156,32 @@ describe('platform pages API (T24)', () => {
       pageCtx('p1'),
     );
     expect(okRes.status).toBe(200);
+    expect(serverRpc).toHaveBeenCalledWith('platform_publish_web_page', {
+      p_page_id: 'p1',
+      p_revision_id: 'rev-new',
+      p_expected_pointer: 'rev-old',
+      p_expectation_set: true,
+    });
 
     const stale = await publishPost(
       req({ revision_id: 'rev-new', expected_current_revision_id: 'rev-ancient' }),
       pageCtx('p1'),
     );
     expect(stale.status).toBe(409);
+  });
+
+  it('maps an RPC pointer conflict to 409', async () => {
+    vi.mocked(requirePlatformAdmin).mockResolvedValue(OPERATOR);
+    mockAdmin({
+      pageSingle: { id: 'p1', published_revision_id: 'rev-old' },
+      revisionSingle: { id: 'rev-new', content: { blocks: [{ type: 'text', body: 'v2' }] }, status: 'draft' },
+      rpcError: { message: 'pointer_conflict', code: 'P0003' },
+    });
+    const res = await publishPost(
+      req({ revision_id: 'rev-new', expected_current_revision_id: 'rev-old' }),
+      pageCtx('p1'),
+    );
+    expect(res.status).toBe(409);
   });
 
   it('refuses to publish revisions that no longer validate', async () => {
@@ -173,5 +192,6 @@ describe('platform pages API (T24)', () => {
     });
     const res = await publishPost(req({ revision_id: 'rev-x' }), pageCtx('p1'));
     expect(res.status).toBe(400);
+    expect(serverRpc).not.toHaveBeenCalled();
   });
 });

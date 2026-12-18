@@ -19,7 +19,8 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id: pageId } = await params;
-  const platform = await requirePlatformAdmin(await createServerSupabase());
+  const supabase = await createServerSupabase();
+  const platform = await requirePlatformAdmin(supabase);
   if (!platform.ok) {
     return NextResponse.json({ error: platform.error }, { status: platform.status });
   }
@@ -68,17 +69,15 @@ export async function POST(
     return NextResponse.json({ error: `Revision no longer validates: ${validation.errors.join('; ')}` }, { status: 400 });
   }
 
-  // M8 atomic CAS: single RPC locks the page row, checks the expected
-  // pointer, archives/publishes/moves/audits in one transaction.
-  // Concurrent publishers converge — exactly one wins, the other gets 409.
+  // Atomic CAS + platform audit: single RPC locks the platform-scope page
+  // row, checks the expected pointer, archives/publishes/moves and writes
+  // the platform_audit_logs row in one transaction (fail closed).
   const expectationSet = body.expected_current_revision_id !== undefined;
-  const { error: rpcError } = await adminClient.rpc('publish_site_page', {
+  const { error: rpcError } = await supabase.rpc('platform_publish_web_page', {
     p_page_id: pageId,
     p_revision_id: rev.id,
     p_expected_pointer: body.expected_current_revision_id ?? null,
     p_expectation_set: expectationSet,
-    p_actor: platform.user.id,
-    p_tenant_id: (platform.profile as { tenant_id: string }).tenant_id,
   });
   if (rpcError) {
     const msg = rpcError.message ?? '';
@@ -87,6 +86,9 @@ export async function POST(
         { error: 'Page was published since you loaded it; reload and retry' },
         { status: 409 },
       );
+    }
+    if (/revision_mismatch|revision_not_found|page not found/i.test(msg)) {
+      return NextResponse.json({ error: msg || 'Revision not found' }, { status: 404 });
     }
     return NextResponse.json({ error: msg || 'Publish failed' }, { status: 500 });
   }

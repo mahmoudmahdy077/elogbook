@@ -42,7 +42,8 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const platform = await requirePlatformAdmin(await createServerSupabase());
+  const supabase = await createServerSupabase();
+  const platform = await requirePlatformAdmin(supabase);
   if (!platform.ok) {
     return NextResponse.json({ error: platform.error }, { status: platform.status });
   }
@@ -59,23 +60,18 @@ export async function PUT(
     return NextResponse.json({ error: validation.errors.join('; ') }, { status: 400 });
   }
 
-  const adminClient = createServiceRoleClient();
-  const { data: page } = await adminClient
-    .from('site_pages')
-    .select('id')
-    .eq('id', id)
-    .eq('scope', 'platform')
-    .single();
-  if (!page) return NextResponse.json({ error: 'Page not found' }, { status: 404 });
-
-  const { data: revision, error } = await adminClient
-    .from('site_page_revisions')
-    .insert({ page_id: id, content: body.content, status: 'draft', author_id: platform.user.id })
-    .select('id')
-    .single();
-  if (error || !revision) {
-    return NextResponse.json({ error: error?.message ?? 'Draft failed' }, { status: 500 });
+  // Draft revision + platform audit row in one transaction; the RPC also
+  // constrains the page to platform scope.
+  const { data, error } = await supabase.rpc('platform_save_web_page_draft', {
+    p_page_id: id,
+    p_content: body.content,
+  });
+  if (error) {
+    const message = error.message ?? 'Draft failed';
+    const code = (error as { code?: string }).code;
+    const status = code === 'P0002' || /page not found/i.test(message) ? 404 : 500;
+    return NextResponse.json({ error: message }, { status });
   }
 
-  return NextResponse.json({ revision }, { status: 201 });
+  return NextResponse.json(data, { status: 201 });
 }
