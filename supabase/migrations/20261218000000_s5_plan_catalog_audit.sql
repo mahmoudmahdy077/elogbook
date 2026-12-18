@@ -93,10 +93,10 @@ BEGIN
 
     INSERT INTO public.subscription_plans
       (name, slug, price_monthly, features, tenant_type, max_residents,
-       stripe_price_id, is_custom, created_by, updated_at)
+       stripe_price_id, is_custom, created_by)
     VALUES
       (v_name, v_slug, p_price_monthly, v_features, v_tenant_type, p_max_residents,
-       v_stripe, TRUE, v_actor, now())
+       v_stripe, TRUE, v_actor)
     RETURNING * INTO v_new;
 
     IF p_custom_features IS NOT NULL THEN
@@ -161,8 +161,7 @@ BEGIN
       features = v_features,
       tenant_type = v_tenant_type,
       max_residents = p_max_residents,
-      stripe_price_id = v_stripe,
-      updated_at = now()
+      stripe_price_id = v_stripe
   WHERE id = p_id
   RETURNING * INTO v_new;
 
