@@ -136,27 +136,28 @@ SELECT is(
   2,
   'two audit rows recorded for two toggles'
 );
+-- now() is constant inside the test transaction, so both audit rows share
+-- created_at; select the re-enable row by its content instead of ordering by time.
 SELECT is(
   (SELECT (after_state ->> 'reason')
    FROM public.platform_audit_logs
    WHERE actor_user_id = '00000000-0000-0000-0000-0000000f6b01'
      AND action = 'platform_web_feature_flag_update'
      AND resource_id = 'benchmarks'
-   ORDER BY created_at DESC, id DESC
-   LIMIT 1),
+     AND (after_state ->> 'enabled')::boolean = true),
   'resolved',
-  'latest audit row keeps the operator reason'
+  're-enable audit row keeps the operator reason'
 );
 SELECT is(
-  (SELECT (before_state ->> 'enabled')::boolean
+  (SELECT count(*)::int
    FROM public.platform_audit_logs
    WHERE actor_user_id = '00000000-0000-0000-0000-0000000f6b01'
      AND action = 'platform_web_feature_flag_update'
      AND resource_id = 'benchmarks'
-   ORDER BY created_at DESC, id DESC
-   LIMIT 1),
-  false,
-  'latest audit row records the previous state'
+     AND (after_state ->> 'enabled')::boolean = true
+     AND (before_state ->> 'enabled')::boolean = false),
+  1,
+  're-enable audit row records previous state disabled and new state enabled'
 );
 
 SELECT * FROM finish();
