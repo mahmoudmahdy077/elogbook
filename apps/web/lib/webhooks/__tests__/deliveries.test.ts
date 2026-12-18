@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   ALL_DELIVERY_FILTERS,
+  deliveryDateRangeBounds,
   deliveriesPageRange,
   deliveryEventOptions,
   deliveryEventTypes,
@@ -8,6 +9,7 @@ import {
   deliveryOutcomeLabel,
   filterWebhookDeliveries,
   hasDeliveryFilters,
+  isValidDateOnly,
   MAX_DELIVERIES_PAGE,
   parseDeliveriesPage,
   parseDeliveryHistoryParams,
@@ -145,23 +147,60 @@ describe('webhook delivery helpers', () => {
   it('parses URL filter params safely and ignores invalid values', () => {
     expect(parseDeliveryHistoryParams()).toEqual({ page: 1, ...ALL_DELIVERY_FILTERS });
     expect(
-      parseDeliveryHistoryParams({ page: '2', webhook: WH, result: 'failed', event: 'case.approved' }),
+      parseDeliveryHistoryParams({
+        page: '2',
+        webhook: WH,
+        result: 'failed',
+        event: 'case.approved',
+        from: '2026-12-01',
+        to: '2026-12-18',
+      }),
     ).toEqual({
       page: 2,
       webhookId: WH,
       onlyDeleted: false,
       outcome: 'failed',
       eventType: 'case.approved',
+      from: '2026-12-01',
+      to: '2026-12-18',
     });
     expect(parseDeliveryHistoryParams({ webhook: '__deleted__' })).toMatchObject({
       webhookId: null,
       onlyDeleted: true,
+      from: null,
+      to: null,
     });
     expect(
       parseDeliveryHistoryParams({ webhook: 'bad-id', result: 'maybe', event: 'x'.repeat(101), page: '0' }),
     ).toEqual({ page: 1, ...ALL_DELIVERY_FILTERS });
+    expect(
+      parseDeliveryHistoryParams({
+        from: '2026-02-30',
+        to: 'not-a-date',
+      }),
+    ).toMatchObject({ from: null, to: null });
+    expect(parseDeliveryHistoryParams({ from: '2024-02-29' })).toMatchObject({ from: '2024-02-29', to: null });
     expect(parseDeliveryHistoryParams({ event: [' case.submitted ', 'case.rejected'] })).toMatchObject({
       eventType: 'case.submitted',
+    });
+  });
+
+  it('validates calendar dates and converts inclusive UTC bounds', () => {
+    expect(isValidDateOnly('2026-12-18')).toBe(true);
+    expect(isValidDateOnly('2024-02-29')).toBe(true);
+    expect(isValidDateOnly('2026-02-29')).toBe(false);
+    expect(isValidDateOnly('2026-02-30')).toBe(false);
+    expect(isValidDateOnly('2026-13-01')).toBe(false);
+    expect(isValidDateOnly('18-12-2026')).toBe(false);
+    expect(isValidDateOnly(null)).toBe(false);
+    expect(deliveryDateRangeBounds('2026-12-01', '2026-12-18')).toEqual({
+      fromIso: '2026-12-01T00:00:00.000Z',
+      toIso: '2026-12-18T23:59:59.999Z',
+    });
+    expect(deliveryDateRangeBounds('bad', null)).toEqual({ fromIso: null, toIso: null });
+    expect(deliveryDateRangeBounds('2026-12-18', '2026-12-01')).toEqual({
+      fromIso: '2026-12-18T00:00:00.000Z',
+      toIso: '2026-12-01T23:59:59.999Z',
     });
   });
 
@@ -171,6 +210,8 @@ describe('webhook delivery helpers', () => {
     expect(hasDeliveryFilters({ ...ALL_DELIVERY_FILTERS, onlyDeleted: true })).toBe(true);
     expect(hasDeliveryFilters({ ...ALL_DELIVERY_FILTERS, outcome: 'failed' })).toBe(true);
     expect(hasDeliveryFilters({ ...ALL_DELIVERY_FILTERS, eventType: 'case.approved' })).toBe(true);
+    expect(hasDeliveryFilters({ ...ALL_DELIVERY_FILTERS, from: '2026-12-01' })).toBe(true);
+    expect(hasDeliveryFilters({ ...ALL_DELIVERY_FILTERS, to: '2026-12-18' })).toBe(true);
   });
 
   it('builds history links that preserve filters across pages', () => {
@@ -179,10 +220,26 @@ describe('webhook delivery helpers', () => {
     expect(
       webhooksHistoryHref(
         'demo',
-        { webhookId: WH, onlyDeleted: false, outcome: 'failed', eventType: 'case.approved' },
+        {
+          webhookId: WH,
+          onlyDeleted: false,
+          outcome: 'failed',
+          eventType: 'case.approved',
+          from: '2026-12-01',
+          to: '2026-12-18',
+        },
         2,
       ),
-    ).toBe(`/demo/admin/webhooks?webhook=${WH}&result=failed&event=case.approved&page=2`);
+    ).toBe(
+      `/demo/admin/webhooks?webhook=${WH}&result=failed&event=case.approved&from=2026-12-01&to=2026-12-18&page=2`,
+    );
+    expect(
+      webhooksHistoryHref(
+        'demo',
+        { ...ALL_DELIVERY_FILTERS, from: 'bad', to: '2026-12-18' },
+        1,
+      ),
+    ).toBe('/demo/admin/webhooks?to=2026-12-18');
     expect(
       webhooksHistoryHref('demo', { ...ALL_DELIVERY_FILTERS, onlyDeleted: true }, Number.NaN),
     ).toBe('/demo/admin/webhooks?webhook=__deleted__');

@@ -656,6 +656,26 @@ export default function WebhookManager({
                   ))}
                 </select>
               </label>
+              <label className="text-xs text-text-muted">
+                From date
+                <input
+                  type="date"
+                  name="from"
+                  aria-label="Filter from date"
+                  defaultValue={deliveryFilters.from ?? ''}
+                  className="block mt-1 text-xs bg-surface border border-border rounded px-2 py-1"
+                />
+              </label>
+              <label className="text-xs text-text-muted">
+                To date
+                <input
+                  type="date"
+                  name="to"
+                  aria-label="Filter to date"
+                  defaultValue={deliveryFilters.to ?? ''}
+                  className="block mt-1 text-xs bg-surface border border-border rounded px-2 py-1"
+                />
+              </label>
               <button
                 type="submit"
                 className="rounded-full bg-fg-primary text-bg px-3 py-1 text-xs font-medium hover:opacity-90 transition-opacity"

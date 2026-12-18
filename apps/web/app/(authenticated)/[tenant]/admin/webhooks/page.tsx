@@ -7,6 +7,7 @@ import ErrorDisplay from '@/components/ErrorDisplay';
 import PlanFeatureUnavailable from '@/components/PlanFeatureUnavailable';
 import { getActivePlanFeatures, isPlanFeatureEnabled } from '@/lib/plans/feature-entitlement';
 import {
+  deliveryDateRangeBounds,
   deliveriesPageRange,
   deliveryEventOptions,
   parseDeliveryHistoryParams,
@@ -16,7 +17,7 @@ import {
 } from '@/lib/webhooks/deliveries';
 
 type WebhooksSearchParams = Record<
-  'page' | 'webhook' | 'result' | 'event',
+  'page' | 'webhook' | 'result' | 'event' | 'from' | 'to',
   string | string[]
 >;
 
@@ -145,6 +146,13 @@ export default async function AdminWebhooksPage({
   if (deliveriesQuery.eventType) {
     deliveriesQueryBuilder = deliveriesQueryBuilder.eq('event_type', deliveriesQuery.eventType);
   }
+  const deliveryBounds = deliveryDateRangeBounds(deliveriesQuery.from, deliveriesQuery.to);
+  if (deliveryBounds.fromIso) {
+    deliveriesQueryBuilder = deliveriesQueryBuilder.gte('attempted_at', deliveryBounds.fromIso);
+  }
+  if (deliveryBounds.toIso) {
+    deliveriesQueryBuilder = deliveriesQueryBuilder.lte('attempted_at', deliveryBounds.toIso);
+  }
 
   const { data: recentDeliveryRows, error: recentDeliveriesError } = await deliveriesQueryBuilder
     .order('attempted_at', { ascending: false })
@@ -185,6 +193,8 @@ export default async function AdminWebhooksPage({
           onlyDeleted: deliveriesQuery.onlyDeleted,
           outcome: deliveriesQuery.outcome,
           eventType: deliveriesQuery.eventType,
+          from: deliveriesQuery.from,
+          to: deliveriesQuery.to,
         }}
         deliveryEventOptions={availableDeliveryEvents}
       />
