@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import WebhookManager from '../WebhookManager';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -42,7 +42,14 @@ beforeEach(() => vi.clearAllMocks());
 
 describe('WebhookManager recent deliveries', () => {
   it('renders recent attempts with webhook label, event and outcome', () => {
-    render(<WebhookManager tenantSlug="demo" initialWebhooks={[baseWebhook]} recentDeliveries={deliveries} />);
+    render(
+      <WebhookManager
+        tenantSlug="demo"
+        initialWebhooks={[baseWebhook]}
+        recentDeliveries={deliveries}
+        deliveryEventOptions={['case.approved', 'case.rejected']}
+      />,
+    );
     expect(screen.getByText('Recent deliveries')).toBeTruthy();
     expect(screen.getAllByText('case.approved').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('Delivered (200)')).toBeTruthy();
@@ -51,30 +58,54 @@ describe('WebhookManager recent deliveries', () => {
     expect(screen.getAllByText('Deleted webhook').length).toBeGreaterThanOrEqual(2);
   });
 
-  it('filters attempts by result and webhook and reports the shown count', () => {
-    render(<WebhookManager tenantSlug="demo" initialWebhooks={[baseWebhook]} recentDeliveries={deliveries} />);
-
-    fireEvent.change(screen.getByLabelText('Filter by result'), { target: { value: 'failed' } });
-    expect(screen.queryByText('Delivered (200)')).toBeNull();
-    expect(screen.getByText('Failed (500)')).toBeTruthy();
-    expect(screen.getByText(/Showing 1 of 2\./)).toBeTruthy();
-
-    fireEvent.change(screen.getByLabelText('Filter by result'), { target: { value: 'all' } });
-    fireEvent.change(screen.getByLabelText('Filter by webhook'), { target: { value: WH } });
-    expect(screen.getByText('Delivered (200)')).toBeTruthy();
-    expect(screen.queryByText('Failed (500)')).toBeNull();
-    expect(screen.getByText(/Showing 1 of 2\./)).toBeTruthy();
-
-    fireEvent.change(screen.getByLabelText('Filter by webhook'), { target: { value: '__deleted__' } });
-    expect(screen.getByText('Failed (500)')).toBeTruthy();
-    expect(screen.queryByText('Delivered (200)')).toBeNull();
+  it('renders a server-driven filter form with the active URL values', () => {
+    render(
+      <WebhookManager
+        tenantSlug="demo"
+        initialWebhooks={[baseWebhook]}
+        recentDeliveries={deliveries.slice(0, 1)}
+        deliveryFilters={{ webhookId: WH, onlyDeleted: false, outcome: 'failed', eventType: 'case.approved' }}
+        deliveryEventOptions={['case.approved', 'case.submitted']}
+      />,
+    );
+    const form = screen.getByRole('form', { name: 'Filter recent deliveries' });
+    expect(form.getAttribute('method')).toBe('get');
+    expect(form.getAttribute('action')).toBe('/demo/admin/webhooks');
+    expect((screen.getByLabelText('Filter by webhook') as HTMLSelectElement).value).toBe(WH);
+    expect((screen.getByLabelText('Filter by result') as HTMLSelectElement).value).toBe('failed');
+    expect((screen.getByLabelText('Filter by event') as HTMLSelectElement).value).toBe('case.approved');
+    expect(screen.getByRole('button', { name: 'Apply filters' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Clear filters' }).getAttribute('href')).toBe(
+      '/demo/admin/webhooks',
+    );
+    expect(screen.getByText(/1 matching recorded attempts/)).toBeTruthy();
   });
 
-  it('shows an honest empty state when filters match nothing', () => {
-    render(<WebhookManager tenantSlug="demo" initialWebhooks={[baseWebhook]} recentDeliveries={deliveries} />);
-    fireEvent.change(screen.getByLabelText('Filter by result'), { target: { value: 'failed' } });
-    fireEvent.change(screen.getByLabelText('Filter by event'), { target: { value: 'case.approved' } });
+  it('offers the deleted webhook filter and selects it when active', () => {
+    render(
+      <WebhookManager
+        tenantSlug="demo"
+        initialWebhooks={[baseWebhook]}
+        recentDeliveries={deliveries.slice(1, 2)}
+        deliveryFilters={{ webhookId: null, onlyDeleted: true, outcome: 'all', eventType: null }}
+      />,
+    );
+    expect((screen.getByLabelText('Filter by webhook') as HTMLSelectElement).value).toBe('__deleted__');
+    expect(screen.queryByRole('link', { name: 'Clear filters' })).toBeTruthy();
+  });
+
+  it('shows an honest empty state when filters match nothing and keeps the form', () => {
+    render(
+      <WebhookManager
+        tenantSlug="demo"
+        initialWebhooks={[baseWebhook]}
+        recentDeliveries={[]}
+        deliveryFilters={{ webhookId: null, onlyDeleted: false, outcome: 'failed', eventType: 'case.approved' }}
+      />,
+    );
     expect(screen.getByText('No deliveries match these filters.')).toBeTruthy();
+    expect(screen.getByRole('form', { name: 'Filter recent deliveries' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Clear filters' })).toBeTruthy();
   });
 
   it('shows an empty state when there are no deliveries', () => {
@@ -113,7 +144,7 @@ describe('WebhookManager recent deliveries', () => {
     expect(nav).toBeTruthy();
     expect(screen.getByText('Page 2')).toBeTruthy();
     expect(screen.getByRole('link', { name: /Newer deliveries/ }).getAttribute('href')).toBe(
-      '/demo/admin/webhooks?page=1',
+      '/demo/admin/webhooks',
     );
     expect(screen.getByRole('link', { name: /Older deliveries/ }).getAttribute('href')).toBe(
       '/demo/admin/webhooks?page=3',
@@ -134,5 +165,23 @@ describe('WebhookManager recent deliveries', () => {
       '/demo/admin/webhooks?page=3',
     );
     expect(screen.queryByRole('link', { name: /Older deliveries/ })).toBeNull();
+  });
+  it('preserves filters in newer and older pagination links', () => {
+    render(
+      <WebhookManager
+        tenantSlug="demo"
+        initialWebhooks={[baseWebhook]}
+        recentDeliveries={deliveries.slice(0, 1)}
+        recentDeliveriesPage={2}
+        recentDeliveriesHasNext
+        deliveryFilters={{ webhookId: WH, onlyDeleted: false, outcome: 'failed', eventType: 'case.approved' }}
+      />,
+    );
+    expect(screen.getByRole('link', { name: /Newer deliveries/ }).getAttribute('href')).toBe(
+      `/demo/admin/webhooks?webhook=${WH}&result=failed&event=case.approved`,
+    );
+    expect(screen.getByRole('link', { name: /Older deliveries/ }).getAttribute('href')).toBe(
+      `/demo/admin/webhooks?webhook=${WH}&result=failed&event=case.approved&page=3`,
+    );
   });
 });

@@ -1,15 +1,16 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import ErrorDisplay from '@/components/ErrorDisplay';
 import {
+  ALL_DELIVERY_FILTERS,
   DELETED_WEBHOOK_FILTER,
-  deliveryEventTypes,
   deliveryOutcomeClass,
   deliveryOutcomeLabel,
-  filterWebhookDeliveries,
-  type DeliveryOutcomeFilter,
+  hasDeliveryFilters,
+  webhooksHistoryHref,
+  type DeliveryHistoryQuery,
   type RecentWebhookDelivery,
 } from '@/lib/webhooks/deliveries';
 
@@ -43,6 +44,8 @@ interface WebhookManagerProps {
   recentDeliveriesError?: string | null;
   recentDeliveriesPage?: number;
   recentDeliveriesHasNext?: boolean;
+  deliveryFilters?: DeliveryHistoryQuery;
+  deliveryEventOptions?: string[];
 }
 
 export default function WebhookManager({
@@ -52,33 +55,23 @@ export default function WebhookManager({
   recentDeliveriesError = null,
   recentDeliveriesPage = 1,
   recentDeliveriesHasNext = false,
+  deliveryFilters = ALL_DELIVERY_FILTERS,
+  deliveryEventOptions = [],
 }: WebhookManagerProps) {
   const router = useRouter();
   const [webhooks, setWebhooks] = useState<Webhook[]>(initialWebhooks);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [deliveryWebhook, setDeliveryWebhook] = useState('');
-  const [deliveryOutcome, setDeliveryOutcome] = useState<DeliveryOutcomeFilter>('all');
-  const [deliveryEvent, setDeliveryEvent] = useState('');
-
-  const eventOptions = useMemo(() => deliveryEventTypes(recentDeliveries), [recentDeliveries]);
-  const hasDeletedDeliveries = useMemo(() => {
-    const known = new Set(webhooks.map((w) => w.id));
-    return recentDeliveries.some((d) => !known.has(d.webhookId));
-  }, [recentDeliveries, webhooks]);
-  const filteredDeliveries = useMemo(
-    () =>
-      filterWebhookDeliveries(recentDeliveries, {
-        webhookId: deliveryWebhook && deliveryWebhook !== DELETED_WEBHOOK_FILTER ? deliveryWebhook : null,
-        onlyDeleted: deliveryWebhook === DELETED_WEBHOOK_FILTER,
-        knownWebhookIds: webhooks.map((w) => w.id),
-        outcome: deliveryOutcome,
-        eventType: deliveryEvent || null,
-      }),
-    [recentDeliveries, webhooks, deliveryWebhook, deliveryOutcome, deliveryEvent],
-  );
-  const deliveriesFiltered =
-    deliveryWebhook !== '' || deliveryOutcome !== 'all' || deliveryEvent !== '';
+  const deliveriesFiltered = hasDeliveryFilters(deliveryFilters);
+  const selectedWebhook = deliveryFilters.onlyDeleted
+    ? DELETED_WEBHOOK_FILTER
+    : deliveryFilters.webhookId ?? '';
+  const eventOptions = deliveryEventOptions.length > 0
+    ? deliveryEventOptions
+    : deliveryFilters.eventType
+      ? [deliveryFilters.eventType]
+      : [];
+  const webhooksBaseHref = webhooksHistoryHref(tenantSlug, ALL_DELIVERY_FILTERS);
 
   // Form state
   const [showForm, setShowForm] = useState(false);
@@ -601,44 +594,48 @@ export default function WebhookManager({
       <section aria-labelledby="recent-deliveries-title" className="bg-surface-solid rounded-2xl border border-border p-5">
         <h3 id="recent-deliveries-title" className="text-base font-semibold">Recent deliveries</h3>
         <p className="text-xs text-text-muted mt-1 mb-3">
-          {recentDeliveriesPage > 1
-            ? `Page ${recentDeliveriesPage}: ${recentDeliveries.length} recorded attempts across your webhooks (up to 50 per page).`
-            : `Latest ${recentDeliveries.length} recorded attempts across your webhooks (up to 50 per page).`}
-          {deliveriesFiltered && recentDeliveries.length > 0
-            ? ` Showing ${filteredDeliveries.length} of ${recentDeliveries.length}.`
-            : ''}
+          {deliveriesFiltered
+            ? recentDeliveriesPage > 1
+              ? `Page ${recentDeliveriesPage}: ${recentDeliveries.length} matching recorded attempts across your webhooks (up to 50 per page).`
+              : `${recentDeliveries.length} matching recorded attempts across your webhooks (up to 50 per page).`
+            : recentDeliveriesPage > 1
+              ? `Page ${recentDeliveriesPage}: ${recentDeliveries.length} recorded attempts across your webhooks (up to 50 per page).`
+              : `Latest ${recentDeliveries.length} recorded attempts across your webhooks (up to 50 per page).`}
         </p>
         {recentDeliveriesError ? (
           <p className="text-xs text-fg-danger">Recent deliveries could not be loaded: {recentDeliveriesError}</p>
-        ) : recentDeliveries.length === 0 ? (
+        ) : recentDeliveries.length === 0 && !deliveriesFiltered ? (
           <p className="text-sm text-text-muted">No deliveries recorded yet.</p>
         ) : (
           <>
-            <div className="flex flex-wrap items-end gap-3 mb-3" role="group" aria-label="Filter recent deliveries">
+            <form
+              method="get"
+              action={webhooksBaseHref}
+              aria-label="Filter recent deliveries"
+              className="flex flex-wrap items-end gap-3 mb-3"
+            >
               <label className="text-xs text-text-muted">
                 Webhook
                 <select
+                  name="webhook"
                   aria-label="Filter by webhook"
+                  defaultValue={selectedWebhook}
                   className="block mt-1 text-xs bg-surface border border-border rounded px-2 py-1"
-                  value={deliveryWebhook}
-                  onChange={(e) => setDeliveryWebhook(e.target.value)}
                 >
                   <option value="">All webhooks</option>
                   {webhooks.map((w) => (
                     <option key={w.id} value={w.id}>{w.description || w.url}</option>
                   ))}
-                  {hasDeletedDeliveries && (
-                    <option value={DELETED_WEBHOOK_FILTER}>Deleted webhook</option>
-                  )}
+                  <option value={DELETED_WEBHOOK_FILTER}>Deleted webhook</option>
                 </select>
               </label>
               <label className="text-xs text-text-muted">
                 Result
                 <select
+                  name="result"
                   aria-label="Filter by result"
+                  defaultValue={deliveryFilters.outcome}
                   className="block mt-1 text-xs bg-surface border border-border rounded px-2 py-1"
-                  value={deliveryOutcome}
-                  onChange={(e) => setDeliveryOutcome(e.target.value as DeliveryOutcomeFilter)}
                 >
                   <option value="all">All results</option>
                   <option value="succeeded">Delivered</option>
@@ -648,10 +645,10 @@ export default function WebhookManager({
               <label className="text-xs text-text-muted">
                 Event
                 <select
+                  name="event"
                   aria-label="Filter by event"
+                  defaultValue={deliveryFilters.eventType ?? ''}
                   className="block mt-1 text-xs bg-surface border border-border rounded px-2 py-1"
-                  value={deliveryEvent}
-                  onChange={(e) => setDeliveryEvent(e.target.value)}
                 >
                   <option value="">All events</option>
                   {eventOptions.map((eventType) => (
@@ -659,8 +656,19 @@ export default function WebhookManager({
                   ))}
                 </select>
               </label>
-            </div>
-            {filteredDeliveries.length === 0 ? (
+              <button
+                type="submit"
+                className="rounded-full bg-fg-primary text-bg px-3 py-1 text-xs font-medium hover:opacity-90 transition-opacity"
+              >
+                Apply filters
+              </button>
+              {deliveriesFiltered && (
+                <a href={webhooksBaseHref} className="text-xs text-fg-primary hover:underline py-1">
+                  Clear filters
+                </a>
+              )}
+            </form>
+            {recentDeliveries.length === 0 ? (
               <p className="text-sm text-text-muted">No deliveries match these filters.</p>
             ) : (
               <div className="overflow-x-auto">
@@ -674,7 +682,7 @@ export default function WebhookManager({
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredDeliveries.map((delivery) => {
+                    {recentDeliveries.map((delivery) => {
                       const wh = webhooks.find((w) => w.id === delivery.webhookId);
                       return (
                         <tr key={delivery.id} className="border-t border-border">
@@ -699,7 +707,7 @@ export default function WebhookManager({
           <nav aria-label="Recent deliveries pages" className="mt-4 flex items-center justify-between text-xs">
             {recentDeliveriesPage > 1 ? (
               <a
-                href={`/${tenantSlug}/admin/webhooks?page=${recentDeliveriesPage - 1}`}
+                href={webhooksHistoryHref(tenantSlug, deliveryFilters, recentDeliveriesPage - 1)}
                 className="text-fg-primary hover:underline"
               >
                 ← Newer deliveries
@@ -710,7 +718,7 @@ export default function WebhookManager({
             <span className="text-text-muted">Page {recentDeliveriesPage}</span>
             {recentDeliveriesHasNext ? (
               <a
-                href={`/${tenantSlug}/admin/webhooks?page=${recentDeliveriesPage + 1}`}
+                href={webhooksHistoryHref(tenantSlug, deliveryFilters, recentDeliveriesPage + 1)}
                 className="text-fg-primary hover:underline"
               >
                 Older deliveries →

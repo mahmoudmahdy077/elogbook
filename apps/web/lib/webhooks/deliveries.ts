@@ -134,3 +134,91 @@ export function filterWebhookDeliveries(
     return true;
   });
 }
+
+/** Parsed URL query state for the admin recent-deliveries table. */
+export interface DeliveryHistoryQuery {
+  webhookId: string | null;
+  onlyDeleted: boolean;
+  outcome: DeliveryOutcomeFilter;
+  eventType: string | null;
+}
+
+export interface DeliveryHistoryParams extends DeliveryHistoryQuery {
+  page: number;
+}
+
+export const ALL_DELIVERY_FILTERS: DeliveryHistoryQuery = {
+  webhookId: null,
+  onlyDeleted: false,
+  outcome: 'all',
+  eventType: null,
+};
+
+function firstParam(value: string | string[] | undefined | null): string | undefined {
+  return Array.isArray(value) ? value[0] : value ?? undefined;
+}
+
+/**
+ * Parse the admin Webhooks page URL query. Invalid values are ignored rather
+ * than trusted: unknown webhook ids, unknown result values and blank events
+ * fall back to "no restriction".
+ */
+export function parseDeliveryHistoryParams(searchParams?: {
+  page?: string | string[];
+  webhook?: string | string[];
+  result?: string | string[];
+  event?: string | string[];
+} | null): DeliveryHistoryParams {
+  const page = parseDeliveriesPage(searchParams?.page);
+  const rawWebhook = firstParam(searchParams?.webhook)?.trim() ?? '';
+  const onlyDeleted = rawWebhook === DELETED_WEBHOOK_FILTER;
+  const webhookId = !onlyDeleted && UUID_RE.test(rawWebhook) ? rawWebhook : null;
+
+  const rawResult = firstParam(searchParams?.result)?.trim() ?? '';
+  const outcome: DeliveryOutcomeFilter =
+    rawResult === 'succeeded' || rawResult === 'failed' ? rawResult : 'all';
+
+  const rawEvent = firstParam(searchParams?.event)?.trim() ?? '';
+  const eventType = rawEvent.length > 0 && rawEvent.length <= 100 ? rawEvent : null;
+
+  return { page, webhookId, onlyDeleted, outcome, eventType };
+}
+
+export function hasDeliveryFilters(query: DeliveryHistoryQuery): boolean {
+  return Boolean(query.webhookId || query.onlyDeleted || (query.outcome && query.outcome !== 'all') || query.eventType);
+}
+
+/** Build an admin Webhooks URL that preserves active filters across pages. */
+export function webhooksHistoryHref(
+  tenantSlug: string,
+  query: DeliveryHistoryQuery | DeliveryHistoryParams,
+  page: number = 1,
+): string {
+  const params = new URLSearchParams();
+  if (query.onlyDeleted) params.set('webhook', DELETED_WEBHOOK_FILTER);
+  else if (query.webhookId) params.set('webhook', query.webhookId);
+  if (query.outcome && query.outcome !== 'all') params.set('result', query.outcome);
+  if (query.eventType) params.set('event', query.eventType);
+  const safePage = Number.isInteger(page) && page > 1 ? Math.min(page, MAX_DELIVERIES_PAGE) : 1;
+  if (safePage > 1) params.set('page', String(safePage));
+  const queryString = params.toString();
+  const base = `/${encodeURIComponent(tenantSlug)}/admin/webhooks`;
+  return queryString ? `${base}?${queryString}` : base;
+}
+
+/** Stable option list for the event filter: subscribed events, loaded rows and any selected event. */
+export function deliveryEventOptions(
+  webhooks: Array<{ events?: unknown } | null | undefined> | null | undefined,
+  deliveries: RecentWebhookDelivery[],
+  selected?: string | null,
+): string[] {
+  const events = new Set<string>(deliveryEventTypes(deliveries));
+  for (const webhook of webhooks ?? []) {
+    if (!webhook || !Array.isArray(webhook.events)) continue;
+    for (const event of webhook.events) {
+      if (typeof event === 'string' && event.trim()) events.add(event.trim());
+    }
+  }
+  if (selected && selected.trim()) events.add(selected.trim());
+  return Array.from(events).sort();
+}

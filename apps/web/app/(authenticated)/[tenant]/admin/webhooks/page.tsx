@@ -8,23 +8,31 @@ import PlanFeatureUnavailable from '@/components/PlanFeatureUnavailable';
 import { getActivePlanFeatures, isPlanFeatureEnabled } from '@/lib/plans/feature-entitlement';
 import {
   deliveriesPageRange,
-  parseDeliveriesPage,
+  deliveryEventOptions,
+  parseDeliveryHistoryParams,
   summarizeRecentDeliveries,
   RECENT_DELIVERIES_PAGE_SIZE,
+  type DeliveryHistoryParams,
 } from '@/lib/webhooks/deliveries';
+
+type WebhooksSearchParams = Record<
+  'page' | 'webhook' | 'result' | 'event',
+  string | string[]
+>;
 
 export default async function AdminWebhooksPage({
   params,
   searchParams,
 }: {
   params: Promise<{ tenant: string }>;
-  searchParams?: Promise<{ page?: string | string[] }>;
+  searchParams?: Promise<WebhooksSearchParams>;
 }) {
   const [{ tenant: tenantSlug }, resolvedSearchParams] = await Promise.all([
     params,
-    searchParams ?? Promise.resolve({} as { page?: string | string[] }),
+    searchParams ?? Promise.resolve({} as WebhooksSearchParams),
   ]);
-  const deliveriesPage = parseDeliveriesPage(resolvedSearchParams?.page);
+  const deliveriesQuery: DeliveryHistoryParams = parseDeliveryHistoryParams(resolvedSearchParams);
+  const deliveriesPage = deliveriesQuery.page;
   const deliveriesRange = deliveriesPageRange(deliveriesPage);
   const supabase = await createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
@@ -111,10 +119,34 @@ export default async function AdminWebhooksPage({
 
   // Recent delivery attempts across this tenant's webhooks so admins can see
   // more than the single latest status per endpoint when an integration fails.
-  const { data: recentDeliveryRows, error: recentDeliveriesError } = await adminClient
+  // Filters live in the URL query and are applied in the query so they cover
+  // the full history, not only rows on the current page.
+  let deliveriesQueryBuilder = adminClient
     .from('tenant_webhook_deliveries') // tenant-scope-exempt: filtered by the caller's verified tenant_id — owner=human expiry=2026-12-31
     .select('id, webhook_id, event_type, status_code, succeeded, attempted_at, completed_at')
-    .eq('tenant_id', profile.tenant_id)
+    .eq('tenant_id', profile.tenant_id);
+
+  if (deliveriesQuery.onlyDeleted) {
+    if (webhookIds.length > 0) {
+      deliveriesQueryBuilder = deliveriesQueryBuilder.not(
+        'webhook_id',
+        'in',
+        `(${webhookIds.join(',')})`,
+      );
+    }
+  } else if (deliveriesQuery.webhookId) {
+    deliveriesQueryBuilder = deliveriesQueryBuilder.eq('webhook_id', deliveriesQuery.webhookId);
+  }
+  if (deliveriesQuery.outcome === 'succeeded') {
+    deliveriesQueryBuilder = deliveriesQueryBuilder.eq('succeeded', true);
+  } else if (deliveriesQuery.outcome === 'failed') {
+    deliveriesQueryBuilder = deliveriesQueryBuilder.eq('succeeded', false);
+  }
+  if (deliveriesQuery.eventType) {
+    deliveriesQueryBuilder = deliveriesQueryBuilder.eq('event_type', deliveriesQuery.eventType);
+  }
+
+  const { data: recentDeliveryRows, error: recentDeliveriesError } = await deliveriesQueryBuilder
     .order('attempted_at', { ascending: false })
     .order('id', { ascending: false })
     .range(deliveriesRange.from, deliveriesRange.to);
@@ -123,6 +155,11 @@ export default async function AdminWebhooksPage({
   const recentDeliveries = summarizeRecentDeliveries(
     fetchedRows.slice(0, RECENT_DELIVERIES_PAGE_SIZE),
     RECENT_DELIVERIES_PAGE_SIZE,
+  );
+  const availableDeliveryEvents = deliveryEventOptions(
+    webhooks,
+    recentDeliveries,
+    deliveriesQuery.eventType,
   );
 
   return (
@@ -143,6 +180,13 @@ export default async function AdminWebhooksPage({
         recentDeliveriesError={recentDeliveriesError?.message ?? null}
         recentDeliveriesPage={deliveriesPage}
         recentDeliveriesHasNext={recentDeliveriesHasNext}
+        deliveryFilters={{
+          webhookId: deliveriesQuery.webhookId,
+          onlyDeleted: deliveriesQuery.onlyDeleted,
+          outcome: deliveriesQuery.outcome,
+          eventType: deliveriesQuery.eventType,
+        }}
+        deliveryEventOptions={availableDeliveryEvents}
       />
     </div>
   );
