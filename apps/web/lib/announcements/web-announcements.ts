@@ -94,6 +94,26 @@ export function selectLiveAnnouncements(
   return live.slice(0, MAX_ACTIVE_ANNOUNCEMENTS).map((entry) => entry.item);
 }
 
+/**
+ * Parse rows returned by the public `get_active_web_announcements()` RPC.
+ * The RPC already filters to active rows within their time window and omits
+ * the `active` column, so mark each object row active before applying the
+ * shared whitelist/ordering logic. Non-object rows are passed through and
+ * rejected by the parser.
+ */
+export function selectLiveAnnouncementsFromRpc(
+  rows: unknown,
+  now: Date = new Date(),
+): LiveWebAnnouncement[] {
+  if (!Array.isArray(rows)) return [];
+  const normalized = rows.map((row) =>
+    row && typeof row === 'object' && !Array.isArray(row)
+      ? { ...(row as Record<string, unknown>), active: true }
+      : row,
+  );
+  return selectLiveAnnouncements(normalized, now);
+}
+
 export interface AnnouncementInput {
   id: string | null;
   title: string;

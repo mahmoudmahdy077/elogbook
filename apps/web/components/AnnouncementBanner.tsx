@@ -1,5 +1,5 @@
 import { createServiceRoleClient } from '@/lib/supabase/admin';
-import { selectLiveAnnouncements, type LiveWebAnnouncement } from '@/lib/announcements/web-announcements';
+import { selectLiveAnnouncementsFromRpc, type LiveWebAnnouncement } from '@/lib/announcements/web-announcements';
 
 const SEVERITY_STYLES: Record<LiveWebAnnouncement['severity'], React.CSSProperties> = {
   info: { background: '#eff6ff', borderColor: '#93c5fd', color: '#1e3a8a' },
@@ -12,7 +12,7 @@ async function loadLiveAnnouncements(): Promise<LiveWebAnnouncement[]> {
     const admin = createServiceRoleClient();
     const { data, error } = await admin.rpc('get_active_web_announcements');
     if (error || !Array.isArray(data)) return [];
-    return selectLiveAnnouncements(data);
+    return selectLiveAnnouncementsFromRpc(data);
   } catch {
     // Never block page rendering if announcements are unavailable.
     return [];

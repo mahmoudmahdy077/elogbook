@@ -3,6 +3,9 @@ import { createServiceRoleClient } from '@/lib/supabase/admin';
 import { redirect } from 'next/navigation';
 import AdminTabPanel from '@/components/AdminTabPanel';
 import ErrorDisplay from '@/components/ErrorDisplay';
+import TenantReleaseNoticesPanel from '@/components/TenantReleaseNoticesPanel';
+import { buildTenantReleaseNotices } from '@/lib/platform/tenant-release-notice';
+import { readReleaseInfo } from '@/lib/platform/release-info';
 import { parseTenantModules } from '@/lib/tenant/modules';
 
 export default async function AdminPage({ params }: { params: Promise<{ tenant: string }> }) {
@@ -39,6 +42,7 @@ export default async function AdminPage({ params }: { params: Promise<{ tenant: 
     { count: totalCases, error: totalCountError },
     { count: pendingCases, error: pendingCountError },
     { data: tenantSettingsRaw, error: tenantSettingsError },
+    { data: announcementRowsRaw, error: announcementsError },
   ] = await Promise.all([
       supabase
         .from('case_templates')
@@ -76,6 +80,7 @@ export default async function AdminPage({ params }: { params: Promise<{ tenant: 
         .select('features')
         .eq('tenant_id', profile.tenant_id)
         .maybeSingle(),
+      adminDb.rpc('get_active_web_announcements'),
     ]);
 
   if (templatesError) return <ErrorDisplay message={templatesError.message} />;
@@ -132,9 +137,18 @@ export default async function AdminPage({ params }: { params: Promise<{ tenant: 
       }
     : null;
 
+  // Release notices are best-effort: an announcement read failure must never
+  // block the tenant admin page. Null marks the list as unavailable rather
+  // than pretending there are no notices.
+  const releaseNotices = buildTenantReleaseNotices(
+    readReleaseInfo(),
+    announcementsError ? null : announcementRowsRaw,
+  );
+
   return (
     <div>
       <h1 className="text-2xl font-bold mb-6">Admin Panel</h1>
+      <TenantReleaseNoticesPanel notices={releaseNotices} />
       <AdminTabPanel
         tenantSlug={tenantSlug}
         tenantId={profile.tenant_id}
