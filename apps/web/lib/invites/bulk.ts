@@ -17,6 +17,13 @@ export const INVITE_ROLE_HINT =
 
 export const MAX_BULK_INVITES = 200;
 
+/**
+ * Addresses per bulk request. One request per chunk consumes one rate-limit
+ * token, so 200 addresses stay inside the invite limiter even in the
+ * single-instance 5-requests/minute credential budget.
+ */
+export const BULK_INVITE_CHUNK_SIZE = 50;
+
 export interface ParsedBulkEmails {
   valid: string[];
   invalid: string[];
