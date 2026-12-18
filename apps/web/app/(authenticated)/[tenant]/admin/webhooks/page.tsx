@@ -6,6 +6,7 @@ import WebhookManager from '@/components/WebhookManager';
 import ErrorDisplay from '@/components/ErrorDisplay';
 import PlanFeatureUnavailable from '@/components/PlanFeatureUnavailable';
 import { getActivePlanFeatures, isPlanFeatureEnabled } from '@/lib/plans/feature-entitlement';
+import { summarizeRecentDeliveries, RECENT_DELIVERIES_LIMIT } from '@/lib/webhooks/deliveries';
 
 export default async function AdminWebhooksPage({
   params,
@@ -96,6 +97,16 @@ export default async function AdminWebhooksPage({
     last_succeeded: deliveryMap.get(w.id)?.last_succeeded ?? null,
   }));
 
+  // Recent delivery attempts across this tenant's webhooks so admins can see
+  // more than the single latest status per endpoint when an integration fails.
+  const { data: recentDeliveryRows, error: recentDeliveriesError } = await adminClient
+    .from('tenant_webhook_deliveries') // tenant-scope-exempt: filtered by the caller's verified tenant_id — owner=human expiry=2026-12-31
+    .select('id, webhook_id, event_type, status_code, succeeded, attempted_at, completed_at')
+    .eq('tenant_id', profile.tenant_id)
+    .order('attempted_at', { ascending: false })
+    .limit(RECENT_DELIVERIES_LIMIT);
+  const recentDeliveries = summarizeRecentDeliveries(recentDeliveryRows);
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -107,7 +118,12 @@ export default async function AdminWebhooksPage({
           ← Back to Admin
         </Link>
       </div>
-      <WebhookManager tenantSlug={tenantSlug} initialWebhooks={webhooksWithDelivery} />
+      <WebhookManager
+        tenantSlug={tenantSlug}
+        initialWebhooks={webhooksWithDelivery}
+        recentDeliveries={recentDeliveries}
+        recentDeliveriesError={recentDeliveriesError?.message ?? null}
+      />
     </div>
   );
 }

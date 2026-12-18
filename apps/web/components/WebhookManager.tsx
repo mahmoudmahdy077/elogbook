@@ -3,6 +3,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import ErrorDisplay from '@/components/ErrorDisplay';
+import {
+  deliveryOutcomeClass,
+  deliveryOutcomeLabel,
+  type RecentWebhookDelivery,
+} from '@/lib/webhooks/deliveries';
 
 const EVENT_TYPES = [
   { id: 'case.created', label: 'Case Created' },
@@ -30,9 +35,16 @@ interface Webhook {
 interface WebhookManagerProps {
   tenantSlug: string;
   initialWebhooks: Webhook[];
+  recentDeliveries?: RecentWebhookDelivery[];
+  recentDeliveriesError?: string | null;
 }
 
-export default function WebhookManager({ tenantSlug, initialWebhooks }: WebhookManagerProps) {
+export default function WebhookManager({
+  tenantSlug,
+  initialWebhooks,
+  recentDeliveries = [],
+  recentDeliveriesError = null,
+}: WebhookManagerProps) {
   const router = useRouter();
   const [webhooks, setWebhooks] = useState<Webhook[]>(initialWebhooks);
   const [error, setError] = useState('');
@@ -554,6 +566,49 @@ export default function WebhookManager({ tenantSlug, initialWebhooks }: WebhookM
           ))}
         </div>
       )}
+
+      {/* ── Recent Deliveries ── */}
+      <section aria-labelledby="recent-deliveries-title" className="bg-surface-solid rounded-2xl border border-border p-5">
+        <h3 id="recent-deliveries-title" className="text-base font-semibold">Recent deliveries</h3>
+        <p className="text-xs text-text-muted mt-1 mb-3">
+          Last {recentDeliveries.length > 0 ? recentDeliveries.length : 20} attempts across your webhooks.
+        </p>
+        {recentDeliveriesError ? (
+          <p className="text-xs text-fg-danger">Recent deliveries could not be loaded: {recentDeliveriesError}</p>
+        ) : recentDeliveries.length === 0 ? (
+          <p className="text-sm text-text-muted">No deliveries recorded yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="text-text-muted">
+                <tr>
+                  <th scope="col" className="py-2 pr-4 font-medium">Time</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">Webhook</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">Event</th>
+                  <th scope="col" className="py-2 font-medium">Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentDeliveries.map((delivery) => {
+                  const wh = webhooks.find((w) => w.id === delivery.webhookId);
+                  return (
+                    <tr key={delivery.id} className="border-t border-border">
+                      <td className="py-2 pr-4 whitespace-nowrap text-text-muted">{formatDate(delivery.attemptedAt)}</td>
+                      <td className="py-2 pr-4 max-w-[220px] truncate" title={wh?.url ?? delivery.webhookId}>
+                        {wh ? (wh.description || wh.url) : 'Deleted webhook'}
+                      </td>
+                      <td className="py-2 pr-4 font-mono">{delivery.eventType}</td>
+                      <td className={`py-2 font-medium ${deliveryOutcomeClass(delivery)}`}>
+                        {deliveryOutcomeLabel(delivery)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
