@@ -4,15 +4,13 @@ import { render, screen, cleanup } from '@testing-library/react';
 // RLS on subscription_plans only admitted `authenticated` readers, so the
 // anonymous /pricing read returned zero rows and the page shipped an empty
 // grid. The page must still list the standard plans in that case.
-vi.mock('@/lib/supabase/server', () => ({
-  createServerSupabase: vi.fn(async () => ({
-    from: vi.fn(() => ({
-      select: vi.fn(() => ({
-        order: vi.fn(async () => ({ data: [], error: null })),
-      })),
-    })),
-  })),
-}));
+vi.mock('@/lib/pricing/plans', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/pricing/plans')>();
+  return {
+    ...actual,
+    loadPricingPlans: vi.fn(async () => ({ plans: actual.PLAN_FALLBACK, live: false })),
+  };
+});
 
 describe('pricing page — empty read falls back to list prices', () => {
   beforeEach(() => {

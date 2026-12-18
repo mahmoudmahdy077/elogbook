@@ -1,70 +1,10 @@
-import { createServerSupabase } from '@/lib/supabase/server';
 import Link from 'next/link';
+import { loadPricingPlans, type PricingPlan } from '@/lib/pricing/plans';
 
-export const dynamic = 'force-dynamic';
-
-interface Plan {
-  id: string;
-  name: string;
-  slug: string;
-  price_monthly: number;
-  features: Record<string, unknown>;
-  tenant_type: 'individual' | 'institution';
-  max_residents: number | null;
-}
-
-/**
- * Shown when subscription_plans is empty or unreadable (for example RLS denies
- * the anonymous read). Keeps /pricing useful instead of rendering a blank page.
- * Mirrors supabase/migrations/00005_seed_data.sql.
- */
-const PLAN_FALLBACK: Plan[] = [
-  {
-    id: 'fallback-free',
-    name: 'Free',
-    slug: 'free',
-    price_monthly: 0,
-    features: { max_cases: 20 },
-    tenant_type: 'individual',
-    max_residents: null,
-  },
-  {
-    id: 'fallback-individual',
-    name: 'Individual Premium',
-    slug: 'individual-premium',
-    price_monthly: 9.99,
-    features: { ai: true, pdf_export: true, goal_tracking: true },
-    tenant_type: 'individual',
-    max_residents: null,
-  },
-  {
-    id: 'fallback-institution-basic',
-    name: 'Institution Basic',
-    slug: 'institution-basic',
-    price_monthly: 49.99,
-    features: { pdf_export: true, approval_workflow: true },
-    tenant_type: 'institution',
-    max_residents: 10,
-  },
-  {
-    id: 'fallback-institution-pro',
-    name: 'Institution Pro',
-    slug: 'institution-pro',
-    price_monthly: 149.99,
-    features: { ai: true, pdf_export: true, approval_workflow: true, goal_tracking: true, audit_trail: true },
-    tenant_type: 'institution',
-    max_residents: 50,
-  },
-  {
-    id: 'fallback-enterprise',
-    name: 'Institution Enterprise',
-    slug: 'institution-enterprise',
-    price_monthly: 0,
-    features: { ai: true, pdf_export: true, approval_workflow: true, goal_tracking: true, audit_trail: true, sso: true, custom_branding: true },
-    tenant_type: 'institution',
-    max_residents: null,
-  },
-];
+// Static/ISR public page: the plan catalogue is fetched at build/revalidation
+// time through a cached public REST read instead of querying per request.
+// Next requires a literal segment config; keep in sync with PRICING_REVALIDATE_SECONDS.
+export const revalidate = 300;
 
 const FEATURE_LABELS: Record<string, string> = {
   max_cases: 'cases logged',
@@ -85,32 +25,14 @@ function featureLine([key, value]: [string, unknown]): string | null {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-function priceLabel(plan: Plan): string {
+function priceLabel(plan: PricingPlan): string {
   if (plan.price_monthly > 0) return `$${plan.price_monthly.toFixed(2)}`;
   if (plan.slug === 'free') return '$0';
   return 'Custom';
 }
 
 export default async function PricingPage() {
-  let plans: Plan[] = PLAN_FALLBACK;
-  let live = false;
-
-  try {
-    const supabase = await createServerSupabase();
-    const { data, error } = await supabase
-      .from('subscription_plans')
-      .select('id, name, slug, price_monthly, features, tenant_type, max_residents')
-      .order('price_monthly', { ascending: true });
-
-    if (error) {
-      console.error('[pricing] subscription_plans read failed, using fallback', error.message);
-    } else if (data && data.length > 0) {
-      plans = data as Plan[];
-      live = true;
-    }
-  } catch (err) {
-    console.error('[pricing] subscription_plans read threw, using fallback', err);
-  }
+  const { plans, live } = await loadPricingPlans();
 
   return (
     <div className="min-h-screen bg-backdrop text-text-primary">
