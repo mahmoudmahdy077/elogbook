@@ -1,4 +1,5 @@
 import { getAuthContext } from '@/lib/supabase/auth';
+import { isTenantModuleEnabled } from '@/lib/tenant/modules';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
@@ -22,6 +23,9 @@ export default async function MilestonesPage({
 
   const supabase = await createServerSupabase();
   const tenantId = auth.profile.tenant_id;
+  if (!(await isTenantModuleEnabled(supabase, tenantId, 'milestones'))) {
+    redirect(`/${tenantSlug}/dashboard`);
+  }
   const role = auth.profile.role;
   const isDirectorPlus = ALLOWED_ROLES.includes(role);
   const isResident = role === 'resident';

@@ -1,4 +1,5 @@
 import { getAuthContext, type UserRole } from '@/lib/supabase/auth';
+import { isTenantModuleEnabled } from '@/lib/tenant/modules';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import ComplianceReports from '@/components/ComplianceReports';
@@ -29,6 +30,9 @@ export default async function CompliancePage({
 
   const supabase: SupabaseClient = await createServerSupabase();
   const tenantId = auth.profile.tenant_id;
+  if (!(await isTenantModuleEnabled(supabase, tenantId, 'compliance'))) {
+    redirect(`/${tenantSlug}/dashboard`);
+  }
 
   // ---- Fetch all compliance data in parallel ----
   const [dataAccess, phiInventory, consentTracking, retention] = await Promise.all([

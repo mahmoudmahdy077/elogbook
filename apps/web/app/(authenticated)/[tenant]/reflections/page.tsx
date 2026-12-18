@@ -1,4 +1,5 @@
 import { getAuthContext } from '@/lib/supabase/auth';
+import { isTenantModuleEnabled } from '@/lib/tenant/modules';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import ReflectionsJournal, {
@@ -20,6 +21,9 @@ export default async function ReflectionsPage({
   );
 
   const supabase = await createServerSupabase();
+  if (!(await isTenantModuleEnabled(supabase, auth.profile.tenant_id, 'reflections'))) {
+    redirect(`/${tenantSlug}/dashboard`);
+  }
 
   // Own reflections: every role. RLS additionally gates rows, so the author
   // filter is defense-in-depth rather than the only boundary.
