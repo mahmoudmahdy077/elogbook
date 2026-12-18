@@ -2,7 +2,7 @@
 -- transactionally. Only active platform operators may execute the RPCs;
 -- pages are constrained to platform scope; draft saves and publishes audit.
 BEGIN;
-SELECT plan(20);
+SELECT plan(21);
 
 INSERT INTO auth.users (id, instance_id, email) VALUES
   ('00000000-0000-0000-0000-0000000f5c02', '00000000-0000-0000-0000-000000000000', 's5-page-audit-operator@example.com'),
