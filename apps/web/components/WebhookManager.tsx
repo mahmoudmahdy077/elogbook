@@ -41,6 +41,8 @@ interface WebhookManagerProps {
   initialWebhooks: Webhook[];
   recentDeliveries?: RecentWebhookDelivery[];
   recentDeliveriesError?: string | null;
+  recentDeliveriesPage?: number;
+  recentDeliveriesHasNext?: boolean;
 }
 
 export default function WebhookManager({
@@ -48,6 +50,8 @@ export default function WebhookManager({
   initialWebhooks,
   recentDeliveries = [],
   recentDeliveriesError = null,
+  recentDeliveriesPage = 1,
+  recentDeliveriesHasNext = false,
 }: WebhookManagerProps) {
   const router = useRouter();
   const [webhooks, setWebhooks] = useState<Webhook[]>(initialWebhooks);
@@ -597,7 +601,9 @@ export default function WebhookManager({
       <section aria-labelledby="recent-deliveries-title" className="bg-surface-solid rounded-2xl border border-border p-5">
         <h3 id="recent-deliveries-title" className="text-base font-semibold">Recent deliveries</h3>
         <p className="text-xs text-text-muted mt-1 mb-3">
-          Latest {recentDeliveries.length} recorded attempts across your webhooks (up to 50 loaded).
+          {recentDeliveriesPage > 1
+            ? `Page ${recentDeliveriesPage}: ${recentDeliveries.length} recorded attempts across your webhooks (up to 50 per page).`
+            : `Latest ${recentDeliveries.length} recorded attempts across your webhooks (up to 50 per page).`}
           {deliveriesFiltered && recentDeliveries.length > 0
             ? ` Showing ${filteredDeliveries.length} of ${recentDeliveries.length}.`
             : ''}
@@ -688,6 +694,31 @@ export default function WebhookManager({
               </div>
             )}
           </>
+        )}
+        {(recentDeliveriesPage > 1 || recentDeliveriesHasNext) && (
+          <nav aria-label="Recent deliveries pages" className="mt-4 flex items-center justify-between text-xs">
+            {recentDeliveriesPage > 1 ? (
+              <a
+                href={`/${tenantSlug}/admin/webhooks?page=${recentDeliveriesPage - 1}`}
+                className="text-fg-primary hover:underline"
+              >
+                ← Newer deliveries
+              </a>
+            ) : (
+              <span />
+            )}
+            <span className="text-text-muted">Page {recentDeliveriesPage}</span>
+            {recentDeliveriesHasNext ? (
+              <a
+                href={`/${tenantSlug}/admin/webhooks?page=${recentDeliveriesPage + 1}`}
+                className="text-fg-primary hover:underline"
+              >
+                Older deliveries →
+              </a>
+            ) : (
+              <span />
+            )}
+          </nav>
         )}
       </section>
     </div>

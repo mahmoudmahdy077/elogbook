@@ -18,6 +18,29 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export const RECENT_DELIVERIES_LIMIT = 20;
 /** How many recent attempts the admin page loads so filters reach past the last 20. */
 export const RECENT_DELIVERIES_FETCH_LIMIT = 50;
+/** Attempts shown per server-rendered page of delivery history. */
+export const RECENT_DELIVERIES_PAGE_SIZE = RECENT_DELIVERIES_FETCH_LIMIT;
+/** Upper bound on the ?page= query parameter to keep offsets bounded. */
+export const MAX_DELIVERIES_PAGE = 1000;
+
+/** Clamp an untrusted `?page=` search parameter to a positive page number. */
+export function parseDeliveriesPage(raw: string | string[] | undefined | null): number {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (!value) return 1;
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 1) return 1;
+  return Math.min(parsed, MAX_DELIVERIES_PAGE);
+}
+
+/**
+ * Inclusive Supabase `.range(from, to)` bounds for one page. The range spans
+ * one extra row so the page can detect a following page without an exact count.
+ */
+export function deliveriesPageRange(page: number): { from: number; to: number } {
+  const safePage = Number.isInteger(page) && page > 0 ? Math.min(page, MAX_DELIVERIES_PAGE) : 1;
+  const from = (safePage - 1) * RECENT_DELIVERIES_PAGE_SIZE;
+  return { from, to: from + RECENT_DELIVERIES_PAGE_SIZE };
+}
 /** Select value meaning "attempts for webhooks that no longer exist". */
 export const DELETED_WEBHOOK_FILTER = '__deleted__';
 

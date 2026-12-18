@@ -1,10 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import {
+  deliveriesPageRange,
   deliveryEventTypes,
   deliveryOutcomeClass,
   deliveryOutcomeLabel,
   filterWebhookDeliveries,
+  MAX_DELIVERIES_PAGE,
+  parseDeliveriesPage,
   parseDeliveryRow,
+  RECENT_DELIVERIES_PAGE_SIZE,
   summarizeRecentDeliveries,
 } from '../deliveries';
 
@@ -111,5 +115,25 @@ describe('webhook delivery helpers', () => {
       row({ id: '55555555-5555-4555-8555-555555555555', event_type: 'case.approved' }),
     ]);
     expect(deliveryEventTypes(loaded)).toEqual(['case.approved', 'case.submitted']);
+  });
+
+  it('parses ?page= safely and clamps invalid values to page 1', () => {
+    expect(parseDeliveriesPage(undefined)).toBe(1);
+    expect(parseDeliveriesPage('')).toBe(1);
+    expect(parseDeliveriesPage('3')).toBe(3);
+    expect(parseDeliveriesPage(['4', '9'])).toBe(4);
+    expect(parseDeliveriesPage('0')).toBe(1);
+    expect(parseDeliveriesPage('-2')).toBe(1);
+    expect(parseDeliveriesPage('1.5')).toBe(1);
+    expect(parseDeliveriesPage('abc')).toBe(1);
+    expect(parseDeliveriesPage('99999')).toBe(MAX_DELIVERIES_PAGE);
+  });
+
+  it('computes an inclusive page range with one probe row for hasNext', () => {
+    expect(RECENT_DELIVERIES_PAGE_SIZE).toBe(50);
+    expect(deliveriesPageRange(1)).toEqual({ from: 0, to: 50 });
+    expect(deliveriesPageRange(3)).toEqual({ from: 100, to: 150 });
+    expect(deliveriesPageRange(0)).toEqual({ from: 0, to: 50 });
+    expect(deliveriesPageRange(Number.NaN)).toEqual({ from: 0, to: 50 });
   });
 });
