@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
+  deliveryEventTypes,
   deliveryOutcomeClass,
   deliveryOutcomeLabel,
+  filterWebhookDeliveries,
   parseDeliveryRow,
   summarizeRecentDeliveries,
 } from '../deliveries';
@@ -75,5 +77,39 @@ describe('webhook delivery helpers', () => {
   it('uses success/danger classes', () => {
     expect(deliveryOutcomeClass({ succeeded: true })).toContain('success');
     expect(deliveryOutcomeClass({ succeeded: false })).toContain('danger');
+  });
+
+  it('filters loaded attempts by webhook, outcome and event type', () => {
+    const loaded = summarizeRecentDeliveries([
+      row({ id: ID1, webhook_id: WH, event_type: 'case.approved', succeeded: true }),
+      row({ id: ID2, webhook_id: ID2, event_type: 'case.rejected', succeeded: false, status_code: 500 }),
+      row({ id: '55555555-5555-4555-8555-555555555555', webhook_id: WH, event_type: 'case.approved', succeeded: false, status_code: 502 }),
+    ]);
+    expect(filterWebhookDeliveries(loaded, {})).toHaveLength(3);
+    expect(filterWebhookDeliveries(loaded, { webhookId: WH }).every((d) => d.webhookId === WH)).toBe(true);
+    expect(filterWebhookDeliveries(loaded, { webhookId: WH })).toHaveLength(2);
+    expect(filterWebhookDeliveries(loaded, { outcome: 'succeeded' }).map((d) => d.id)).toEqual([ID1]);
+    expect(filterWebhookDeliveries(loaded, { outcome: 'failed', webhookId: WH })).toHaveLength(1);
+    expect(filterWebhookDeliveries(loaded, { eventType: 'case.rejected' }).map((d) => d.id)).toEqual([ID2]);
+    expect(filterWebhookDeliveries(loaded, { outcome: 'all', eventType: '' })).toHaveLength(3);
+  });
+
+  it('filters attempts for deleted webhooks using the known webhook list', () => {
+    const loaded = summarizeRecentDeliveries([
+      row({ id: ID1, webhook_id: WH }),
+      row({ id: ID2, webhook_id: ID2 }),
+    ]);
+    expect(
+      filterWebhookDeliveries(loaded, { onlyDeleted: true, knownWebhookIds: [WH] }).map((d) => d.id),
+    ).toEqual([ID2]);
+  });
+
+  it('lists distinct event types sorted for the filter select', () => {
+    const loaded = summarizeRecentDeliveries([
+      row({ id: ID1, event_type: 'case.submitted' }),
+      row({ id: ID2, event_type: 'case.approved' }),
+      row({ id: '55555555-5555-4555-8555-555555555555', event_type: 'case.approved' }),
+    ]);
+    expect(deliveryEventTypes(loaded)).toEqual(['case.approved', 'case.submitted']);
   });
 });

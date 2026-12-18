@@ -6,7 +6,7 @@ import WebhookManager from '@/components/WebhookManager';
 import ErrorDisplay from '@/components/ErrorDisplay';
 import PlanFeatureUnavailable from '@/components/PlanFeatureUnavailable';
 import { getActivePlanFeatures, isPlanFeatureEnabled } from '@/lib/plans/feature-entitlement';
-import { summarizeRecentDeliveries, RECENT_DELIVERIES_LIMIT } from '@/lib/webhooks/deliveries';
+import { summarizeRecentDeliveries, RECENT_DELIVERIES_FETCH_LIMIT } from '@/lib/webhooks/deliveries';
 
 export default async function AdminWebhooksPage({
   params,
@@ -104,8 +104,8 @@ export default async function AdminWebhooksPage({
     .select('id, webhook_id, event_type, status_code, succeeded, attempted_at, completed_at')
     .eq('tenant_id', profile.tenant_id)
     .order('attempted_at', { ascending: false })
-    .limit(RECENT_DELIVERIES_LIMIT);
-  const recentDeliveries = summarizeRecentDeliveries(recentDeliveryRows);
+    .limit(RECENT_DELIVERIES_FETCH_LIMIT);
+  const recentDeliveries = summarizeRecentDeliveries(recentDeliveryRows, RECENT_DELIVERIES_FETCH_LIMIT);
 
   return (
     <div>

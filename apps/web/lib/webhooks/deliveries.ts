@@ -16,6 +16,22 @@ export interface RecentWebhookDelivery {
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const RECENT_DELIVERIES_LIMIT = 20;
+/** How many recent attempts the admin page loads so filters reach past the last 20. */
+export const RECENT_DELIVERIES_FETCH_LIMIT = 50;
+/** Select value meaning "attempts for webhooks that no longer exist". */
+export const DELETED_WEBHOOK_FILTER = '__deleted__';
+
+export type DeliveryOutcomeFilter = 'all' | 'succeeded' | 'failed';
+
+export interface DeliveryFilters {
+  /** Exact webhook id, or empty/undefined for all webhooks. */
+  webhookId?: string | null;
+  /** Keep only attempts whose webhook is not in `knownWebhookIds`. */
+  onlyDeleted?: boolean;
+  knownWebhookIds?: string[];
+  outcome?: DeliveryOutcomeFilter;
+  eventType?: string | null;
+}
 
 function isIsoDate(value: unknown): value is string {
   return typeof value === 'string' && Number.isFinite(new Date(value).getTime());
@@ -67,4 +83,31 @@ export function deliveryOutcomeLabel(delivery: Pick<RecentWebhookDelivery, 'succ
 
 export function deliveryOutcomeClass(delivery: Pick<RecentWebhookDelivery, 'succeeded'>): string {
   return delivery.succeeded ? 'text-fg-success' : 'text-fg-danger';
+}
+
+/** Distinct event types present in the loaded attempts, sorted for a stable select. */
+export function deliveryEventTypes(deliveries: RecentWebhookDelivery[]): string[] {
+  return Array.from(new Set(deliveries.map((d) => d.eventType))).sort();
+}
+
+/**
+ * Narrow the loaded recent attempts by webhook, outcome and event type.
+ * Filters combine with AND; empty values mean "no restriction".
+ */
+export function filterWebhookDeliveries(
+  deliveries: RecentWebhookDelivery[],
+  filters: DeliveryFilters,
+): RecentWebhookDelivery[] {
+  const known = filters.knownWebhookIds ? new Set(filters.knownWebhookIds) : null;
+  return deliveries.filter((delivery) => {
+    if (filters.onlyDeleted) {
+      if (known && known.has(delivery.webhookId)) return false;
+    } else if (filters.webhookId && delivery.webhookId !== filters.webhookId) {
+      return false;
+    }
+    if (filters.outcome === 'succeeded' && !delivery.succeeded) return false;
+    if (filters.outcome === 'failed' && delivery.succeeded) return false;
+    if (filters.eventType && delivery.eventType !== filters.eventType) return false;
+    return true;
+  });
 }

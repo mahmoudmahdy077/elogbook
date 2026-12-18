@@ -1,11 +1,15 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import ErrorDisplay from '@/components/ErrorDisplay';
 import {
+  DELETED_WEBHOOK_FILTER,
+  deliveryEventTypes,
   deliveryOutcomeClass,
   deliveryOutcomeLabel,
+  filterWebhookDeliveries,
+  type DeliveryOutcomeFilter,
   type RecentWebhookDelivery,
 } from '@/lib/webhooks/deliveries';
 
@@ -49,6 +53,28 @@ export default function WebhookManager({
   const [webhooks, setWebhooks] = useState<Webhook[]>(initialWebhooks);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [deliveryWebhook, setDeliveryWebhook] = useState('');
+  const [deliveryOutcome, setDeliveryOutcome] = useState<DeliveryOutcomeFilter>('all');
+  const [deliveryEvent, setDeliveryEvent] = useState('');
+
+  const eventOptions = useMemo(() => deliveryEventTypes(recentDeliveries), [recentDeliveries]);
+  const hasDeletedDeliveries = useMemo(() => {
+    const known = new Set(webhooks.map((w) => w.id));
+    return recentDeliveries.some((d) => !known.has(d.webhookId));
+  }, [recentDeliveries, webhooks]);
+  const filteredDeliveries = useMemo(
+    () =>
+      filterWebhookDeliveries(recentDeliveries, {
+        webhookId: deliveryWebhook && deliveryWebhook !== DELETED_WEBHOOK_FILTER ? deliveryWebhook : null,
+        onlyDeleted: deliveryWebhook === DELETED_WEBHOOK_FILTER,
+        knownWebhookIds: webhooks.map((w) => w.id),
+        outcome: deliveryOutcome,
+        eventType: deliveryEvent || null,
+      }),
+    [recentDeliveries, webhooks, deliveryWebhook, deliveryOutcome, deliveryEvent],
+  );
+  const deliveriesFiltered =
+    deliveryWebhook !== '' || deliveryOutcome !== 'all' || deliveryEvent !== '';
 
   // Form state
   const [showForm, setShowForm] = useState(false);
@@ -571,42 +597,97 @@ export default function WebhookManager({
       <section aria-labelledby="recent-deliveries-title" className="bg-surface-solid rounded-2xl border border-border p-5">
         <h3 id="recent-deliveries-title" className="text-base font-semibold">Recent deliveries</h3>
         <p className="text-xs text-text-muted mt-1 mb-3">
-          Last {recentDeliveries.length > 0 ? recentDeliveries.length : 20} attempts across your webhooks.
+          Latest {recentDeliveries.length} recorded attempts across your webhooks (up to 50 loaded).
+          {deliveriesFiltered && recentDeliveries.length > 0
+            ? ` Showing ${filteredDeliveries.length} of ${recentDeliveries.length}.`
+            : ''}
         </p>
         {recentDeliveriesError ? (
           <p className="text-xs text-fg-danger">Recent deliveries could not be loaded: {recentDeliveriesError}</p>
         ) : recentDeliveries.length === 0 ? (
           <p className="text-sm text-text-muted">No deliveries recorded yet.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="text-text-muted">
-                <tr>
-                  <th scope="col" className="py-2 pr-4 font-medium">Time</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">Webhook</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">Event</th>
-                  <th scope="col" className="py-2 font-medium">Result</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentDeliveries.map((delivery) => {
-                  const wh = webhooks.find((w) => w.id === delivery.webhookId);
-                  return (
-                    <tr key={delivery.id} className="border-t border-border">
-                      <td className="py-2 pr-4 whitespace-nowrap text-text-muted">{formatDate(delivery.attemptedAt)}</td>
-                      <td className="py-2 pr-4 max-w-[220px] truncate" title={wh?.url ?? delivery.webhookId}>
-                        {wh ? (wh.description || wh.url) : 'Deleted webhook'}
-                      </td>
-                      <td className="py-2 pr-4 font-mono">{delivery.eventType}</td>
-                      <td className={`py-2 font-medium ${deliveryOutcomeClass(delivery)}`}>
-                        {deliveryOutcomeLabel(delivery)}
-                      </td>
+          <>
+            <div className="flex flex-wrap items-end gap-3 mb-3" role="group" aria-label="Filter recent deliveries">
+              <label className="text-xs text-text-muted">
+                Webhook
+                <select
+                  aria-label="Filter by webhook"
+                  className="block mt-1 text-xs bg-surface border border-border rounded px-2 py-1"
+                  value={deliveryWebhook}
+                  onChange={(e) => setDeliveryWebhook(e.target.value)}
+                >
+                  <option value="">All webhooks</option>
+                  {webhooks.map((w) => (
+                    <option key={w.id} value={w.id}>{w.description || w.url}</option>
+                  ))}
+                  {hasDeletedDeliveries && (
+                    <option value={DELETED_WEBHOOK_FILTER}>Deleted webhook</option>
+                  )}
+                </select>
+              </label>
+              <label className="text-xs text-text-muted">
+                Result
+                <select
+                  aria-label="Filter by result"
+                  className="block mt-1 text-xs bg-surface border border-border rounded px-2 py-1"
+                  value={deliveryOutcome}
+                  onChange={(e) => setDeliveryOutcome(e.target.value as DeliveryOutcomeFilter)}
+                >
+                  <option value="all">All results</option>
+                  <option value="succeeded">Delivered</option>
+                  <option value="failed">Failed</option>
+                </select>
+              </label>
+              <label className="text-xs text-text-muted">
+                Event
+                <select
+                  aria-label="Filter by event"
+                  className="block mt-1 text-xs bg-surface border border-border rounded px-2 py-1"
+                  value={deliveryEvent}
+                  onChange={(e) => setDeliveryEvent(e.target.value)}
+                >
+                  <option value="">All events</option>
+                  {eventOptions.map((eventType) => (
+                    <option key={eventType} value={eventType}>{eventType}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {filteredDeliveries.length === 0 ? (
+              <p className="text-sm text-text-muted">No deliveries match these filters.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="text-text-muted">
+                    <tr>
+                      <th scope="col" className="py-2 pr-4 font-medium">Time</th>
+                      <th scope="col" className="py-2 pr-4 font-medium">Webhook</th>
+                      <th scope="col" className="py-2 pr-4 font-medium">Event</th>
+                      <th scope="col" className="py-2 font-medium">Result</th>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  </thead>
+                  <tbody>
+                    {filteredDeliveries.map((delivery) => {
+                      const wh = webhooks.find((w) => w.id === delivery.webhookId);
+                      return (
+                        <tr key={delivery.id} className="border-t border-border">
+                          <td className="py-2 pr-4 whitespace-nowrap text-text-muted">{formatDate(delivery.attemptedAt)}</td>
+                          <td className="py-2 pr-4 max-w-[220px] truncate" title={wh?.url ?? delivery.webhookId}>
+                            {wh ? (wh.description || wh.url) : 'Deleted webhook'}
+                          </td>
+                          <td className="py-2 pr-4 font-mono">{delivery.eventType}</td>
+                          <td className={`py-2 font-medium ${deliveryOutcomeClass(delivery)}`}>
+                            {deliveryOutcomeLabel(delivery)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
         )}
       </section>
     </div>
