@@ -16,6 +16,7 @@
 
 import { createServiceRoleClient } from '@/lib/supabase/admin';
 import { assertSafeWebhookUrl, UnsafeWebhookUrlError } from '@/lib/webhook-url-guard';
+import { buildRedeliveryHeaders } from '@/lib/webhooks/redelivery';
 
 export interface WebhookEventPayload {
   tenant_id: string;
@@ -211,6 +212,43 @@ export async function testWebhookEndpoint(
       signal: AbortSignal.timeout(5000),
     });
 
+    status = res.status;
+    respBody = await res.text().catch(() => '');
+    ok = res.ok;
+  } catch (err) {
+    respBody = err instanceof Error ? err.message : String(err);
+  }
+
+  return { status, body: respBody.slice(0, 2000), ok };
+}
+
+/**
+ * Re-send an already-recorded request body to a webhook URL with a fresh
+ * HMAC signature over the exact stored body.
+ */
+export async function redeliverWebhookPayload(input: {
+  url: string;
+  secret: string;
+  body: string;
+  eventType: string;
+  eventId: string;
+}): Promise<{ status: number; body: string; ok: boolean }> {
+  let status = 0;
+  let respBody = '';
+  let ok = false;
+
+  try {
+    const target = await assertSafeWebhookUrl(input.url, {
+      requireHttps: process.env.NODE_ENV === 'production',
+    });
+    const signature = await computeHmacSha256(input.secret, input.body);
+    const res = await fetch(target.toString(), {
+      method: 'POST',
+      headers: buildRedeliveryHeaders(input.eventType, input.eventId, signature),
+      body: input.body,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(5000),
+    });
     status = res.status;
     respBody = await res.text().catch(() => '');
     ok = res.ok;

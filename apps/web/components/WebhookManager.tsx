@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { Fragment, useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import ErrorDisplay from '@/components/ErrorDisplay';
 import {
@@ -87,6 +87,10 @@ export default function WebhookManager({
   // Testing state
   const [testingId, setTestingId] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<string | null>(null);
+
+  // Manual redelivery state, keyed by delivery id so results stay with the row
+  const [redeliveringId, setRedeliveringId] = useState<string | null>(null);
+  const [redeliveryResults, setRedeliveryResults] = useState<Record<string, string>>({});
 
   // Clear success/error after timeout
   useEffect(() => {
@@ -285,6 +289,39 @@ export default function WebhookManager({
       setTestResult('Network error during test');
     } finally {
       setTestingId(null);
+    }
+  }
+
+  async function handleRedeliver(delivery: RecentWebhookDelivery) {
+    if (!delivery.redeliverable) return;
+    setRedeliveringId(delivery.id);
+    try {
+      const res = await fetch(`/api/${tenantSlug}/admin/webhooks/redeliver`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ delivery_id: delivery.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        const summary = `Status ${data.status}: ${data.ok ? '✓ Redelivered' : '✗ Failed'} — ${data.body?.slice(0, 200) || 'No response body'}`;
+        setRedeliveryResults((prev) => ({ ...prev, [delivery.id]: summary }));
+        if (data.ok) {
+          setSuccess('Delivery redelivered successfully.');
+          router.refresh();
+        }
+      } else {
+        setRedeliveryResults((prev) => ({
+          ...prev,
+          [delivery.id]: `Error: ${data.error || 'Redelivery failed'}`,
+        }));
+      }
+    } catch {
+      setRedeliveryResults((prev) => ({
+        ...prev,
+        [delivery.id]: 'Network error during redelivery',
+      }));
+    } finally {
+      setRedeliveringId(null);
     }
   }
 
@@ -698,23 +735,50 @@ export default function WebhookManager({
                       <th scope="col" className="py-2 pr-4 font-medium">Time</th>
                       <th scope="col" className="py-2 pr-4 font-medium">Webhook</th>
                       <th scope="col" className="py-2 pr-4 font-medium">Event</th>
-                      <th scope="col" className="py-2 font-medium">Result</th>
+                      <th scope="col" className="py-2 pr-4 font-medium">Result</th>
+                      <th scope="col" className="py-2 font-medium">Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     {recentDeliveries.map((delivery) => {
                       const wh = webhooks.find((w) => w.id === delivery.webhookId);
+                      const canRedeliver = delivery.redeliverable === true && Boolean(wh?.is_active);
+                      const redeliveryResult = redeliveryResults[delivery.id];
                       return (
-                        <tr key={delivery.id} className="border-t border-border">
-                          <td className="py-2 pr-4 whitespace-nowrap text-text-muted">{formatDate(delivery.attemptedAt)}</td>
-                          <td className="py-2 pr-4 max-w-[220px] truncate" title={wh?.url ?? delivery.webhookId}>
-                            {wh ? (wh.description || wh.url) : 'Deleted webhook'}
-                          </td>
-                          <td className="py-2 pr-4 font-mono">{delivery.eventType}</td>
-                          <td className={`py-2 font-medium ${deliveryOutcomeClass(delivery)}`}>
-                            {deliveryOutcomeLabel(delivery)}
-                          </td>
-                        </tr>
+                        <Fragment key={delivery.id}>
+                          <tr className="border-t border-border">
+                            <td className="py-2 pr-4 whitespace-nowrap text-text-muted">{formatDate(delivery.attemptedAt)}</td>
+                            <td className="py-2 pr-4 max-w-[220px] truncate" title={wh?.url ?? delivery.webhookId}>
+                              {wh ? (wh.description || wh.url) : 'Deleted webhook'}
+                            </td>
+                            <td className="py-2 pr-4 font-mono">{delivery.eventType}</td>
+                            <td className={`py-2 pr-4 font-medium ${deliveryOutcomeClass(delivery)}`}>
+                              {deliveryOutcomeLabel(delivery)}
+                            </td>
+                            <td className="py-2">
+                              {canRedeliver ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRedeliver(delivery)}
+                                  disabled={redeliveringId === delivery.id}
+                                  aria-label={`Redeliver ${delivery.eventType} delivery`}
+                                  className="rounded-full border border-border px-3 py-1 text-[11px] font-medium text-text-secondary hover:bg-neutral-dark transition-colors disabled:opacity-50"
+                                >
+                                  {redeliveringId === delivery.id ? 'Redelivering…' : 'Redeliver'}
+                                </button>
+                              ) : (
+                                <span className="text-text-muted">—</span>
+                              )}
+                            </td>
+                          </tr>
+                          {redeliveryResult && (
+                            <tr>
+                              <td colSpan={5} className={`pb-2 pr-4 text-[11px] font-mono whitespace-pre-wrap ${redeliveryResult.startsWith('Status') && redeliveryResult.includes('✓') ? 'text-fg-success' : 'text-fg-danger'}`}>
+                                {redeliveryResult}
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
                       );
                     })}
                   </tbody>

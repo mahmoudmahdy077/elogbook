@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import WebhookManager from '../WebhookManager';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -26,6 +26,7 @@ const deliveries = [
     succeeded: true,
     attemptedAt: '2026-12-18T01:00:00.000Z',
     completedAt: '2026-12-18T01:00:01.000Z',
+    redeliverable: true,
   },
   {
     id: '22222222-2222-4222-8222-222222222222',
@@ -166,6 +167,47 @@ describe('WebhookManager recent deliveries', () => {
     );
     expect(screen.queryByRole('link', { name: /Older deliveries/ })).toBeNull();
   });
+  it('offers redeliver only for stored attempts with an active webhook', () => {
+    render(
+      <WebhookManager
+        tenantSlug="demo"
+        initialWebhooks={[baseWebhook]}
+        recentDeliveries={[
+          deliveries[0],
+          { ...deliveries[0], id: '55555555-5555-4555-8555-555555555555', redeliverable: false },
+        ]}
+      />,
+    );
+    expect(screen.getAllByRole('button', { name: /Redeliver/ })).toHaveLength(1);
+  });
+
+  it('posts a redelivery request and shows the endpoint result', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ ok: true, status: 200, body: 'OK' }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(
+      <WebhookManager
+        tenantSlug="demo"
+        initialWebhooks={[baseWebhook]}
+        recentDeliveries={[deliveries[0]]}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Redeliver case.approved/ }));
+    await waitFor(() => {
+      expect(screen.getByText(/Status 200: ✓ Redelivered — OK/)).toBeTruthy();
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/demo/admin/webhooks/redeliver',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ delivery_id: deliveries[0].id }),
+      }),
+    );
+    vi.unstubAllGlobals();
+  });
+
   it('preserves filters in newer and older pagination links', () => {
     render(
       <WebhookManager
