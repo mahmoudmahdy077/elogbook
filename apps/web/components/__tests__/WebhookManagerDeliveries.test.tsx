@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import WebhookManager from '../WebhookManager';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -46,9 +46,35 @@ describe('WebhookManager recent deliveries', () => {
     expect(screen.getByText('Recent deliveries')).toBeTruthy();
     expect(screen.getAllByText('case.approved').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('Delivered (200)')).toBeTruthy();
-    expect(screen.getByText('case.rejected')).toBeTruthy();
+    expect(screen.getAllByText('case.rejected').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('Failed (500)')).toBeTruthy();
-    expect(screen.getByText('Deleted webhook')).toBeTruthy();
+    expect(screen.getAllByText('Deleted webhook').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('filters attempts by result and webhook and reports the shown count', () => {
+    render(<WebhookManager tenantSlug="demo" initialWebhooks={[baseWebhook]} recentDeliveries={deliveries} />);
+
+    fireEvent.change(screen.getByLabelText('Filter by result'), { target: { value: 'failed' } });
+    expect(screen.queryByText('Delivered (200)')).toBeNull();
+    expect(screen.getByText('Failed (500)')).toBeTruthy();
+    expect(screen.getByText(/Showing 1 of 2\./)).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Filter by result'), { target: { value: 'all' } });
+    fireEvent.change(screen.getByLabelText('Filter by webhook'), { target: { value: WH } });
+    expect(screen.getByText('Delivered (200)')).toBeTruthy();
+    expect(screen.queryByText('Failed (500)')).toBeNull();
+    expect(screen.getByText(/Showing 1 of 2\./)).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Filter by webhook'), { target: { value: '__deleted__' } });
+    expect(screen.getByText('Failed (500)')).toBeTruthy();
+    expect(screen.queryByText('Delivered (200)')).toBeNull();
+  });
+
+  it('shows an honest empty state when filters match nothing', () => {
+    render(<WebhookManager tenantSlug="demo" initialWebhooks={[baseWebhook]} recentDeliveries={deliveries} />);
+    fireEvent.change(screen.getByLabelText('Filter by result'), { target: { value: 'failed' } });
+    fireEvent.change(screen.getByLabelText('Filter by event'), { target: { value: 'case.approved' } });
+    expect(screen.getByText('No deliveries match these filters.')).toBeTruthy();
   });
 
   it('shows an empty state when there are no deliveries', () => {
