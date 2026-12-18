@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { parseAnnouncementInput, selectLiveAnnouncements } from '../web-announcements';
+import {
+  parseAnnouncementInput,
+  selectLiveAnnouncements,
+  selectLiveAnnouncementsFromRpc,
+} from '../web-announcements';
 
 const NOW = new Date('2026-12-15T10:00:00.000Z');
 const FUTURE = '2099-12-31T23:59:59.000Z';
@@ -87,5 +91,19 @@ describe('selectLiveAnnouncements', () => {
     expect(live).toHaveLength(5);
     expect(live.slice(0, 4).every((a) => a.severity === 'warning')).toBe(true);
     expect(live[4].severity).toBe('info');
+  });
+
+  it('renders RPC-shaped live rows that omit active, keeping only live ones', () => {
+    const rpcRows = [
+      { id: 'live', title: 'Live', body: 'Up', severity: 'warning', starts_at: PAST, expires_at: null },
+      { id: 'future', title: 'Future', body: 'Later', severity: 'info', starts_at: FUTURE, expires_at: null },
+      { id: 'expired', title: 'Old', body: 'Past', severity: 'info', starts_at: PAST, expires_at: PAST },
+      { id: 'bad', title: '', body: 'bad', severity: 'info' },
+      null,
+    ];
+    const live = selectLiveAnnouncementsFromRpc(rpcRows, NOW);
+    expect(live).toEqual([{ id: 'live', title: 'Live', body: 'Up', severity: 'warning' }]);
+    expect(selectLiveAnnouncementsFromRpc(null, NOW)).toEqual([]);
+    expect(selectLiveAnnouncementsFromRpc({ nope: true }, NOW)).toEqual([]);
   });
 });
