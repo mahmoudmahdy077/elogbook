@@ -64,7 +64,7 @@ describe('WebhookManager recent deliveries', () => {
         tenantSlug="demo"
         initialWebhooks={[baseWebhook]}
         recentDeliveries={deliveries.slice(0, 1)}
-        deliveryFilters={{ webhookId: WH, onlyDeleted: false, outcome: 'failed', eventType: 'case.approved' }}
+        deliveryFilters={{ webhookId: WH, onlyDeleted: false, outcome: 'failed', eventType: 'case.approved', from: null, to: null }}
         deliveryEventOptions={['case.approved', 'case.submitted']}
       />,
     );
@@ -87,7 +87,7 @@ describe('WebhookManager recent deliveries', () => {
         tenantSlug="demo"
         initialWebhooks={[baseWebhook]}
         recentDeliveries={deliveries.slice(1, 2)}
-        deliveryFilters={{ webhookId: null, onlyDeleted: true, outcome: 'all', eventType: null }}
+        deliveryFilters={{ webhookId: null, onlyDeleted: true, outcome: 'all', eventType: null, from: null, to: null }}
       />,
     );
     expect((screen.getByLabelText('Filter by webhook') as HTMLSelectElement).value).toBe('__deleted__');
@@ -100,7 +100,7 @@ describe('WebhookManager recent deliveries', () => {
         tenantSlug="demo"
         initialWebhooks={[baseWebhook]}
         recentDeliveries={[]}
-        deliveryFilters={{ webhookId: null, onlyDeleted: false, outcome: 'failed', eventType: 'case.approved' }}
+        deliveryFilters={{ webhookId: null, onlyDeleted: false, outcome: 'failed', eventType: 'case.approved', from: null, to: null }}
       />,
     );
     expect(screen.getByText('No deliveries match these filters.')).toBeTruthy();
@@ -174,7 +174,7 @@ describe('WebhookManager recent deliveries', () => {
         recentDeliveries={deliveries.slice(0, 1)}
         recentDeliveriesPage={2}
         recentDeliveriesHasNext
-        deliveryFilters={{ webhookId: WH, onlyDeleted: false, outcome: 'failed', eventType: 'case.approved' }}
+        deliveryFilters={{ webhookId: WH, onlyDeleted: false, outcome: 'failed', eventType: 'case.approved', from: null, to: null }}
       />,
     );
     expect(screen.getByRole('link', { name: /Newer deliveries/ }).getAttribute('href')).toBe(
@@ -182,6 +182,34 @@ describe('WebhookManager recent deliveries', () => {
     );
     expect(screen.getByRole('link', { name: /Older deliveries/ }).getAttribute('href')).toBe(
       `/demo/admin/webhooks?webhook=${WH}&result=failed&event=case.approved&page=3`,
+    );
+  });
+
+  it('renders date inputs with active URL bounds and preserves them across pages', () => {
+    render(
+      <WebhookManager
+        tenantSlug="demo"
+        initialWebhooks={[baseWebhook]}
+        recentDeliveries={deliveries.slice(0, 1)}
+        recentDeliveriesPage={2}
+        recentDeliveriesHasNext
+        deliveryFilters={{
+          webhookId: null,
+          onlyDeleted: false,
+          outcome: 'all',
+          eventType: null,
+          from: '2026-12-01',
+          to: '2026-12-18',
+        }}
+      />,
+    );
+    expect((screen.getByLabelText('Filter from date') as HTMLInputElement).value).toBe('2026-12-01');
+    expect((screen.getByLabelText('Filter to date') as HTMLInputElement).value).toBe('2026-12-18');
+    expect(screen.getByRole('link', { name: /Newer deliveries/ }).getAttribute('href')).toBe(
+      '/demo/admin/webhooks?from=2026-12-01&to=2026-12-18',
+    );
+    expect(screen.getByRole('link', { name: /Older deliveries/ }).getAttribute('href')).toBe(
+      '/demo/admin/webhooks?from=2026-12-01&to=2026-12-18&page=3',
     );
   });
 });

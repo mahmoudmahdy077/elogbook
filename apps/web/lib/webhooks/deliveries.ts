@@ -135,12 +135,45 @@ export function filterWebhookDeliveries(
   });
 }
 
+const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** True only for a real calendar date written as YYYY-MM-DD. */
+export function isValidDateOnly(value: unknown): value is string {
+  if (typeof value !== 'string' || !DATE_ONLY_RE.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+/**
+ * Convert inclusive YYYY-MM-DD URL dates to UTC timestamp bounds for the
+ * attempted_at column. Invalid dates are ignored; an inverted range yields
+ * both bounds and therefore honestly matches no rows.
+ */
+export function deliveryDateRangeBounds(
+  from: string | null | undefined,
+  to: string | null | undefined,
+): { fromIso: string | null; toIso: string | null } {
+  return {
+    fromIso: isValidDateOnly(from) ? `${from}T00:00:00.000Z` : null,
+    toIso: isValidDateOnly(to) ? `${to}T23:59:59.999Z` : null,
+  };
+}
+
 /** Parsed URL query state for the admin recent-deliveries table. */
 export interface DeliveryHistoryQuery {
   webhookId: string | null;
   onlyDeleted: boolean;
   outcome: DeliveryOutcomeFilter;
   eventType: string | null;
+  /** Inclusive UTC start date (YYYY-MM-DD) or null for no lower bound. */
+  from: string | null;
+  /** Inclusive UTC end date (YYYY-MM-DD) or null for no upper bound. */
+  to: string | null;
 }
 
 export interface DeliveryHistoryParams extends DeliveryHistoryQuery {
@@ -152,6 +185,8 @@ export const ALL_DELIVERY_FILTERS: DeliveryHistoryQuery = {
   onlyDeleted: false,
   outcome: 'all',
   eventType: null,
+  from: null,
+  to: null,
 };
 
 function firstParam(value: string | string[] | undefined | null): string | undefined {
@@ -168,6 +203,8 @@ export function parseDeliveryHistoryParams(searchParams?: {
   webhook?: string | string[];
   result?: string | string[];
   event?: string | string[];
+  from?: string | string[];
+  to?: string | string[];
 } | null): DeliveryHistoryParams {
   const page = parseDeliveriesPage(searchParams?.page);
   const rawWebhook = firstParam(searchParams?.webhook)?.trim() ?? '';
@@ -181,11 +218,23 @@ export function parseDeliveryHistoryParams(searchParams?: {
   const rawEvent = firstParam(searchParams?.event)?.trim() ?? '';
   const eventType = rawEvent.length > 0 && rawEvent.length <= 100 ? rawEvent : null;
 
-  return { page, webhookId, onlyDeleted, outcome, eventType };
+  const rawFrom = firstParam(searchParams?.from)?.trim() ?? '';
+  const from = isValidDateOnly(rawFrom) ? rawFrom : null;
+  const rawTo = firstParam(searchParams?.to)?.trim() ?? '';
+  const to = isValidDateOnly(rawTo) ? rawTo : null;
+
+  return { page, webhookId, onlyDeleted, outcome, eventType, from, to };
 }
 
 export function hasDeliveryFilters(query: DeliveryHistoryQuery): boolean {
-  return Boolean(query.webhookId || query.onlyDeleted || (query.outcome && query.outcome !== 'all') || query.eventType);
+  return Boolean(
+    query.webhookId ||
+      query.onlyDeleted ||
+      (query.outcome && query.outcome !== 'all') ||
+      query.eventType ||
+      query.from ||
+      query.to,
+  );
 }
 
 /** Build an admin Webhooks URL that preserves active filters across pages. */
@@ -199,6 +248,8 @@ export function webhooksHistoryHref(
   else if (query.webhookId) params.set('webhook', query.webhookId);
   if (query.outcome && query.outcome !== 'all') params.set('result', query.outcome);
   if (query.eventType) params.set('event', query.eventType);
+  if (isValidDateOnly(query.from)) params.set('from', query.from);
+  if (isValidDateOnly(query.to)) params.set('to', query.to);
   const safePage = Number.isInteger(page) && page > 1 ? Math.min(page, MAX_DELIVERIES_PAGE) : 1;
   if (safePage > 1) params.set('page', String(safePage));
   const queryString = params.toString();
