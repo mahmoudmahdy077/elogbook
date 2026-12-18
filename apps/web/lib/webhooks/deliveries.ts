@@ -3,6 +3,8 @@
  * admin Webhooks page. Pure functions so the server page and tests share
  * one parser for loosely typed Supabase rows.
  */
+import { storedPayloadProblem } from './redelivery';
+
 export interface RecentWebhookDelivery {
   id: string;
   webhookId: string;
@@ -11,6 +13,8 @@ export interface RecentWebhookDelivery {
   succeeded: boolean;
   attemptedAt: string;
   completedAt: string | null;
+  /** True when the stored request can be safely re-sent as-is. */
+  redeliverable?: boolean;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -72,14 +76,21 @@ export function parseDeliveryRow(row: unknown): RecentWebhookDelivery | null {
     ? r.status_code
     : null;
   const completedAt = isIsoDate(r.completed_at) ? r.completed_at : null;
+  const eventType = r.event_type.trim();
   return {
     id: r.id,
     webhookId: r.webhook_id,
-    eventType: r.event_type.trim(),
+    eventType,
     statusCode,
     succeeded: r.succeeded,
     attemptedAt: r.attempted_at,
     completedAt,
+    redeliverable:
+      storedPayloadProblem({
+        request_body: r.request_body,
+        event_type: eventType,
+        event_id: r.event_id,
+      }) === null,
   };
 }
 

@@ -28,6 +28,8 @@ function row(overrides: Record<string, unknown> = {}) {
     id: ID1,
     webhook_id: WH,
     event_type: 'case.approved',
+    event_id: 'evt-1',
+    request_body: '{"event_type":"case.approved","event_id":"evt-1"}',
     status_code: 200,
     succeeded: true,
     attempted_at: '2026-12-18T01:00:00.000Z',
@@ -46,7 +48,14 @@ describe('webhook delivery helpers', () => {
       succeeded: true,
       attemptedAt: '2026-12-18T01:00:00.000Z',
       completedAt: '2026-12-18T01:00:01.000Z',
+      redeliverable: true,
     });
+  });
+
+  it('marks deliveries with missing or truncated stored payloads as not redeliverable', () => {
+    expect(parseDeliveryRow(row({ request_body: null }))?.redeliverable).toBe(false);
+    expect(parseDeliveryRow(row({ request_body: 'x'.repeat(8000) }))?.redeliverable).toBe(false);
+    expect(parseDeliveryRow(row({ event_id: '' }))?.redeliverable).toBe(false);
   });
 
   it('rejects malformed rows and invalid dates', () => {

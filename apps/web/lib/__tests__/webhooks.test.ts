@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 // We import after the mock is set up
-const { dispatchWebhookEvent, testWebhookEndpoint } = await import('../webhooks');
+const { dispatchWebhookEvent, testWebhookEndpoint, redeliverWebhookPayload } = await import('../webhooks');
 
 function makeQueryMock(result: { data: unknown; error: null | Error }) {
   return vi.fn().mockReturnValue({
@@ -218,6 +218,71 @@ describe('dispatchWebhookEvent', () => {
     });
 
     expect(result).toEqual([]);
+  });
+});
+
+describe('redeliverWebhookPayload', () => {
+  it('re-sends the exact stored body with event headers and a fresh signature', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      status: 200,
+      ok: true,
+      text: vi.fn().mockResolvedValue('OK'),
+    });
+    vi.stubGlobal('fetch', mockFetch);
+    const storedBody = '{"event_type":"case.approved","event_id":"evt-1","tenant_id":"t1"}';
+
+    const result = await redeliverWebhookPayload({
+      url: 'https://example.com/hook1',
+      secret: 'tenant-secret',
+      body: storedBody,
+      eventType: 'case.approved',
+      eventId: 'evt-1',
+    });
+
+    expect(result).toEqual({ status: 200, ok: true, body: 'OK' });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    const [, opts] = mockFetch.mock.calls[0];
+    expect(opts.body).toBe(storedBody);
+    expect(opts.redirect).toBe('manual');
+    expect(opts.headers['X-E-Logbook-Event']).toBe('case.approved');
+    expect(opts.headers['X-E-Logbook-Event-Id']).toBe('evt-1');
+    expect(opts.headers['X-E-Logbook-Signature']).toMatch(/^sha256=/);
+    vi.unstubAllGlobals();
+  });
+
+  it('reports network failure without throwing', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network error')));
+    const result = await redeliverWebhookPayload({
+      url: 'https://example.com/hook1',
+      secret: 'tenant-secret',
+      body: '{}',
+      eventType: 'case.approved',
+      eventId: 'evt-1',
+    });
+    expect(result.ok).toBe(false);
+    expect(result.status).toBe(0);
+    expect(result.body).toContain('Network error');
+    vi.unstubAllGlobals();
+  });
+
+  it('reports a non-2xx response honestly', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        status: 500,
+        ok: false,
+        text: vi.fn().mockResolvedValue('Internal Server Error'),
+      }),
+    );
+    const result = await redeliverWebhookPayload({
+      url: 'https://example.com/hook1',
+      secret: 'tenant-secret',
+      body: '{}',
+      eventType: 'case.approved',
+      eventId: 'evt-1',
+    });
+    expect(result).toEqual({ status: 500, ok: false, body: 'Internal Server Error' });
+    vi.unstubAllGlobals();
   });
 });
 
