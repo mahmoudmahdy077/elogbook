@@ -1,15 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import {
+  ALL_DELIVERY_FILTERS,
   deliveriesPageRange,
+  deliveryEventOptions,
   deliveryEventTypes,
   deliveryOutcomeClass,
   deliveryOutcomeLabel,
   filterWebhookDeliveries,
+  hasDeliveryFilters,
   MAX_DELIVERIES_PAGE,
   parseDeliveriesPage,
+  parseDeliveryHistoryParams,
   parseDeliveryRow,
   RECENT_DELIVERIES_PAGE_SIZE,
   summarizeRecentDeliveries,
+  webhooksHistoryHref,
 } from '../deliveries';
 
 const ID1 = '11111111-1111-4111-8111-111111111111';
@@ -135,5 +140,63 @@ describe('webhook delivery helpers', () => {
     expect(deliveriesPageRange(3)).toEqual({ from: 100, to: 150 });
     expect(deliveriesPageRange(0)).toEqual({ from: 0, to: 50 });
     expect(deliveriesPageRange(Number.NaN)).toEqual({ from: 0, to: 50 });
+  });
+
+  it('parses URL filter params safely and ignores invalid values', () => {
+    expect(parseDeliveryHistoryParams()).toEqual({ page: 1, ...ALL_DELIVERY_FILTERS });
+    expect(
+      parseDeliveryHistoryParams({ page: '2', webhook: WH, result: 'failed', event: 'case.approved' }),
+    ).toEqual({
+      page: 2,
+      webhookId: WH,
+      onlyDeleted: false,
+      outcome: 'failed',
+      eventType: 'case.approved',
+    });
+    expect(parseDeliveryHistoryParams({ webhook: '__deleted__' })).toMatchObject({
+      webhookId: null,
+      onlyDeleted: true,
+    });
+    expect(
+      parseDeliveryHistoryParams({ webhook: 'bad-id', result: 'maybe', event: 'x'.repeat(101), page: '0' }),
+    ).toEqual({ page: 1, ...ALL_DELIVERY_FILTERS });
+    expect(parseDeliveryHistoryParams({ event: [' case.submitted ', 'case.rejected'] })).toMatchObject({
+      eventType: 'case.submitted',
+    });
+  });
+
+  it('detects whether any delivery filter is active', () => {
+    expect(hasDeliveryFilters(ALL_DELIVERY_FILTERS)).toBe(false);
+    expect(hasDeliveryFilters({ ...ALL_DELIVERY_FILTERS, webhookId: WH })).toBe(true);
+    expect(hasDeliveryFilters({ ...ALL_DELIVERY_FILTERS, onlyDeleted: true })).toBe(true);
+    expect(hasDeliveryFilters({ ...ALL_DELIVERY_FILTERS, outcome: 'failed' })).toBe(true);
+    expect(hasDeliveryFilters({ ...ALL_DELIVERY_FILTERS, eventType: 'case.approved' })).toBe(true);
+  });
+
+  it('builds history links that preserve filters across pages', () => {
+    expect(webhooksHistoryHref('demo', ALL_DELIVERY_FILTERS)).toBe('/demo/admin/webhooks');
+    expect(webhooksHistoryHref('demo', ALL_DELIVERY_FILTERS, 3)).toBe('/demo/admin/webhooks?page=3');
+    expect(
+      webhooksHistoryHref(
+        'demo',
+        { webhookId: WH, onlyDeleted: false, outcome: 'failed', eventType: 'case.approved' },
+        2,
+      ),
+    ).toBe(`/demo/admin/webhooks?webhook=${WH}&result=failed&event=case.approved&page=2`);
+    expect(
+      webhooksHistoryHref('demo', { ...ALL_DELIVERY_FILTERS, onlyDeleted: true }, Number.NaN),
+    ).toBe('/demo/admin/webhooks?webhook=__deleted__');
+  });
+
+  it('builds event filter options from subscribed events, loaded rows and the selected event', () => {
+    const loaded = summarizeRecentDeliveries([row({ event_type: 'case.rejected' })]);
+    expect(
+      deliveryEventOptions(
+        [{ events: ['case.approved', 'case.submitted'] }, { events: 'not-an-array' }, null],
+        loaded,
+        'custom.event',
+      ),
+    ).toEqual(['case.approved', 'case.rejected', 'case.submitted', 'custom.event']);
+    expect(deliveryEventOptions([], [])).toEqual([]);
   });
 });
