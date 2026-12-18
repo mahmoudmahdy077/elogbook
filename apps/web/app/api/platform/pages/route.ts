@@ -30,7 +30,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const platform = await requirePlatformAdmin(await createServerSupabase());
+  const supabase = await createServerSupabase();
+  const platform = await requirePlatformAdmin(supabase);
   if (!platform.ok) {
     return NextResponse.json({ error: platform.error }, { status: platform.status });
   }
@@ -57,49 +58,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: validation.errors.join('; ') }, { status: 400 });
   }
 
-  const adminClient = createServiceRoleClient();
-  const { data: page, error: pageError } = await adminClient
-    .from('site_pages')
-    .insert({ scope: 'platform', tenant_id: null, slug, locale })
-    .select('id, slug, locale')
-    .single();
-  if (pageError || !page) {
-    const message = pageError?.message ?? 'Create failed';
-    const status = /duplicate|unique|conflict/i.test(message) ? 409 : 500;
+  // Page + initial draft revision + platform audit row in one transaction.
+  const { data, error } = await supabase.rpc('platform_create_web_page', {
+    p_slug: slug,
+    p_locale: locale,
+    p_content: content,
+  });
+  if (error) {
+    const message = error.message ?? 'Create failed';
+    const code = (error as { code?: string }).code;
+    const status = code === '23505' || /duplicate|unique|conflict/i.test(message) ? 409 : 500;
     return NextResponse.json({ error: message }, { status });
   }
 
-  const pageId = (page as { id: string }).id;
-  const { data: revision, error: revError } = await adminClient
-    .from('site_page_revisions')
-    .insert({
-      page_id: pageId,
-      content,
-      status: 'draft',
-      author_id: platform.user.id,
-    })
-    .select('id')
-    .single();
-  if (revError || !revision) {
-    return NextResponse.json({ error: revError?.message ?? 'Draft failed' }, { status: 500 });
-  }
-
-  // Platform audit is scoped to the operator's home tenant (audit_logs
-  // requires a tenant); best-effort per repo convention, never silent on
-  // the mutation itself.
-  try {
-    await adminClient.from('audit_logs').insert({
-      tenant_id: (platform.profile as { tenant_id: string }).tenant_id,
-      user_id: platform.user.id,
-      action: 'site_page_create',
-      resource_type: 'site_pages',
-      resource_id: pageId,
-      changes: { slug, locale },
-    });
-  } catch {
-    // Audit failure alerts via logs but never blocks (section 4.3).
-    console.warn('[platform-pages] audit insert failed for site_page_create', pageId);
-  }
-
-  return NextResponse.json({ page, revision }, { status: 201 });
+  return NextResponse.json(data, { status: 201 });
 }
