@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/components/Toast';
 import {
+  BULK_INVITE_CHUNK_SIZE,
   INVITABLE_ROLES,
   INVITE_ROLE_HINT,
   parseBulkInviteEmails,
@@ -84,21 +85,36 @@ export default function InviteMentor({ tenantSlug }: InviteMentorProps) {
     const invited: string[] = [];
     const failed: BulkInviteFailure[] = [];
 
-    for (const emailAddr of emails) {
+    for (let i = 0; i < emails.length; i += BULK_INVITE_CHUNK_SIZE) {
+      const chunk = emails.slice(i, i + BULK_INVITE_CHUNK_SIZE);
       try {
         const res = await fetch(`/api/${tenantSlug}/admin/invite`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: emailAddr, role, full_name: emailAddr.split('@')[0] }),
+          body: JSON.stringify({
+            emails: chunk.map((emailAddr) => ({
+              email: emailAddr,
+              full_name: emailAddr.split('@')[0],
+            })),
+            role,
+          }),
         });
-        const payload = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
-        if (res.ok) invited.push(emailAddr);
-        else failed.push({ email: emailAddr, error: payload.error ?? `Request failed (${res.status})` });
+        const payload = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          message?: string;
+          invited?: string[];
+          failed?: BulkInviteFailure[];
+        };
+        if (res.ok) {
+          invited.push(...(payload.invited ?? []));
+          failed.push(...(payload.failed ?? []));
+        } else {
+          const reason = payload.error ?? `Request failed (${res.status})`;
+          for (const emailAddr of chunk) failed.push({ email: emailAddr, error: reason });
+        }
       } catch (err) {
-        failed.push({
-          email: emailAddr,
-          error: err instanceof Error ? err.message : 'Network error',
-        });
+        const reason = err instanceof Error ? err.message : 'Network error';
+        for (const emailAddr of chunk) failed.push({ email: emailAddr, error: reason });
       }
     }
 

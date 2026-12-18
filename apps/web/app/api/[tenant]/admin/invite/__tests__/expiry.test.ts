@@ -12,6 +12,9 @@ const h = vi.hoisted(() => ({
   inserts: [] as { table: string; rows: Record<string, unknown> }[],
   updates: [] as { table: string; values: Record<string, unknown>; filters: [string, unknown][] }[],
   deletes: [] as { table: string; filters: [string, unknown][] }[],
+  inviteCalls: [] as string[],
+  rateLimitCalls: [] as string[],
+  failInviteFor: null as string | null,
 }));
 
 vi.mock('next/server', () => {
@@ -38,7 +41,10 @@ vi.mock('@/lib/csrf', () => ({
 }));
 
 vi.mock('@/lib/rate-limit-redis', () => ({
-  checkRateLimit: async () => ({ allowed: true, retryAfter: 0 }),
+  checkRateLimit: async (key: string) => {
+    h.rateLimitCalls.push(key);
+    return { allowed: true, retryAfter: 0 };
+  },
   rateLimitResponse: () => ({ status: 429, json: async () => ({ error: 'Too many requests.' }) }),
 }));
 
@@ -92,7 +98,13 @@ vi.mock('@/lib/supabase/admin', () => ({
     }),
     auth: {
       admin: {
-        inviteUserByEmail: async () => ({ data: { user: { id: 'invited-1' } }, error: null }),
+        inviteUserByEmail: async (email: string) => {
+          h.inviteCalls.push(email);
+          if (h.failInviteFor === email) {
+            return { data: null, error: { message: 'SMTP not configured' } };
+          }
+          return { data: { user: { id: `invited-${email}` } }, error: null };
+        },
       },
     },
   }),
@@ -115,6 +127,9 @@ describe('POST /api/[tenant]/admin/invite — expiry', () => {
     h.inserts.length = 0;
     h.updates.length = 0;
     h.deletes.length = 0;
+    h.inviteCalls.length = 0;
+    h.rateLimitCalls.length = 0;
+    h.failInviteFor = null;
     delete process.env.INVITE_TTL_DAYS;
   });
 
@@ -174,5 +189,72 @@ describe('POST /api/[tenant]/admin/invite — expiry', () => {
     const filterKeys = supersede?.filters.map(([col]) => col) ?? [];
     expect(filterKeys).toContain('email');
     expect(filterKeys).toContain('status');
+  });
+});
+
+describe('POST /api/[tenant]/admin/invite — bulk batch', () => {
+  beforeEach(() => {
+    h.inserts.length = 0;
+    h.updates.length = 0;
+    h.deletes.length = 0;
+    h.inviteCalls.length = 0;
+    h.rateLimitCalls.length = 0;
+    h.failInviteFor = null;
+  });
+
+  it('invites a batch in one request under one rate-limit token', async () => {
+    const res = await POST(
+      makeRequest({
+        role: 'supervisor',
+        emails: [
+          { email: 'one@example.org', full_name: 'One' },
+          { email: 'two@example.org', full_name: 'Two' },
+        ],
+      }),
+      { params: Promise.resolve({ tenant: 'demo' }) },
+    );
+    expect(res.status).toBe(200);
+    const payload = await res.json();
+    expect(payload).toMatchObject({
+      success: true,
+      invited: ['one@example.org', 'two@example.org'],
+      failed: [],
+    });
+    expect(h.rateLimitCalls).toEqual(['invite:demo']);
+    expect(h.inviteCalls).toEqual(['one@example.org', 'two@example.org']);
+    const inviteRows = h.inserts.filter((i) => i.table === 'tenant_invites');
+    expect(inviteRows).toHaveLength(2);
+    expect(inviteRows.map((r) => r.rows.role)).toEqual(['supervisor', 'supervisor']);
+  });
+
+  it('reports a failed address without aborting the rest of the batch', async () => {
+    h.failInviteFor = 'bad@example.org';
+    const res = await POST(
+      makeRequest({
+        emails: [
+          { email: 'ok@example.org', full_name: 'Ok' },
+          { email: 'bad@example.org', full_name: 'Bad' },
+          { email: 'not-an-email', full_name: 'Invalid' },
+          { email: 'ok@example.org', full_name: 'Duplicate' },
+        ],
+      }),
+      { params: Promise.resolve({ tenant: 'demo' }) },
+    );
+    expect(res.status).toBe(200);
+    const payload = await res.json();
+    expect(payload.invited).toEqual(['ok@example.org']);
+    expect(payload.failed).toEqual([
+      { email: 'bad@example.org', error: 'Invitation email could not be sent: SMTP not configured' },
+      { email: 'not-an-email', error: 'A valid email address is required.' },
+      { email: 'ok@example.org', error: 'Duplicate address in this batch.' },
+    ]);
+    expect(h.deletes.some((d) => d.table === 'tenant_invites')).toBe(true);
+  });
+
+  it('rejects batches over the 200-address cap', async () => {
+    const emails = Array.from({ length: 201 }, (_, i) => ({ email: `u${i}@example.org` }));
+    const res = await POST(makeRequest({ emails }), { params: Promise.resolve({ tenant: 'demo' }) });
+    expect(res.status).toBe(400);
+    expect(h.inviteCalls).toHaveLength(0);
   });
 });
