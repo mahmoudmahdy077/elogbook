@@ -6,14 +6,26 @@ import WebhookManager from '@/components/WebhookManager';
 import ErrorDisplay from '@/components/ErrorDisplay';
 import PlanFeatureUnavailable from '@/components/PlanFeatureUnavailable';
 import { getActivePlanFeatures, isPlanFeatureEnabled } from '@/lib/plans/feature-entitlement';
-import { summarizeRecentDeliveries, RECENT_DELIVERIES_FETCH_LIMIT } from '@/lib/webhooks/deliveries';
+import {
+  deliveriesPageRange,
+  parseDeliveriesPage,
+  summarizeRecentDeliveries,
+  RECENT_DELIVERIES_PAGE_SIZE,
+} from '@/lib/webhooks/deliveries';
 
 export default async function AdminWebhooksPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ tenant: string }>;
+  searchParams?: Promise<{ page?: string | string[] }>;
 }) {
-  const { tenant: tenantSlug } = await params;
+  const [{ tenant: tenantSlug }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams ?? Promise.resolve({} as { page?: string | string[] }),
+  ]);
+  const deliveriesPage = parseDeliveriesPage(resolvedSearchParams?.page);
+  const deliveriesRange = deliveriesPageRange(deliveriesPage);
   const supabase = await createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -104,8 +116,14 @@ export default async function AdminWebhooksPage({
     .select('id, webhook_id, event_type, status_code, succeeded, attempted_at, completed_at')
     .eq('tenant_id', profile.tenant_id)
     .order('attempted_at', { ascending: false })
-    .limit(RECENT_DELIVERIES_FETCH_LIMIT);
-  const recentDeliveries = summarizeRecentDeliveries(recentDeliveryRows, RECENT_DELIVERIES_FETCH_LIMIT);
+    .order('id', { ascending: false })
+    .range(deliveriesRange.from, deliveriesRange.to);
+  const fetchedRows = recentDeliveryRows ?? [];
+  const recentDeliveriesHasNext = fetchedRows.length > RECENT_DELIVERIES_PAGE_SIZE;
+  const recentDeliveries = summarizeRecentDeliveries(
+    fetchedRows.slice(0, RECENT_DELIVERIES_PAGE_SIZE),
+    RECENT_DELIVERIES_PAGE_SIZE,
+  );
 
   return (
     <div>
@@ -123,6 +141,8 @@ export default async function AdminWebhooksPage({
         initialWebhooks={webhooksWithDelivery}
         recentDeliveries={recentDeliveries}
         recentDeliveriesError={recentDeliveriesError?.message ?? null}
+        recentDeliveriesPage={deliveriesPage}
+        recentDeliveriesHasNext={recentDeliveriesHasNext}
       />
     </div>
   );

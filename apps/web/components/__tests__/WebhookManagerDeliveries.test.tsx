@@ -93,4 +93,46 @@ describe('WebhookManager recent deliveries', () => {
     );
     expect(screen.getByText(/Recent deliveries could not be loaded: permission denied/)).toBeTruthy();
   });
+
+  it('renders newer/older page links only when adjacent pages exist', () => {
+    const { rerender } = render(
+      <WebhookManager tenantSlug="demo" initialWebhooks={[baseWebhook]} recentDeliveries={deliveries} />,
+    );
+    expect(screen.queryByRole('navigation', { name: 'Recent deliveries pages' })).toBeNull();
+
+    rerender(
+      <WebhookManager
+        tenantSlug="demo"
+        initialWebhooks={[baseWebhook]}
+        recentDeliveries={deliveries}
+        recentDeliveriesPage={2}
+        recentDeliveriesHasNext
+      />,
+    );
+    const nav = screen.getByRole('navigation', { name: 'Recent deliveries pages' });
+    expect(nav).toBeTruthy();
+    expect(screen.getByText('Page 2')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Newer deliveries/ }).getAttribute('href')).toBe(
+      '/demo/admin/webhooks?page=1',
+    );
+    expect(screen.getByRole('link', { name: /Older deliveries/ }).getAttribute('href')).toBe(
+      '/demo/admin/webhooks?page=3',
+    );
+    expect(screen.getByText(/Page 2: 2 recorded attempts/)).toBeTruthy();
+  });
+
+  it('keeps the newer link on an empty older page and hides older link at the end', () => {
+    render(
+      <WebhookManager
+        tenantSlug="demo"
+        initialWebhooks={[baseWebhook]}
+        recentDeliveries={[]}
+        recentDeliveriesPage={4}
+      />,
+    );
+    expect(screen.getByRole('link', { name: /Newer deliveries/ }).getAttribute('href')).toBe(
+      '/demo/admin/webhooks?page=3',
+    );
+    expect(screen.queryByRole('link', { name: /Older deliveries/ })).toBeNull();
+  });
 });
