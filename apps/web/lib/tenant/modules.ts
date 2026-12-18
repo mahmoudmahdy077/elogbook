@@ -120,18 +120,72 @@ export function validateModuleUpdate(body: unknown): ModuleUpdateValidation {
   return { ok: true, changes };
 }
 
-/** Read the tenant's module map; lookup failures default to everything enabled. */
+/**
+ * Platform-wide module switches (S5-L14) arrive from
+ * `get_platform_web_feature_flags()` as `[{ module_key, enabled }]`. Only
+ * allowlisted keys with a boolean value are honored; a missing or malformed
+ * payload means no platform restriction.
+ */
+export function parsePlatformFeatureFlags(data: unknown): Partial<TenantModuleMap> {
+  const flags: Partial<TenantModuleMap> = {};
+  if (!Array.isArray(data)) return flags;
+  for (const row of data) {
+    const record = asRecord(row);
+    if (!record) continue;
+    const key = record.module_key;
+    if (typeof key === 'string' && MODULE_KEYS.has(key) && typeof record.enabled === 'boolean') {
+      flags[key as TenantModuleKey] = record.enabled;
+    }
+  }
+  return flags;
+}
+
+/**
+ * A module is available only when the tenant has it enabled AND the platform
+ * has not switched it off installation-wide. Tenant admins cannot override a
+ * platform disable.
+ */
+export function applyPlatformFeatureFlags(
+  modules: TenantModuleMap,
+  platformFlags: Partial<TenantModuleMap>,
+): TenantModuleMap {
+  const next: TenantModuleMap = { ...modules };
+  for (const module of TENANT_MODULES) {
+    if (platformFlags[module.key] === false) next[module.key] = false;
+  }
+  return next;
+}
+
+/**
+ * Read the tenant's effective module map: tenant settings intersected with
+ * platform-wide switches. Lookup failures default to everything enabled.
+ */
 export async function readTenantModules(
   supabase: SupabaseClient,
   tenantId: string,
 ): Promise<TenantModuleMap> {
-  const { data, error } = await supabase
-    .from('tenant_settings')
-    .select('features')
-    .eq('tenant_id', tenantId)
-    .maybeSingle();
-  if (error || !data) return defaultTenantModules();
-  return parseTenantModules((data as { features?: unknown }).features);
+  let modules = defaultTenantModules();
+  try {
+    const { data, error } = await supabase
+      .from('tenant_settings')
+      .select('features')
+      .eq('tenant_id', tenantId)
+      .maybeSingle();
+    if (!error && data) modules = parseTenantModules((data as { features?: unknown }).features);
+  } catch {
+    modules = defaultTenantModules();
+  }
+  try {
+    if (typeof supabase.rpc === 'function') {
+      const { data: flagData, error: flagError } = await supabase.rpc('get_platform_web_feature_flags');
+      if (!flagError && flagData !== null && flagData !== undefined) {
+        modules = applyPlatformFeatureFlags(modules, parsePlatformFeatureFlags(flagData));
+      }
+    }
+  } catch {
+    // Platform flag read failed; keep the tenant-derived map.
+  }
+  return modules;
 }
 
 export async function isTenantModuleEnabled(
