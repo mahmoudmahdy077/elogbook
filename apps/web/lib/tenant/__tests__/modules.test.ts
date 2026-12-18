@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   defaultTenantModules,
   isTenantModulePathHidden,
@@ -71,5 +71,56 @@ describe('tenant module toggles helper', () => {
     await expect(readTenantModules(failing as never, 't1')).resolves.toEqual(
       defaultTenantModules(),
     );
+  });
+
+  it('readTenantModules applies platform-wide switches on top of tenant settings', async () => {
+    const rpc = vi.fn(async () => ({
+      data: [
+        { module_key: 'benchmarks', enabled: false },
+        { module_key: 'milestones', enabled: true },
+      ],
+      error: null,
+    }));
+    const client = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({
+              data: { features: { web_modules: { benchmarks: true, reflections: false } } },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+      rpc,
+    };
+    const modules = await readTenantModules(client as never, 't1');
+    expect(rpc).toHaveBeenCalledWith('get_platform_web_feature_flags');
+    expect(modules).toEqual({
+      reflections: false,
+      milestones: true,
+      benchmarks: false,
+      compliance: true,
+      duty_hours: true,
+    });
+  });
+
+  it('readTenantModules keeps tenant settings when the platform flag read fails', async () => {
+    const client = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({
+              data: { features: { web_modules: { compliance: false } } },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+      rpc: vi.fn(async () => ({ data: null, error: { message: 'rpc missing' } })),
+    };
+    const modules = await readTenantModules(client as never, 't1');
+    expect(modules.compliance).toBe(false);
+    expect(modules.benchmarks).toBe(true);
   });
 });

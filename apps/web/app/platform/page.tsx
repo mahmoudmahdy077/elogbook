@@ -5,6 +5,9 @@ import PlatformMobilePanel from './PlatformMobilePanel';
 import PlatformMaintenancePanel, { type PlatformMaintenanceConfig } from './PlatformMaintenancePanel';
 import PlatformAnnouncementsPanel, { type PlatformAnnouncementItem } from './PlatformAnnouncementsPanel';
 import PlatformReleasePanel from './PlatformReleasePanel';
+import PlatformFeatureFlagsPanel from './PlatformFeatureFlagsPanel';
+import { platformFeatureFlagItems, readPlatformWebFeatureFlags } from '@/lib/platform/web-feature-flags';
+import { defaultTenantModules } from '@/lib/tenant/modules';
 import PlatformOperatorsPanel from './PlatformOperatorsPanel';
 import PlatformAuditLogPanel from './PlatformAuditLogPanel';
 import PlatformUsersPanel from './PlatformUsersPanel';
@@ -35,6 +38,7 @@ export default async function PlatformHomePage() {
   let auditError: string | null = null;
   let users: PlatformUserItem[] = [];
   let usersError: string | null = null;
+  let featureFlags = platformFeatureFlagItems(defaultTenantModules());
   try {
     const adminClient = createServiceRoleClient();
     const { data, error: queryError } = await adminClient
@@ -89,6 +93,11 @@ export default async function PlatformHomePage() {
     } else {
       usersError = 'Could not load the user directory.';
     }
+
+    const flagsResult = await readPlatformWebFeatureFlags(adminClient);
+    if (flagsResult.ok) {
+      featureFlags = platformFeatureFlagItems(flagsResult.flags);
+    }
   } catch {
     error = 'Could not load tenants.';
   }
@@ -125,6 +134,8 @@ export default async function PlatformHomePage() {
 
       <PlatformAnnouncementsPanel initialAnnouncements={announcements} />
       <PlatformMaintenancePanel initialConfig={maintenanceConfig} />
+
+      <PlatformFeatureFlagsPanel initialFlags={featureFlags} />
 
       <PlatformMobilePanel initialConfig={mobileConfig} />
 

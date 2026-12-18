@@ -28,6 +28,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   platform_operator_grant: 'Platform operator granted',
   platform_operator_status: 'Platform operator status changed',
   platform_mobile_config_update: 'Mobile config updated',
+  platform_web_feature_flag_update: 'Web module switch updated',
   subscription_plan_create: 'Subscription plan created',
   subscription_plan_update: 'Subscription plan updated',
   subscription_plan_delete: 'Subscription plan deleted',
