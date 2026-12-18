@@ -3,6 +3,7 @@ import { createServiceRoleClient } from '@/lib/supabase/admin';
 import { redirect } from 'next/navigation';
 import AdminTabPanel from '@/components/AdminTabPanel';
 import ErrorDisplay from '@/components/ErrorDisplay';
+import { parseTenantModules } from '@/lib/tenant/modules';
 
 export default async function AdminPage({ params }: { params: Promise<{ tenant: string }> }) {
   const { tenant: tenantSlug } = await params;
@@ -37,6 +38,7 @@ export default async function AdminPage({ params }: { params: Promise<{ tenant: 
     { data: paymentConfigRaw, error: paymentConfigError },
     { count: totalCases, error: totalCountError },
     { count: pendingCases, error: pendingCountError },
+    { data: tenantSettingsRaw, error: tenantSettingsError },
   ] = await Promise.all([
       supabase
         .from('case_templates')
@@ -69,6 +71,11 @@ export default async function AdminPage({ params }: { params: Promise<{ tenant: 
         .eq('tenant_id', profile.tenant_id)
         .eq('status', 'pending')
         .is('deleted_at', null),
+      adminDb
+        .from('tenant_settings')
+        .select('features')
+        .eq('tenant_id', profile.tenant_id)
+        .maybeSingle(),
     ]);
 
   if (templatesError) return <ErrorDisplay message={templatesError.message} />;
@@ -77,6 +84,7 @@ export default async function AdminPage({ params }: { params: Promise<{ tenant: 
   if (paymentConfigError) return <ErrorDisplay message={paymentConfigError.message} />;
   if (totalCountError) return <ErrorDisplay message={totalCountError.message} />;
   if (pendingCountError) return <ErrorDisplay message={pendingCountError.message} />;
+  if (tenantSettingsError) return <ErrorDisplay message={tenantSettingsError.message} />;
 
   interface AiConfigRaw {
     id: string;
@@ -138,6 +146,7 @@ export default async function AdminPage({ params }: { params: Promise<{ tenant: 
         paymentConfig={paymentConfig}
         totalCases={totalCases ?? 0}
         pendingCases={pendingCases ?? 0}
+        initialModules={parseTenantModules((tenantSettingsRaw as { features?: unknown } | null)?.features)}
       />
     </div>
   );

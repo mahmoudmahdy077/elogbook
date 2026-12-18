@@ -1,4 +1,6 @@
 import { getAuthContext, canAccessTenant } from '@/lib/supabase/auth';
+import { createServerSupabase } from '@/lib/supabase/server';
+import { isTenantModulePathHidden, readTenantModules } from '@/lib/tenant/modules';
 import { parseBranding, brandingCssVars } from '@/lib/tenant-branding';
 import { redirect } from 'next/navigation';
 import Sidebar from '@/components/Sidebar';
@@ -75,7 +77,19 @@ export default async function TenantLayout({
   const tenantSlug = auth.tenant.slug;
   const subscriptionStatus = (auth.subscription?.status as 'active' | 'trialing' | 'past_due' | 'unpaid' | 'canceled') ?? 'active';
 
-  const visibleLinks = NAV_LINKS.filter((link) => link.roles.includes(userRole));
+  let tenantModules;
+  try {
+    const supabase = await createServerSupabase();
+    tenantModules = await readTenantModules(supabase, auth.profile.tenant_id);
+  } catch {
+    tenantModules = undefined;
+  }
+
+  const visibleLinks = NAV_LINKS.filter(
+    (link) =>
+      link.roles.includes(userRole) &&
+      (!tenantModules || !isTenantModulePathHidden(link.href, tenantModules)),
+  );
 
   let pendingApprovals = 0;
   if (visibleLinks.some((l) => l.label === 'Approvals')) {

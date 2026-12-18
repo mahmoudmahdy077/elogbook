@@ -1,4 +1,5 @@
 import { getAuthContext } from '@/lib/supabase/auth';
+import { isTenantModuleEnabled } from '@/lib/tenant/modules';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import BenchmarkingDashboard, {
@@ -31,6 +32,9 @@ export default async function BenchmarksPage({
   }
 
   const supabase = await createServerSupabase();
+  if (!(await isTenantModuleEnabled(supabase, auth.profile.tenant_id, 'benchmarks'))) {
+    redirect(`/${tenantSlug}/dashboard`);
+  }
 
   const { data, error } = await supabase.rpc('get_benchmark_comparison', {
     p_tenant_id: auth.profile.tenant_id,

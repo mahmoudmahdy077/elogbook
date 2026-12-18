@@ -1,4 +1,5 @@
 import { getAuthContext } from '@/lib/supabase/auth';
+import { isTenantModuleEnabled } from '@/lib/tenant/modules';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import DutyHoursForm from '@/components/DutyHoursForm';
@@ -11,6 +12,9 @@ export default async function DutyHoursPage({ params }: { params: Promise<{ tena
   if (auth.tenant.slug !== tenantSlug) redirect('/login');
 
   const supabase = await createServerSupabase();
+  if (!(await isTenantModuleEnabled(supabase, auth.profile.tenant_id, 'duty_hours'))) {
+    redirect(`/${tenantSlug}/dashboard`);
+  }
 
   const { data: entries, error } = await supabase
     .from('duty_periods')

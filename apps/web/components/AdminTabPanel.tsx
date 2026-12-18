@@ -9,6 +9,8 @@ import CompetencyManager from '@/components/CompetencyManager';
 import SubscriptionManager from '@/components/SubscriptionManager';
 import AIConfigPanel from '@/components/AIConfigPanel';
 import InstitutionSettingsPanel from '@/components/InstitutionSettingsPanel';
+import TenantModulesPanel from '@/components/TenantModulesPanel';
+import { defaultTenantModules, type TenantModuleMap } from '@/lib/tenant/modules';
 
 interface GatewayConfig {
   id: string;
@@ -42,11 +44,13 @@ interface AdminTabPanelProps {
   paymentConfig: GatewayConfig | null;
   totalCases: number;
   pendingCases: number;
+  initialModules?: TenantModuleMap;
 }
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'institution', label: 'Institution' },
+  { id: 'modules', label: 'Modules' },
   { id: 'templates', label: 'Case Templates' },
   { id: 'users', label: 'Users & Roles' },
   { id: 'subscriptions', label: 'Subscriptions' },
@@ -68,6 +72,7 @@ export default function AdminTabPanel({
   paymentConfig,
   totalCases,
   pendingCases,
+  initialModules,
 }: AdminTabPanelProps) {
   const [activeTab, setActiveTab] = useState<TabId>('overview');
 
@@ -175,6 +180,15 @@ export default function AdminTabPanel({
       {activeTab === 'institution' && (
         <div className="panel p-5">
           <InstitutionSettingsPanel tenantSlug={tenantSlug} initialName={tenantName} />
+        </div>
+      )}
+
+      {activeTab === 'modules' && (
+        <div className="panel p-5">
+          <TenantModulesPanel
+            tenantSlug={tenantSlug}
+            initialModules={initialModules ?? defaultTenantModules()}
+          />
         </div>
       )}
 
