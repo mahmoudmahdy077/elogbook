@@ -53,11 +53,35 @@ export function isAuditActionFilter(value: unknown): value is string {
   return typeof value === 'string' && ACTION_RE.test(value);
 }
 
+export const MAX_AUDIT_PAGE = 1000;
+
 export function parseAuditLimit(value: unknown): number {
   if (value === null || value === undefined || value === '') return 25;
   const n = typeof value === 'number' ? value : Number(String(value));
   if (!Number.isFinite(n)) return 25;
   return Math.min(100, Math.max(1, Math.floor(n)));
+}
+
+/** Clamp an untrusted page parameter to a positive bounded page number. */
+export function parseAuditPage(value: unknown): number {
+  if (value === null || value === undefined || value === '') return 1;
+  const n = typeof value === 'number' ? value : Number(String(value));
+  if (!Number.isFinite(n) || !Number.isInteger(n) || n < 1) return 1;
+  return Math.min(MAX_AUDIT_PAGE, n);
+}
+
+/**
+ * Inclusive Supabase `.range(from, to)` bounds for one page of audit entries.
+ * Spans one extra row so the reader can report whether a next page exists.
+ */
+export function auditPageRange(
+  limit: number,
+  page: number,
+): { from: number; to: number; safeLimit: number; safePage: number } {
+  const safeLimit = parseAuditLimit(limit);
+  const safePage = parseAuditPage(page);
+  const from = (safePage - 1) * safeLimit;
+  return { from, to: from + safeLimit, safeLimit, safePage };
 }
 
 function isSafeDisplayObject(value: unknown): boolean {
@@ -100,10 +124,16 @@ export function parseAuditLogRow(row: unknown): PlatformAuditEntry | null {
 
 export async function readPlatformAuditLog(
   admin: SupabaseClient,
-  options: { limit?: unknown; action?: unknown } = {},
-): Promise<{ ok: true; entries: PlatformAuditEntry[] } | { ok: false; error: string }> {
-  const limit = parseAuditLimit(options.limit);
+  options: { limit?: unknown; action?: unknown; page?: unknown } = {},
+): Promise<
+  | { ok: true; entries: PlatformAuditEntry[]; page: number; hasNext: boolean }
+  | { ok: false; error: string }
+> {
   const action = isAuditActionFilter(options.action) ? options.action : null;
+  const { from, to, safeLimit, safePage } = auditPageRange(
+    parseAuditLimit(options.limit),
+    parseAuditPage(options.page),
+  );
 
   let query = admin
     .from('platform_audit_logs')
@@ -113,13 +143,16 @@ export async function readPlatformAuditLog(
   if (action) query = query.eq('action', action);
   const { data, error } = await query
     .order('created_at', { ascending: false })
-    .limit(limit);
+    .order('id', { ascending: false })
+    .range(from, to);
   if (error) return { ok: false, error: error.message };
 
+  const fetched = Array.isArray(data) ? data : [];
+  const hasNext = fetched.length > safeLimit;
   const entries: PlatformAuditEntry[] = [];
-  for (const row of data ?? []) {
+  for (const row of fetched.slice(0, safeLimit)) {
     const parsed = parseAuditLogRow(row);
     if (parsed) entries.push(parsed);
   }
-  return { ok: true, entries };
+  return { ok: true, entries, page: safePage, hasNext };
 }

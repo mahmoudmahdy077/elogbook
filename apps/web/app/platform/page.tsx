@@ -36,6 +36,7 @@ export default async function PlatformHomePage() {
   let operators: PlatformOperatorItem[] = [];
   let auditEntries: PlatformAuditEntry[] = [];
   let auditError: string | null = null;
+  let auditHasNext = false;
   let users: PlatformUserItem[] = [];
   let usersError: string | null = null;
   let featureFlags = platformFeatureFlagItems(defaultTenantModules());
@@ -83,6 +84,7 @@ export default async function PlatformHomePage() {
     const auditResult = await readPlatformAuditLog(adminClient, { limit: 25 });
     if (auditResult.ok) {
       auditEntries = auditResult.entries;
+      auditHasNext = auditResult.hasNext;
     } else {
       auditError = 'Could not load the audit trail.';
     }
@@ -143,7 +145,11 @@ export default async function PlatformHomePage() {
 
       <PlatformUsersPanel initialUsers={users} initialError={usersError} />
 
-      <PlatformAuditLogPanel initialEntries={auditEntries} initialError={auditError} />
+      <PlatformAuditLogPanel
+        initialEntries={auditEntries}
+        initialError={auditError}
+        initialHasNext={auditHasNext}
+      />
 
       <PlatformReleasePanel info={readReleaseInfo()} />
     </div>

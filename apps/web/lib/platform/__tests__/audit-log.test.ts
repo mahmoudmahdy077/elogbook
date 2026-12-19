@@ -1,8 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
   actionLabel,
+  auditPageRange,
+  MAX_AUDIT_PAGE,
   parseAuditLimit,
   parseAuditLogRow,
+  parseAuditPage,
   readPlatformAuditLog,
   shortActor,
 } from '../audit-log';
@@ -59,36 +62,79 @@ describe('platform audit log helpers', () => {
     expect(shortActor(ACTOR)).toBe('11111111');
   });
 
-  it('reads rows newest first and drops malformed rows', async () => {
-    const order = vi.fn(() => ({ limit: vi.fn(async () => ({ data: [ROW, { bad: true }], error: null })) }));
-    const select = vi.fn(() => ({ order }));
+  it('clamps page numbers and computes the extra-row range', () => {
+    expect(parseAuditPage(undefined)).toBe(1);
+    expect(parseAuditPage('3')).toBe(3);
+    expect(parseAuditPage('0')).toBe(1);
+    expect(parseAuditPage('-2')).toBe(1);
+    expect(parseAuditPage('abc')).toBe(1);
+    expect(parseAuditPage('2.5')).toBe(1);
+    expect(parseAuditPage('5000')).toBe(MAX_AUDIT_PAGE);
+    expect(auditPageRange(25, 2)).toEqual({ from: 25, to: 50, safeLimit: 25, safePage: 2 });
+    expect(auditPageRange(500, 0)).toEqual({ from: 0, to: 100, safeLimit: 100, safePage: 1 });
+  });
+
+  it('reads rows newest first, drops malformed rows and reports page state', async () => {
+    const range = vi.fn(async () => ({ data: [ROW, { bad: true }], error: null }));
+    const order2 = vi.fn(() => ({ range }));
+    const order1 = vi.fn(() => ({ order: order2 }));
+    const select = vi.fn(() => ({ order: order1 }));
     const from = vi.fn(() => ({ select }));
     const result = await readPlatformAuditLog({ from } as never, { limit: 10 });
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.entries).toHaveLength(1);
+    expect(result).toEqual({
+      ok: true,
+      entries: [expect.objectContaining({ id: ROW.id })],
+      page: 1,
+      hasNext: false,
+    });
     expect(from).toHaveBeenCalledWith('platform_audit_logs');
-    expect(order).toHaveBeenCalledWith('created_at', { ascending: false });
+    expect(order1).toHaveBeenCalledWith('created_at', { ascending: false });
+    expect(order2).toHaveBeenCalledWith('id', { ascending: false });
+    expect(range).toHaveBeenCalledWith(0, 10);
+  });
+
+  it('detects a next page from the extra row and offsets by page', async () => {
+    const rows = Array.from({ length: 6 }, (_, i) => ({
+      ...ROW,
+      id: `22222222-2222-4222-8222-22222222222${i}`,
+    }));
+    const range = vi.fn(async () => ({ data: rows, error: null }));
+    const order2 = vi.fn(() => ({ range }));
+    const order1 = vi.fn(() => ({ order: order2 }));
+    const select = vi.fn(() => ({ order: order1 }));
+    const from = vi.fn(() => ({ select }));
+    const result = await readPlatformAuditLog({ from } as never, { limit: 5, page: 3 });
+    expect(range).toHaveBeenCalledWith(10, 15);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.entries).toHaveLength(5);
+      expect(result.page).toBe(3);
+      expect(result.hasNext).toBe(true);
+    }
   });
 
   it('applies the action filter when provided', async () => {
-    const limit = vi.fn(async () => ({ data: [], error: null }));
-    const order = vi.fn(() => ({ limit }));
-    const filtered = { order };
-    const eq = vi.fn(() => filtered);
-    const select = vi.fn(() => ({ eq, order }));
+    const range = vi.fn(async () => ({ data: [], error: null }));
+    const order2 = vi.fn(() => ({ range }));
+    const order1 = vi.fn(() => ({ order: order2 }));
+    const eq = vi.fn(() => ({ order: order1 }));
+    const select = vi.fn(() => ({ eq, order: order1 }));
     const from = vi.fn(() => ({ select }));
     const result = await readPlatformAuditLog({ from } as never, {
       limit: 5,
       action: 'tenant_status_change',
+      page: 2,
     });
-    expect(result).toEqual({ ok: true, entries: [] });
+    expect(result).toEqual({ ok: true, entries: [], page: 2, hasNext: false });
     expect(eq).toHaveBeenCalledWith('action', 'tenant_status_change');
+    expect(range).toHaveBeenCalledWith(5, 10);
   });
 
   it('returns the database error message', async () => {
-    const limit = vi.fn(async () => ({ data: null, error: { message: 'boom' } }));
-    const order = vi.fn(() => ({ limit }));
-    const select = vi.fn(() => ({ order }));
+    const range = vi.fn(async () => ({ data: null, error: { message: 'boom' } }));
+    const order2 = vi.fn(() => ({ range }));
+    const order1 = vi.fn(() => ({ order: order2 }));
+    const select = vi.fn(() => ({ order: order1 }));
     const from = vi.fn(() => ({ select }));
     const result = await readPlatformAuditLog({ from } as never);
     expect(result).toEqual({ ok: false, error: 'boom' });
