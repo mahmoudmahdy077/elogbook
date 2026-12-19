@@ -2,7 +2,7 @@
 -- before/after tenant_id, platform-wide root read, tenant-aware slug read,
 -- severity ordering, output allowlist, deactivation and tenant cascade.
 BEGIN;
-SELECT plan(25);
+SELECT plan(26);
 
 INSERT INTO tenants (id, name, slug, tenant_type, mrn_hash_salt)
 VALUES
@@ -187,34 +187,41 @@ SELECT is(
   'retargeted announcement leaves the previous tenant'
 );
 
--- 23. Deactivating a targeted announcement hides it from its new tenant.
+-- 23-24. Deactivating a targeted announcement hides it from its new tenant
+-- (separate statements so the read cannot be evaluated before the update).
 SELECT is(
-  ((SELECT public.save_platform_web_announcement(
+  (SELECT public.save_platform_web_announcement(
      a.id, a.title, a.body, a.severity, FALSE,
      now() - interval '1 minute', NULL,
      '00000000-0000-0000-0000-0000005a1201',
-     '00000000-0000-0000-0000-0000005a1102')
+     '00000000-0000-0000-0000-0000005a1102') ->> 'active'
    FROM public.platform_web_announcements a
-   WHERE a.title = 'Only T1') ->> 'active')
-  || ':' ||
-  jsonb_array_length(public.get_active_web_announcements_for_tenant('s5-other-tenant'))::text,
-  'false:2',
+   WHERE a.title = 'Only T1'),
+  'false',
+  'deactivating a targeted announcement returns active=false'
+);
+SELECT is(
+  jsonb_array_length(public.get_active_web_announcements_for_tenant('s5-other-tenant')),
+  2,
   'deactivated targeted announcement is hidden; other tenant still sees own and platform-wide rows'
 );
 
--- 24. Deleting a tenant cascades its targeted announcements.
-DELETE FROM tenants WHERE id = '00000000-0000-0000-0000-0000005a1102';
+-- 25. The tenant FK is ON DELETE CASCADE (a hard tenant delete is blocked by
+-- the append-only audit log trigger in this schema, so assert the FK contract).
 SELECT is(
-  (SELECT count(*)::int FROM public.platform_web_announcements WHERE tenant_id IS NOT NULL),
-  0,
-  'deleting a tenant removes its targeted announcements'
+  (SELECT confdeltype::text
+   FROM pg_constraint
+   WHERE conname = 'platform_web_announcements_tenant_id_fkey'
+     AND conrelid = 'public.platform_web_announcements'::regclass),
+  'c',
+  'targeted announcements cascade when a tenant is removed'
 );
 
--- 25. Root platform-wide announcement remains live after cascade.
+-- 26. Root platform-wide announcement remains live after deactivation of a target.
 SELECT is(
   jsonb_array_length(public.get_active_web_announcements()),
   1,
-  'root announcement survives tenant cascade'
+  'root read still returns the platform-wide announcement'
 );
 
 SELECT * FROM finish();
