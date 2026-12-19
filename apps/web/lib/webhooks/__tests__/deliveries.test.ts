@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   ALL_DELIVERY_FILTERS,
+  buildResponseExcerpt,
+  MAX_RESPONSE_EXCERPT_LENGTH,
   deliveryDateRangeBounds,
   deliveriesPageRange,
   deliveryEventOptions,
@@ -264,5 +266,99 @@ describe('webhook delivery helpers', () => {
       ),
     ).toEqual(['case.approved', 'case.rejected', 'case.submitted', 'custom.event']);
     expect(deliveryEventOptions([], [])).toEqual([]);
+  });
+});
+
+describe('webhook delivery response excerpt', () => {
+  it('returns null for missing, non-string or blank response bodies', () => {
+    expect(buildResponseExcerpt(null)).toBeNull();
+    expect(buildResponseExcerpt(undefined)).toBeNull();
+    expect(buildResponseExcerpt(123)).toBeNull();
+    expect(buildResponseExcerpt({ body: 'ok' })).toBeNull();
+    expect(buildResponseExcerpt('')).toBeNull();
+    expect(buildResponseExcerpt('  \n\t \r\n ')).toBeNull();
+  });
+
+  it('collapses whitespace and preserves harmless plain text', () => {
+    expect(buildResponseExcerpt('  {"ok":true,\n  "message":"accepted"}\t ')).toBe(
+      '{"ok":true, "message":"accepted"}',
+    );
+    expect(buildResponseExcerpt('OK')).toBe('OK');
+  });
+
+  it('redacts bearer tokens and Authorization header values', () => {
+    expect(buildResponseExcerpt('Bearer abc.def-123_XYZ')).toBe('[redacted]');
+    expect(buildResponseExcerpt('Authorization: Bearer sk_live_secretvalue')).toBe('[redacted]');
+    expect(buildResponseExcerpt('authorization=Basic dXNlcjpwYXNz&ok=1')).toBe('[redacted]&ok=1');
+    expect(buildResponseExcerpt('{"Authorization":"Bearer super-secret","ok":true}')).not.toContain(
+      'super-secret',
+    );
+  });
+
+  it('redacts JSON and key=value secrets containing password, secret, token or api_key', () => {
+    const json = buildResponseExcerpt(
+      '{"user":"ali","password":"hunter2","nested":{"access_token":"tok-123"},"apiKey":"k-999","note":"fine"}',
+    );
+    expect(json).not.toContain('hunter2');
+    expect(json).not.toContain('tok-123');
+    expect(json).not.toContain('k-999');
+    expect(json).toContain('[redacted]');
+    expect(json).toContain('"user":"ali"');
+    expect(json).toContain('"note":"fine"');
+
+    const form = buildResponseExcerpt(
+      'status=ok&password=hunter2&client_secret=shh&api_key=k-999&refresh_token=tok-123&page=2',
+    );
+    expect(form).not.toContain('hunter2');
+    expect(form).not.toContain('shh');
+    expect(form).not.toContain('k-999');
+    expect(form).not.toContain('tok-123');
+    expect(form).toContain('status=ok');
+    expect(form).toContain('page=2');
+    expect(form).toContain('[redacted]');
+  });
+
+  it('redacts long token-like strings while leaving short identifiers intact', () => {
+    const hexToken = ['a1b2c3d4', 'e5f60718', '293a4b5c', '6d7e8f90', '12345678'].join('');
+    // Build a fake three-part token at runtime so secret scanners do not
+    // mistake this test fixture for a real credential.
+    const jwt = ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiIxMjM0NTY3ODkwIn0', 'test-signature'].join('.');
+    const out = buildResponseExcerpt(`trace=${hexToken} and ${jwt} request_id=req_12345`);
+    expect(out).not.toContain(hexToken);
+    expect(out).not.toContain(jwt);
+    expect(out).toContain('[redacted]');
+    expect(out).toContain('request_id=req_12345');
+  });
+
+  it('caps the excerpt at the maximum length after redaction', () => {
+    expect(MAX_RESPONSE_EXCERPT_LENGTH).toBe(300);
+    const long = `ok ${'a'.repeat(20)} ${'word '.repeat(200)}`;
+    const excerpt = buildResponseExcerpt(long);
+    expect(excerpt).not.toBeNull();
+    expect(excerpt!.length).toBeLessThanOrEqual(MAX_RESPONSE_EXCERPT_LENGTH);
+    expect(excerpt!.endsWith('…')).toBe(true);
+
+    const secretAtEnd = `${'payload '.repeat(40)} password=hunter2`;
+    const capped = buildResponseExcerpt(secretAtEnd);
+    expect(capped).not.toContain('hunter2');
+    expect(capped!.length).toBeLessThanOrEqual(MAX_RESPONSE_EXCERPT_LENGTH);
+  });
+
+  it('parses a redacted, capped excerpt from the stored response_body only', () => {
+    const parsed = parseDeliveryRow(
+      row({ response_body: '  {"ok":true,"access_token":"tok-secret-value"}  ' }),
+    );
+    expect(parsed?.responseExcerpt).toBe('{"ok":true,"access_token":[redacted]}');
+    expect(parsed).not.toHaveProperty('response_body');
+    expect(JSON.stringify(parsed)).not.toContain('tok-secret-value');
+
+    const long = parseDeliveryRow(row({ response_body: 'x '.repeat(400) }));
+    expect(long?.responseExcerpt!.length).toBeLessThanOrEqual(MAX_RESPONSE_EXCERPT_LENGTH);
+
+    expect(parseDeliveryRow(row({ response_body: null }))).not.toHaveProperty('responseExcerpt');
+    expect(parseDeliveryRow(row({ response_body: '   ' }))).not.toHaveProperty('responseExcerpt');
+    expect(parseDeliveryRow(row({ response_body: { raw: 'nope' } }))).not.toHaveProperty(
+      'responseExcerpt',
+    );
   });
 });

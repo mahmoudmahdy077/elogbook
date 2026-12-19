@@ -15,6 +15,50 @@ export interface RecentWebhookDelivery {
   completedAt: string | null;
   /** True when the stored request can be safely re-sent as-is. */
   redeliverable?: boolean;
+  /** Redacted, length-capped excerpt of the endpoint response, when stored. */
+  responseExcerpt?: string;
+}
+
+/** Maximum visible length of a redacted response excerpt. */
+export const MAX_RESPONSE_EXCERPT_LENGTH = 300;
+
+const SECRET_KEY_RE =
+  /(?:password|passwd|secret|token|api[_-]?key|authorization|credential|session|cookie)/i;
+
+/**
+ * Turn a stored webhook response body into a short, safe excerpt for the admin
+ * deliveries table. Secrets, bearer/basic credentials and long token-like
+ * strings are redacted before whitespace is collapsed and the text is capped;
+ * missing, blank or non-string bodies produce null.
+ */
+export function buildResponseExcerpt(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const collapsed = raw.replace(/\s+/g, ' ').trim();
+  if (!collapsed) return null;
+
+  let text = collapsed
+    // Whole Authorization header/query segments, with or without a scheme.
+    .replace(/\bAuthorization\s*[:=]\s*(?:(?:Bearer|Basic|Token)\s+)?[^\s"',;&}]+/gi, '[redacted]')
+    .replace(/\b(?:Bearer|Basic)\s+[^\s"',;&}]+/gi, '[redacted]')
+    // JSON string values for sensitive keys.
+    .replace(
+      /"([^"\\]{1,80})"\s*:\s*"(?:[^"\\]|\\.)*"/g,
+      (match, key: string) => (SECRET_KEY_RE.test(key) ? `"${key}":[redacted]` : match),
+    )
+    // key=value form fields for sensitive keys.
+    .replace(
+      /\b([A-Za-z0-9_-]*(?:password|passwd|secret|token|api[_-]?key|authorization|credential|session|cookie)[A-Za-z0-9_-]*)=[^&\s"']+/gi,
+      '$1=[redacted]',
+    )
+    // JWTs and long hex tokens that can appear without a key label.
+    .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, '[redacted]')
+    .replace(/\b[A-Fa-f0-9]{32,}\b/g, '[redacted]');
+
+  text = text.trim();
+  if (text.length > MAX_RESPONSE_EXCERPT_LENGTH) {
+    text = `${text.slice(0, MAX_RESPONSE_EXCERPT_LENGTH - 1).trimEnd()}…`;
+  }
+  return text;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -77,7 +121,7 @@ export function parseDeliveryRow(row: unknown): RecentWebhookDelivery | null {
     : null;
   const completedAt = isIsoDate(r.completed_at) ? r.completed_at : null;
   const eventType = r.event_type.trim();
-  return {
+  const parsed: RecentWebhookDelivery = {
     id: r.id,
     webhookId: r.webhook_id,
     eventType,
@@ -92,6 +136,9 @@ export function parseDeliveryRow(row: unknown): RecentWebhookDelivery | null {
         event_id: r.event_id,
       }) === null,
   };
+  const responseExcerpt = buildResponseExcerpt(r.response_body);
+  if (responseExcerpt !== null) parsed.responseExcerpt = responseExcerpt;
+  return parsed;
 }
 
 export function summarizeRecentDeliveries(
