@@ -4,6 +4,7 @@ import { createServerSupabase } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/admin';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit-redis';
 import { escapeCsvCell } from '@/lib/csv';
+import { normalizeAuditDateRange } from '@/lib/audit/export-range';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -67,8 +68,13 @@ export async function GET(
   else if (view === 'suspicious') query = query.in('action', SUSPICIOUS_ACTIONS);
   if (resource_type) query = query.eq('resource_type', resource_type);
   if (user_id) query = query.eq('user_id', user_id);
-  if (date_from) query = query.gte('created_at', date_from);
-  if (date_to) query = query.lte('created_at', date_to);
+
+  const range = normalizeAuditDateRange(date_from, date_to);
+  if (!range.ok) {
+    return NextResponse.json({ error: range.error }, { status: 400 });
+  }
+  if (range.fromIso) query = query.gte('created_at', range.fromIso);
+  if (range.toIso) query = query.lte('created_at', range.toIso);
 
   const { data: logs, error } = await query;
   if (error) {
@@ -90,7 +96,16 @@ export async function GET(
     changes: {
       format,
       row_count: rows.length,
-      filters: { action_type, resource_type, user_id, date_from, date_to, view },
+      filters: {
+        action_type,
+        resource_type,
+        user_id,
+        date_from: range.from,
+        date_to: range.to,
+        date_from_iso: range.fromIso,
+        date_to_iso: range.toIso,
+        view,
+      },
     },
   });
   // Before 20261126000600 resource_id was NOT NULL, so this insert failed with

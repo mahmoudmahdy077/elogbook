@@ -5,6 +5,7 @@ import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit-redis';
 import { getClientIp } from '@/lib/client-ip';
 import { validateOrigin, defaultTrustedOrigins } from '@/lib/csrf';
 import { escapeCsvCell } from '@/lib/csv';
+import { normalizeAuditDateRange } from '@/lib/audit/export-range';
 import { createServiceRoleClient } from '@/lib/supabase/admin';
 import type { UserRole } from '@/lib/supabase/auth';
 
@@ -101,6 +102,14 @@ export async function GET(
     );
   }
 
+  // Date-only "To" values used to compare as midnight at the start of the
+  // day, dropping everything logged on the chosen end date. Normalize both
+  // bounds and reject malformed or inverted ranges with a clear 400.
+  const range = normalizeAuditDateRange(startDate, endDate);
+  if (!range.ok) {
+    return NextResponse.json({ error: range.error }, { status: 400 });
+  }
+
   // ---- Query audit logs ----
   let query = supabase
     .from('audit_logs')
@@ -109,11 +118,11 @@ export async function GET(
     .order('created_at', { ascending: false })
     .limit(MAX_EXPORT_ROWS);
 
-  if (startDate) {
-    query = query.gte('created_at', startDate);
+  if (range.fromIso) {
+    query = query.gte('created_at', range.fromIso);
   }
-  if (endDate) {
-    query = query.lte('created_at', endDate);
+  if (range.toIso) {
+    query = query.lte('created_at', range.toIso);
   }
 
   const { data: logs, error } = await query;
@@ -144,7 +153,12 @@ export async function GET(
     changes: {
       row_count: rows.length,
       format,
-      date_range: { start: startDate ?? null, end: endDate ?? null },
+      date_range: {
+        start: range.from,
+        end: range.to,
+        start_iso: range.fromIso,
+        end_iso: range.toIso,
+      },
     },
   });
 
