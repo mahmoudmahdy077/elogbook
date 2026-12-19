@@ -30,9 +30,9 @@ DELETE FROM public.profiles WHERE user_id IN (
   '00000000-0000-0000-0000-0000000e8b03',
   '00000000-0000-0000-0000-0000000e8b04'
 );
+-- Only the target needs a profile; a profile with role admin would require
+-- verified MFA factors, and lookup authority comes from platform_admins.
 INSERT INTO public.profiles (id, tenant_id, user_id, role, full_name, status) VALUES
-  ('00000000-0000-0000-0000-0000000e8c01', '00000000-0000-0000-0000-0000000e8a01', '00000000-0000-0000-0000-0000000e8b01', 'admin', 'S5 Lookup Operator', 'active'),
-  ('00000000-0000-0000-0000-0000000e8c02', '00000000-0000-0000-0000-0000000e8a01', '00000000-0000-0000-0000-0000000e8b02', 'admin', 'S5 Lookup Outsider', 'active'),
   ('00000000-0000-0000-0000-0000000e8c03', '00000000-0000-0000-0000-0000000e8a01', '00000000-0000-0000-0000-0000000e8b03', 'resident', 'S5 Lookup Target', 'active');
 
 -- 1-2. Function privileges: never anon, allowed for authenticated (the RPC
