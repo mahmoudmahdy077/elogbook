@@ -40,12 +40,20 @@ const ROW = {
   created_at: '2026-12-17T10:00:00.000Z',
 };
 
-function mockAdmin(rows: unknown[], error: { message: string } | null = null, captured?: { eq?: ReturnType<typeof vi.fn> }) {
-  const limit = vi.fn(async () => ({ data: rows, error }));
-  const order = vi.fn(() => ({ limit }));
-  const eq = vi.fn(() => ({ order }));
-  if (captured) captured.eq = eq;
-  const select = vi.fn(() => ({ eq, order }));
+function mockAdmin(
+  rows: unknown[],
+  error: { message: string } | null = null,
+  captured?: { eq?: ReturnType<typeof vi.fn>; range?: ReturnType<typeof vi.fn> },
+) {
+  const range = vi.fn(async () => ({ data: rows, error }));
+  const order2 = vi.fn(() => ({ range }));
+  const order1 = vi.fn(() => ({ order: order2 }));
+  const eq = vi.fn(() => ({ order: order1 }));
+  if (captured) {
+    captured.eq = eq;
+    captured.range = range;
+  }
+  const select = vi.fn(() => ({ eq, order: order1 }));
   const from = vi.fn(() => ({ select }));
   vi.mocked(createServiceRoleClient).mockReturnValue({ from } as never);
 }
@@ -79,14 +87,34 @@ describe('GET /api/platform/audit-logs', () => {
     expect(res.status).toBe(400);
   });
 
-  it('passes a valid action filter to the query', async () => {
-    const captured: { eq?: ReturnType<typeof vi.fn> } = {};
+  it('passes a valid action filter and page to the query', async () => {
+    const captured: { eq?: ReturnType<typeof vi.fn>; range?: ReturnType<typeof vi.fn> } = {};
     mockAdmin([], null, captured);
     const res = await GET(
-      new Request('https://app.elogbook.dev/api/platform/audit-logs?action=tenant_status_change'),
+      new Request(
+        'https://app.elogbook.dev/api/platform/audit-logs?action=tenant_status_change&limit=10&page=3',
+      ),
     );
     expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toMatchObject({ entries: [], page: 3, limit: 10, hasNext: false });
     expect(captured.eq).toHaveBeenCalledWith('action', 'tenant_status_change');
+    expect(captured.range).toHaveBeenCalledWith(20, 30);
+  });
+
+  it('reports hasNext when an extra row comes back', async () => {
+    const rows = Array.from({ length: 6 }, (_, i) => ({
+      ...ROW,
+      id: `22222222-2222-4222-8222-22222222222${i}`,
+    }));
+    mockAdmin(rows);
+    const res = await GET(
+      new Request('https://app.elogbook.dev/api/platform/audit-logs?limit=5'),
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.entries).toHaveLength(5);
+    expect(body.hasNext).toBe(true);
   });
 
   it('returns 500 on a database error', async () => {

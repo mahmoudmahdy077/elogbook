@@ -1,11 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
+  AUDIT_ACTION_LABELS,
   actionLabel,
   shortActor,
   type PlatformAuditEntry,
 } from '@/lib/platform/audit-log';
+
+const PAGE_LIMIT = 25;
 
 function formatTime(value: string): string {
   const d = new Date(value);
@@ -54,28 +57,48 @@ function StateDetails({ entry }: { entry: PlatformAuditEntry }) {
 export default function PlatformAuditLogPanel({
   initialEntries,
   initialError = null,
+  initialHasNext = false,
 }: {
   initialEntries: PlatformAuditEntry[];
   initialError?: string | null;
+  initialHasNext?: boolean;
 }) {
   const [entries, setEntries] = useState<PlatformAuditEntry[]>(initialEntries);
   const [error, setError] = useState<string | null>(initialError);
   const [loading, setLoading] = useState(false);
+  const [action, setAction] = useState('');
+  const [page, setPage] = useState(1);
+  const [hasNext, setHasNext] = useState(initialHasNext);
 
-  const refresh = async () => {
+  const actionOptions = useMemo(() => {
+    const options = new Set<string>(Object.keys(AUDIT_ACTION_LABELS));
+    for (const entry of initialEntries) options.add(entry.action);
+    for (const entry of entries) options.add(entry.action);
+    if (action) options.add(action);
+    return Array.from(options).sort((a, b) => actionLabel(a).localeCompare(actionLabel(b)));
+  }, [initialEntries, entries, action]);
+
+  const load = async (nextPage: number, nextAction: string) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/platform/audit-logs?limit=25');
+      const params = new URLSearchParams({ limit: String(PAGE_LIMIT) });
+      if (nextAction) params.set('action', nextAction);
+      if (nextPage > 1) params.set('page', String(nextPage));
+      const res = await fetch(`/api/platform/audit-logs?${params.toString()}`);
       const data = (await res.json().catch(() => ({}))) as {
         entries?: PlatformAuditEntry[];
         error?: string;
+        page?: number;
+        hasNext?: boolean;
       };
       if (!res.ok || !Array.isArray(data.entries)) {
         setError(data.error ?? 'Could not load the audit trail.');
         return;
       }
       setEntries(data.entries);
+      setPage(typeof data.page === 'number' && data.page > 0 ? data.page : nextPage);
+      setHasNext(data.hasNext === true);
     } catch {
       setError('Network error. The audit trail was not refreshed.');
     } finally {
@@ -83,17 +106,42 @@ export default function PlatformAuditLogPanel({
     }
   };
 
+  const refresh = () => load(page, action);
+
+  const changeAction = (value: string) => {
+    setAction(value);
+    setPage(1);
+    void load(1, value);
+  };
+
   return (
     <section className="pf-sheet" aria-labelledby="pf-audit-trail-title">
       <div className="pf-panel-head">
         <h2 id="pf-audit-trail-title">Audit trail</h2>
         <p>
-          The latest 25 platform actions, newest first. Every platform change records its actor and
-          before/after state here; this view is read-only.
+          Platform actions, newest first, {PAGE_LIMIT} per page. Every platform change records its
+          actor and before/after state here; this view is read-only.
         </p>
       </div>
 
-      <div className="mb-3">
+      <div className="mb-3 flex flex-wrap items-end gap-2">
+        <label className="flex flex-col gap-1 text-xs text-text-secondary">
+          Action
+          <select
+            aria-label="Filter audit trail by action"
+            value={action}
+            onChange={(event) => changeAction(event.target.value)}
+            disabled={loading}
+            className="rounded border border-border bg-backdrop px-2 py-1 text-sm text-fg-primary"
+          >
+            <option value="">All actions</option>
+            {actionOptions.map((option) => (
+              <option key={option} value={option}>
+                {actionLabel(option)}
+              </option>
+            ))}
+          </select>
+        </label>
         <button
           type="button"
           onClick={() => void refresh()}
@@ -111,7 +159,9 @@ export default function PlatformAuditLogPanel({
       ) : null}
 
       {entries.length === 0 ? (
-        <p className="pf-note">No platform audit entries yet.</p>
+        <p className="pf-note">
+          {action ? 'No platform audit entries match this action.' : 'No platform audit entries yet.'}
+        </p>
       ) : (
         <ul className="divide-y divide-border text-sm">
           {entries.map((entry) => (
@@ -134,6 +184,26 @@ export default function PlatformAuditLogPanel({
           ))}
         </ul>
       )}
+
+      <div className="mt-3 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => void load(page - 1, action)}
+          disabled={loading || page <= 1}
+          className="pf-btn pf-btn--secondary"
+        >
+          Previous page
+        </button>
+        <span className="text-xs text-text-muted">Page {page}</span>
+        <button
+          type="button"
+          onClick={() => void load(page + 1, action)}
+          disabled={loading || !hasNext}
+          className="pf-btn pf-btn--secondary"
+        >
+          Next page
+        </button>
+      </div>
     </section>
   );
 }
