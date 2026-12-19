@@ -1,4 +1,5 @@
 import { createServerSupabase } from '@/lib/supabase/server';
+import { loadPricingPlans } from '@/lib/pricing/plans';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import type { Metadata } from 'next';
@@ -13,13 +14,13 @@ export const metadata: Metadata = {
     'Electronic logbook for medical residents: offline logging with instant de-identification, supervisor sign-off, and an immutable audit trail behind every entry.',
 };
 
-interface PlanFallback {
+interface PlanStripItem {
   name: string;
   blurb: string;
 }
 
 /** Rendered only when subscription_plans is empty/unavailable — graceful degrade per master-direction. */
-const PLAN_FALLBACK: PlanFallback[] = [
+const PLAN_FALLBACK: PlanStripItem[] = [
   { name: 'Free', blurb: 'Log & sync core for individual residents' },
   { name: 'Institution', blurb: 'Roles, exports, SSO for programs' },
 ];
@@ -29,40 +30,44 @@ void CHAPTERS; // reserved: desktop gutter rail in polish pass
 
 export default async function HomePage() {
   // Authenticated visitors never see marketing — straight to their tenant dashboard.
+  let authState: {
+    supabase: Awaited<ReturnType<typeof createServerSupabase>>;
+    userId: string;
+  } | null = null;
   try {
     const supabase = await createServerSupabase();
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (user) {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('tenants!inner(slug)')
-        .eq('user_id', user.id)
-        .single();
-      const slug = (profile?.tenants as unknown as { slug: string } | null)?.slug;
-      if (slug) redirect(`/${slug}/dashboard`);
-    }
+    if (user) authState = { supabase, userId: user.id };
   } catch {
-    // Not authenticated — render landing.
+    // No readable session — render the public landing page.
   }
 
-  // Live plans read; empty table falls back to shared-constant tier strip.
-  let plans: PlanFallback[] = PLAN_FALLBACK;
-  let plansLive = false;
-  try {
-    const supabase = await createServerSupabase();
-    const { data } = await supabase
-      .from('subscription_plans')
-      .select('name, slug')
-      .order('price_monthly', { ascending: true });
-    if (data && data.length > 0) {
-      plans = data.map((p) => ({ name: p.name, blurb: '' }));
-      plansLive = true;
+  if (authState) {
+    let slug: string | undefined;
+    try {
+      const { data: profile } = await authState.supabase
+        .from('profiles')
+        .select('tenants!inner(slug)')
+        .eq('user_id', authState.userId)
+        .single();
+      slug = (profile?.tenants as unknown as { slug: string } | null)?.slug;
+    } catch {
+      // Profile read failed; fall through to the landing page.
     }
-  } catch {
-    plans = PLAN_FALLBACK;
+    // Keep redirect outside try/catch: Next's redirect throws a control-flow
+    // error that must not be swallowed by the fallback.
+    if (slug) redirect(`/${slug}/dashboard`);
   }
+
+  // Public plan strip: reuse the cached public read from /pricing so an
+  // anonymous landing render does not open a second Supabase client and wait
+  // on the database. Fall back to the two-line list strip.
+  const { plans: livePlans, live: plansLive } = await loadPricingPlans();
+  const plans: PlanStripItem[] = plansLive
+    ? livePlans.map((p) => ({ name: p.name, blurb: '' }))
+    : PLAN_FALLBACK;
 
   return (
     <div className="min-h-screen bg-backdrop text-text-secondary">
