@@ -55,6 +55,7 @@ const SAVED = {
   starts_at: '2026-12-15T10:00:00.000Z',
   expires_at: FUTURE,
   revision: 1,
+  tenant_id: null as string | null,
 };
 
 function mockAdmin(opts: {
@@ -104,6 +105,14 @@ describe('/api/platform/announcements', () => {
     expect(json.announcements).toHaveLength(1);
     expect(json.announcements[0].title).toBe('Maintenance Sunday');
     expect(json.announcements[0].expires_at).toBe(FUTURE);
+    expect(json.announcements[0].tenant_id).toBeNull();
+  });
+
+  it('lists the target tenant id for platform admins', async () => {
+    const tenantId = '22222222-2222-4222-8222-222222222222';
+    mockAdmin({ rows: [{ ...SAVED, tenant_id: tenantId }] });
+    const json = await (await GET()).json();
+    expect(json.announcements[0].tenant_id).toBe(tenantId);
   });
 
   it('returns 500 when the list query fails', async () => {
@@ -143,10 +152,43 @@ describe('/api/platform/announcements', () => {
       p_starts_at: null,
       p_expires_at: FUTURE,
       p_actor: 'u-operator',
+      p_tenant_id: null,
     });
     const json = await res.json();
     expect(json.success).toBe(true);
     expect(json.announcement.id).toBe(SAVED.id);
+  });
+
+  it('passes a tenant target through to the RPC and returns it', async () => {
+    const tenantId = '22222222-2222-4222-8222-222222222222';
+    const { rpc } = mockAdmin({ rpcData: { ...SAVED, tenant_id: tenantId } });
+    const res = await POST(postReq({ title: 'x', body: 'y', tenant_id: tenantId }));
+    expect(res.status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith(
+      'save_platform_web_announcement',
+      expect.objectContaining({ p_tenant_id: tenantId }),
+    );
+    const json = await res.json();
+    expect(json.announcement.tenant_id).toBe(tenantId);
+  });
+
+  it('rejects a malformed tenant id before calling the RPC', async () => {
+    const { rpc } = mockAdmin();
+    const res = await POST(postReq({ title: 'x', body: 'y', tenant_id: 'not-a-uuid' }));
+    expect(res.status).toBe(400);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('maps unknown target tenant to 404', async () => {
+    mockAdmin({ rpcError: { message: 'tenant not found' } });
+    const res = await POST(
+      postReq({
+        title: 'x',
+        body: 'y',
+        tenant_id: '22222222-2222-4222-8222-222222222222',
+      }),
+    );
+    expect(res.status).toBe(404);
   });
 
   it('maps missing update target to 404 and RPC errors to 500', async () => {

@@ -80,7 +80,7 @@ export default async function AdminPage({ params }: { params: Promise<{ tenant: 
         .select('features')
         .eq('tenant_id', profile.tenant_id)
         .maybeSingle(),
-      adminDb.rpc('get_active_web_announcements'),
+      adminDb.rpc('get_active_web_announcements_for_tenant', { p_tenant_slug: tenantSlug }),
     ]);
 
   if (templatesError) return <ErrorDisplay message={templatesError.message} />;

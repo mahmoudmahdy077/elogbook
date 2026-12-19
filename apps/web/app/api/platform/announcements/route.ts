@@ -2,7 +2,8 @@
  * Platform-wide web announcements.
  *
  * Platform admins (AAL2) list, create, edit and deactivate announcements that
- * appear as banners across the web app. Writes go through
+ * appear as banners across the web app, either platform-wide or targeted at a
+ * single tenant. Writes go through
  * `save_platform_web_announcement`, which records the actor and before/after
  * in platform_audit_logs in the same transaction (fail closed).
  */
@@ -43,6 +44,7 @@ export async function GET() {
       starts_at: a.startsAt,
       expires_at: a.expiresAt,
       revision: a.revision,
+      tenant_id: a.tenantId,
     })),
   });
 }
@@ -96,6 +98,7 @@ export async function POST(request: Request) {
       starts_at: a.startsAt,
       expires_at: a.expiresAt,
       revision: a.revision,
+      tenant_id: a.tenantId,
     },
   });
 }
