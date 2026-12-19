@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit-redis';
 import { validateOrigin, defaultTrustedOrigins } from '@/lib/csrf';
 import { assertSafeWebhookUrl } from '@/lib/webhook-url-guard';
+import { tenantHasWebhooksPlan, WEBHOOKS_PLAN_ERROR } from '@/lib/webhooks/plan-gate';
 
 const ALLOWED_EVENTS = [
   'case.created',
@@ -32,15 +33,8 @@ export async function GET(
   const { profile } = _auth;
 
   // Plan gate: webhooks is Enterprise-only
-  const { data: sub } = await supabase
-    .from('subscriptions')
-    .select('subscription_plans!inner(features)')
-    .eq('tenant_id', profile.tenant_id)
-    .eq('status', 'active')
-    .maybeSingle();
-  const features = (sub as { subscription_plans?: { features?: Record<string, unknown> } | null })?.subscription_plans?.features ?? null;
-  if (!features?.webhooks) {
-    return NextResponse.json({ error: 'Not available on your plan' }, { status: 503 });
+  if (!(await tenantHasWebhooksPlan(supabase, profile.tenant_id))) {
+    return NextResponse.json({ error: WEBHOOKS_PLAN_ERROR }, { status: 503 });
   }
 
   const adminClient = createServiceRoleClient();
@@ -113,6 +107,10 @@ export async function POST(
   }
   const profile = _auth.profile;
   const user = _auth.user;
+
+  if (!(await tenantHasWebhooksPlan(supabase, profile.tenant_id))) {
+    return NextResponse.json({ error: WEBHOOKS_PLAN_ERROR }, { status: 503 });
+  }
 
   let body: { url?: string; events?: string[]; secret?: string; description?: string; is_active?: boolean };
   try {
@@ -222,6 +220,10 @@ export async function PUT(
   }
   const profile = _auth.profile;
   const user = _auth.user;
+
+  if (!(await tenantHasWebhooksPlan(supabase, profile.tenant_id))) {
+    return NextResponse.json({ error: WEBHOOKS_PLAN_ERROR }, { status: 503 });
+  }
 
   let body: { id?: string; url?: string; events?: string[]; secret?: string; description?: string; is_active?: boolean };
   try {
@@ -349,6 +351,10 @@ export async function DELETE(
     return NextResponse.json({ error: _auth.error }, { status: _auth.status });
   }
   const { profile } = _auth;
+
+  if (!(await tenantHasWebhooksPlan(supabase, profile.tenant_id))) {
+    return NextResponse.json({ error: WEBHOOKS_PLAN_ERROR }, { status: 503 });
+  }
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get('id');

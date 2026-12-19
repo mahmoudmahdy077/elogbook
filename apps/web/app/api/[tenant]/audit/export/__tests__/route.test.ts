@@ -385,6 +385,63 @@ describe('GET /api/[tenant]/audit/export', () => {
     expect(usedLte).toBe(true);
   });
 
+  it('includes the whole end date by expanding date-only bounds to UTC day edges', async () => {
+    const bounds: { gte?: string; lte?: string } = {};
+
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'profiles') {
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              single: vi.fn().mockResolvedValue(profileData),
+            }),
+          }),
+        };
+      }
+      if (table === 'audit_logs') {
+        const chain: Record<string, unknown> = {
+          select: () => chain,
+          eq: () => chain,
+          order: () => chain,
+          limit: () => chain,
+          gte: (_col: string, value: string) => { bounds.gte = value; return chain; },
+          lte: (_col: string, value: string) => { bounds.lte = value; return chain; },
+          insert: () => ({ maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
+          then: (resolve: (v: unknown) => void) => resolve(Promise.resolve({ data: [], error: null })),
+        };
+        return chain;
+      }
+      return { select: vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ single: vi.fn().mockResolvedValue({ data: null, error: null }) }) }) };
+    });
+
+    const req = makeGetRequest('https://app.elogbook.dev/demo/audit/export?startDate=2026-12-19&endDate=2026-12-19');
+    const res = await GET(req, { params });
+
+    expect(res.status).toBe(200);
+    expect(bounds.gte).toBe('2026-12-19T00:00:00.000Z');
+    expect(bounds.lte).toBe('2026-12-19T23:59:59.999Z');
+  });
+
+  it('rejects a malformed date with 400 before querying or auditing', async () => {
+    const req = makeGetRequest('https://app.elogbook.dev/demo/audit/export?startDate=19-12-2026');
+    const res = await GET(req, { params });
+
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.error).toContain('YYYY-MM-DD');
+    expect(admin.insert).not.toHaveBeenCalled();
+  });
+
+  it('rejects an inverted date range with 400 before querying or auditing', async () => {
+    const req = makeGetRequest('https://app.elogbook.dev/demo/audit/export?startDate=2026-12-20&endDate=2026-12-19');
+    const res = await GET(req, { params });
+
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.error).toContain('on or before');
+    expect(admin.insert).not.toHaveBeenCalled();
+  });
+
   it('handles database query error gracefully', async () => {
     mockFrom.mockImplementation((table: string) => {
       if (table === 'profiles') {
