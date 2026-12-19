@@ -4,7 +4,14 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import ErrorDisplay from '@/components/ErrorDisplay';
 import WhiteLabelForm from './WhiteLabelForm';
+import ThemeRevisionHistory from '@/components/ThemeRevisionHistory';
 import { hasBrandingEntitlement } from '@/lib/branding-entitlement';
+import { createServiceRoleClient } from '@/lib/supabase/admin';
+import {
+  parseThemeRevisionRows,
+  THEME_REVISIONS_PAGE_LIMIT,
+  type ThemeRevision,
+} from '@/lib/tenant/theme-revisions';
 
 export default async function WhiteLabelPage({
   params,
@@ -36,6 +43,29 @@ export default async function WhiteLabelPage({
   // gate, so the form is read-only when the active plan lacks the flag.
   const hasBrandingFeature = await hasBrandingEntitlement(supabase, auth.profile.tenant_id);
 
+  // tenant_theme_revisions is deny-by-default for authenticated clients; read
+  // the tenant-scoped history server-side and pass only allowlisted fields.
+  let revisions: ThemeRevision[] = [];
+  let revisionsUnavailable = false;
+  try {
+    const adminClient = createServiceRoleClient();
+    const { data: revisionRows, error: revisionsError } = await adminClient
+      .from('tenant_theme_revisions')
+      .select('id, version, config, created_at')
+      .eq('tenant_id', auth.profile.tenant_id)
+      .order('version', { ascending: false })
+      .limit(THEME_REVISIONS_PAGE_LIMIT);
+    if (revisionsError) {
+      console.error('white-label revisions read error:', revisionsError.message);
+      revisionsUnavailable = true;
+    } else {
+      revisions = parseThemeRevisionRows(revisionRows);
+    }
+  } catch (err) {
+    console.error('white-label revisions read threw:', err instanceof Error ? err.message : err);
+    revisionsUnavailable = true;
+  }
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -64,6 +94,22 @@ export default async function WhiteLabelPage({
         initialBranding={branding as Record<string, string>}
         disabled={!hasBrandingFeature}
       />
+
+      {revisionsUnavailable ? (
+        <div className="panel p-4 mt-6">
+          <h2 className="text-sm font-medium mb-1">Branding history</h2>
+          <p className="text-sm text-text-muted">
+            Saved versions could not be loaded right now. Your current branding is unaffected.
+          </p>
+        </div>
+      ) : (
+        <ThemeRevisionHistory
+          tenantSlug={tenantSlug}
+          revisions={revisions}
+          currentBranding={branding}
+          canRevert={hasBrandingFeature}
+        />
+      )}
 
       <div className="panel p-4 mt-6">
         <h2 className="text-sm font-medium mb-2">Current branding JSON</h2>

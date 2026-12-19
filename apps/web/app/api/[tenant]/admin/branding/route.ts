@@ -6,6 +6,7 @@ import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit-redis';
 import { validateThemePublish, PLATFORM_THEME_CEILINGS } from '@/lib/theme-policy';
 import { validateOrigin, defaultTrustedOrigins } from '@/lib/csrf';
 import { hasBrandingEntitlement } from '@/lib/branding-entitlement';
+import { parseThemeRevisionRows, THEME_REVISIONS_PAGE_LIMIT } from '@/lib/tenant/theme-revisions';
 
 const PLAN_GATE_ERROR = 'Custom branding is not available on your plan';
 
@@ -42,7 +43,23 @@ export async function GET(
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ branding: (data as { custom_branding?: Record<string, unknown> })?.custom_branding ?? {} });
+
+  const { data: revisionRows, error: revisionsError } = await adminClient
+    .from('tenant_theme_revisions')
+    .select('id, version, config, created_at')
+    .eq('tenant_id', auth.profile.tenant_id)
+    .order('version', { ascending: false })
+    .limit(THEME_REVISIONS_PAGE_LIMIT);
+
+  if (revisionsError) {
+    console.error('branding revisions read error:', revisionsError.message);
+  }
+
+  return NextResponse.json({
+    branding: (data as { custom_branding?: Record<string, unknown> })?.custom_branding ?? {},
+    revisions: parseThemeRevisionRows(revisionRows),
+    revisionsUnavailable: Boolean(revisionsError),
+  });
 }
 
 export async function POST(

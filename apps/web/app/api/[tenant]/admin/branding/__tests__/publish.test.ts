@@ -64,6 +64,7 @@ function mockAdmin(opts: {
   existing?: Record<string, unknown>;
   revision?: Record<string, unknown> | null;
   latestVersion?: number | null;
+  revisions?: Array<Record<string, unknown>>;
 }) {
   const calls = { update: [] as unknown[], insertRevision: [] as unknown[], audit: [] as unknown[] };
   const tenantsSingle = vi.fn(async () => ({ data: { custom_branding: opts.existing ?? {} }, error: null }));
@@ -74,11 +75,12 @@ function mockAdmin(opts: {
     return { eq: tenantsUpdateEq };
   });
   const revSingle = vi.fn(async () => ({ data: opts.revision ?? null, error: null }));
-  const revLimit = vi.fn(async () =>
-    opts.latestVersion === null || opts.latestVersion === undefined
+  const revLimit = vi.fn(async () => {
+    if (opts.revisions) return { data: opts.revisions, error: null };
+    return opts.latestVersion === null || opts.latestVersion === undefined
       ? { data: [], error: null }
-      : { data: [{ version: opts.latestVersion }], error: null },
-  );
+      : { data: [{ version: opts.latestVersion }], error: null };
+  });
   const revOrder = vi.fn(() => ({ limit: revLimit }));
   let revEqCalls = 0;
   const revEq = vi.fn(() => {
@@ -168,6 +170,31 @@ describe('POST branding publish (T22)', () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.branding.primary_color).toBe('#007AFF');
+    expect(body.revisions).toEqual([]);
+    expect(body.revisionsUnavailable).toBe(false);
+  });
+
+  it('GET lists sanitized branding revisions newest first', async () => {
+    vi.mocked(requireTenantAdmin).mockResolvedValue(OPERATOR);
+    planFeatures = { custom_branding: true };
+    mockAdmin({
+      existing: { primary_color: '#007AFF' },
+      revisions: [
+        { id: 'r1', version: 1, created_at: '2026-12-17T08:00:00Z', config: { primary_color: '#111111', custom_css: 'bad' } },
+        { id: 'r2', version: 2, created_at: '2026-12-18T09:05:00Z', config: { primary_color: '#007AFF' } },
+      ],
+    });
+    const res = await GET(
+      new Request('http://localhost/x') as unknown as Parameters<typeof GET>[0],
+      ctx,
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.revisions).toEqual([
+      { id: 'r2', version: 2, createdAt: '2026-12-18T09:05:00Z', config: { primary_color: '#007AFF' } },
+      { id: 'r1', version: 1, createdAt: '2026-12-17T08:00:00Z', config: { primary_color: '#111111' } },
+    ]);
+    expect(body.revisionsUnavailable).toBe(false);
   });
 
   it('blocks low-contrast themes without touching tenants', async () => {
