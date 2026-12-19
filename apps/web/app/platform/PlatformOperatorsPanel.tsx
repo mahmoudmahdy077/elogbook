@@ -15,10 +15,62 @@ export default function PlatformOperatorsPanel({
   initialOperators: PlatformOperatorItem[];
 }) {
   const [operators, setOperators] = useState<PlatformOperatorItem[]>(initialOperators);
+  const [email, setEmail] = useState('');
   const [userId, setUserId] = useState('');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  const [looking, setLooking] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const lookupByEmail = async () => {
+    setLooking(true);
+    setResult(null);
+    try {
+      const res = await fetch(
+        `/api/platform/operators/lookup?email=${encodeURIComponent(email.trim())}`,
+      );
+      const data = (await res.json()) as {
+        error?: string;
+        user?: {
+          user_id: string;
+          email: string | null;
+          has_profile: boolean;
+          full_name: string | null;
+          role: string | null;
+          tenant_name: string | null;
+        };
+      };
+      if (!res.ok || !data.user) {
+        setResult({ ok: false, text: data.error ?? 'Could not look up that email.' });
+        return;
+      }
+      const found = data.user;
+      if (!found.has_profile) {
+        setUserId('');
+        setResult({
+          ok: false,
+          text: 'This account has no elogbook profile yet and cannot be granted platform access.',
+        });
+        return;
+      }
+      setUserId(found.user_id);
+      const details = [
+        found.full_name ?? found.email ?? 'user',
+        found.role ? `(${found.role})` : null,
+        found.tenant_name ? `at ${found.tenant_name}` : null,
+      ]
+        .filter(Boolean)
+        .join(' ');
+      setResult({
+        ok: true,
+        text: `Found ${details}. Review the user ID and click Grant access to confirm.`,
+      });
+    } catch {
+      setResult({ ok: false, text: 'Network error. Nothing was changed.' });
+    } finally {
+      setLooking(false);
+    }
+  };
 
   const replaceOperator = (updated: Partial<PlatformOperatorItem>) => {
     if (!updated.user_id) return;
@@ -113,6 +165,18 @@ export default function PlatformOperatorsPanel({
       <div className="pf-group">
         <h3 className="pf-group__title">Grant platform access</h3>
         <div className="pf-field">
+          <label htmlFor="pf-operator-email">Find user by email</label>
+          <input
+            id="pf-operator-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value.trim())}
+            placeholder="name@example.com"
+            className="pf-input"
+          />
+          <p className="pf-hint">Exact email address. Fills the user ID below; nothing changes until you grant.</p>
+        </div>
+        <div className="pf-field">
           <label htmlFor="pf-operator-user-id">User ID (UUID)</label>
           <input
             id="pf-operator-user-id"
@@ -136,8 +200,16 @@ export default function PlatformOperatorsPanel({
       <div className="pf-savebar">
         <button
           type="button"
+          onClick={lookupByEmail}
+          disabled={looking || busy || !email.trim()}
+          className="pf-btn"
+        >
+          {looking ? 'Looking up…' : 'Look up'}
+        </button>
+        <button
+          type="button"
           onClick={grant}
-          disabled={busy || !userId.trim()}
+          disabled={busy || looking || !userId.trim()}
           className="pf-btn pf-btn--primary"
         >
           {busy ? 'Working…' : 'Grant access'}

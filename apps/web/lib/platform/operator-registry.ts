@@ -107,9 +107,65 @@ export function rpcErrorStatus(message: string): number {
   if (
     message.includes('user_id is required') ||
     message.includes('status must be one of') ||
-    message.includes('reason must be 300 characters')
+    message.includes('reason must be 300 characters') ||
+    message.includes('a valid email is required')
   ) {
     return 400;
   }
   return 500;
+}
+
+export interface PlatformUserLookup {
+  user_id: string;
+  email: string | null;
+  has_profile: boolean;
+  full_name: string | null;
+  role: string | null;
+  status: string | null;
+  tenant_name: string | null;
+  tenant_slug: string | null;
+}
+
+/**
+ * Validate and normalise the exact email used for operator lookup. Matches the
+ * server-side RPC validation (trim, lowercase, basic shape, max 320 chars) so
+ * the console can fail before a round trip.
+ */
+export function normalizeOperatorEmail(
+  value: unknown,
+): { ok: true; value: string } | { ok: false; error: string } {
+  if (value === undefined || value === null) {
+    return { ok: false, error: 'Enter the email address of the user to look up' };
+  }
+  if (typeof value !== 'string') {
+    return { ok: false, error: 'Enter a valid email address' };
+  }
+  const normalized = value.trim().toLowerCase();
+  if (
+    normalized.length === 0 ||
+    normalized.length > 320 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)
+  ) {
+    return { ok: false, error: 'Enter a valid email address' };
+  }
+  return { ok: true, value: normalized };
+}
+
+/** Parse the JSON returned by lookup_platform_user_by_email without trusting it. */
+export function parsePlatformUserLookup(data: unknown): PlatformUserLookup | null {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  const row = data as Record<string, unknown>;
+  if (!isUuid(row.user_id)) return null;
+  const text = (v: unknown): string | null =>
+    typeof v === 'string' && v.trim() ? v.trim() : null;
+  return {
+    user_id: row.user_id,
+    email: text(row.email),
+    has_profile: row.has_profile === true,
+    full_name: text(row.full_name),
+    role: text(row.role),
+    status: text(row.status),
+    tenant_name: text(row.tenant_name),
+    tenant_slug: text(row.tenant_slug),
+  };
 }
