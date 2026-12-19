@@ -51,6 +51,100 @@ describe('PlatformOperatorsPanel', () => {
     expect(await screen.findByText(/Platform access granted/)).toBeTruthy();
   });
 
+  it('looks up a user by email, fills the user ID and grants access', async () => {
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          user: {
+            user_id: OPERATOR.user_id,
+            email: 'target@example.com',
+            has_profile: true,
+            full_name: 'Target User',
+            role: 'resident',
+            status: 'active',
+            tenant_name: 'Demo Hospital',
+            tenant_slug: 'demo',
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true, operator: { ...OPERATOR } }),
+      });
+    render(<PlatformOperatorsPanel initialOperators={[]} />);
+
+    fireEvent.change(screen.getByLabelText('Find user by email'), {
+      target: { value: ' Target@Example.com ' },
+    });
+    fireEvent.click(screen.getByText('Look up'));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/platform/operators/lookup?email=Target%40Example.com',
+      );
+    });
+    expect(await screen.findByText(/Found Target User \(resident\) at Demo Hospital/)).toBeTruthy();
+    const userIdInput = screen.getByLabelText('User ID (UUID)') as HTMLInputElement;
+    expect(userIdInput.value).toBe(OPERATOR.user_id);
+
+    fireEvent.click(screen.getByText('Grant access'));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/platform/operators',
+        expect.objectContaining({ method: 'POST' }),
+      );
+    });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body as string)).toEqual({
+      user_id: OPERATOR.user_id,
+    });
+    expect(await screen.findByText(/Platform access granted/)).toBeTruthy();
+  });
+
+  it('shows an honest not-found message when no account matches the email', async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      json: async () => ({ error: 'No user found with that email' }),
+    });
+    render(<PlatformOperatorsPanel initialOperators={[]} />);
+
+    fireEvent.change(screen.getByLabelText('Find user by email'), {
+      target: { value: 'nobody@example.com' },
+    });
+    fireEvent.click(screen.getByText('Look up'));
+
+    expect(await screen.findByText('No user found with that email')).toBeTruthy();
+    expect((screen.getByLabelText('User ID (UUID)') as HTMLInputElement).value).toBe('');
+  });
+
+  it('refuses to grant a found auth account that has no elogbook profile', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        user: {
+          user_id: OPERATOR.user_id,
+          email: 'noprofile@example.com',
+          has_profile: false,
+          full_name: null,
+          role: null,
+          status: null,
+          tenant_name: null,
+          tenant_slug: null,
+        },
+      }),
+    });
+    render(<PlatformOperatorsPanel initialOperators={[]} />);
+
+    fireEvent.change(screen.getByLabelText('Find user by email'), {
+      target: { value: 'noprofile@example.com' },
+    });
+    fireEvent.click(screen.getByText('Look up'));
+
+    expect(await screen.findByText(/no elogbook profile/)).toBeTruthy();
+    expect((screen.getByLabelText('User ID (UUID)') as HTMLInputElement).value).toBe('');
+    expect((screen.getByText('Grant access') as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('suspends an active operator via PATCH', async () => {
     fetchMock.mockResolvedValue({
       ok: true,
