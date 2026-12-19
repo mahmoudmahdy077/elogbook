@@ -198,8 +198,8 @@ SELECT is(
    WHERE a.title = 'Only T1') ->> 'active')
   || ':' ||
   jsonb_array_length(public.get_active_web_announcements_for_tenant('s5-other-tenant'))::text,
-  'false:1',
-  'deactivated targeted announcement is hidden from tenant read'
+  'false:2',
+  'deactivated targeted announcement is hidden; other tenant still sees own and platform-wide rows'
 );
 
 -- 24. Deleting a tenant cascades its targeted announcements.
