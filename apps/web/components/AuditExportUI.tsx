@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import { normalizeAuditDateRange } from '@/lib/audit/export-range';
 import { DownloadGlyph, SpinnerGlyph } from './ExportGlyph';
 
 interface AuditExportUIProps {
@@ -16,6 +17,12 @@ export default function AuditExportUI({ tenantSlug, dateFrom, dateTo }: AuditExp
   const [error, setError] = useState<string | null>(null);
 
   const handleExport = useCallback(async () => {
+    const range = normalizeAuditDateRange(startDate, endDate);
+    if (!range.ok) {
+      setError(range.error);
+      return;
+    }
+
     setExporting(true);
     setError(null);
 
