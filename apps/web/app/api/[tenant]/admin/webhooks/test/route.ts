@@ -46,9 +46,13 @@ export async function POST(
   }
 
   const adminClient = createServiceRoleClient();
+  // Never select tenant_webhooks.secret directly: after encryption it holds the
+  // placeholder 'encrypted' and the test delivery would be signed with the
+  // wrong value. Resolve the tenant-scoped webhook first, then read the
+  // decrypted signing secret through the service-role-only RPC.
   const { data: wh, error: whError } = await adminClient
     .from('tenant_webhooks')
-    .select('url, secret')
+    .select('url')
     .eq('id', webhook_id)
     .eq('tenant_id', profile.tenant_id)
     .single();
@@ -57,7 +61,16 @@ export async function POST(
     return NextResponse.json({ error: 'Webhook not found' }, { status: 404 });
   }
 
-  const result = await testWebhookEndpoint(wh.url, wh.secret, profile.tenant_id);
+  const { data: decryptedSecret, error: secretError } = await adminClient.rpc(
+    'get_tenant_webhook_secret',
+    { p_webhook_id: webhook_id },
+  );
+  if (secretError || typeof decryptedSecret !== 'string' || !decryptedSecret) {
+    console.error('webhook test secret read error:', webhook_id, secretError?.message);
+    return NextResponse.json({ error: 'Signing secret unavailable' }, { status: 500 });
+  }
+
+  const result = await testWebhookEndpoint(wh.url, decryptedSecret, profile.tenant_id);
 
   // Audit the attempt, but never the credential: webhook URLs commonly carry
   // the secret in the path (Slack/Discord/Teams), and audit_logs is readable
