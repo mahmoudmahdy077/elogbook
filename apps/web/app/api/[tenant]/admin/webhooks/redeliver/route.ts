@@ -3,6 +3,7 @@ import { createServiceRoleClient } from '@/lib/supabase/admin';
 import { requireTenantAdmin } from '@/lib/supabase/require-admin';
 import { redeliverWebhookPayload } from '@/lib/webhooks';
 import { parseRedeliverRequest, storedPayloadProblem } from '@/lib/webhooks/redelivery';
+import { tenantHasWebhooksPlan, WEBHOOKS_PLAN_ERROR } from '@/lib/webhooks/plan-gate';
 import { NextResponse } from 'next/server';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit-redis';
 import { validateOrigin, defaultTrustedOrigins } from '@/lib/csrf';
@@ -42,16 +43,8 @@ export async function POST(
   }
   const { profile } = auth;
 
-  const { data: sub } = await supabase
-    .from('subscriptions')
-    .select('subscription_plans!inner(features)')
-    .eq('tenant_id', profile.tenant_id)
-    .eq('status', 'active')
-    .maybeSingle();
-  const features = (sub as { subscription_plans?: { features?: Record<string, unknown> } | null } | null)
-    ?.subscription_plans?.features ?? null;
-  if (!features?.webhooks) {
-    return NextResponse.json({ error: 'Not available on your plan' }, { status: 503 });
+  if (!(await tenantHasWebhooksPlan(supabase, profile.tenant_id))) {
+    return NextResponse.json({ error: WEBHOOKS_PLAN_ERROR }, { status: 503 });
   }
 
   let body: unknown;
