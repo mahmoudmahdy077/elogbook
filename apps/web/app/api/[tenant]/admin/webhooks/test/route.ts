@@ -6,6 +6,7 @@ import { redactUrl } from '@/lib/redact-url';
 import { NextResponse } from 'next/server';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit-redis';
 import { validateOrigin, defaultTrustedOrigins } from '@/lib/csrf';
+import { tenantHasWebhooksPlan, WEBHOOKS_PLAN_ERROR } from '@/lib/webhooks/plan-gate';
 
 export async function POST(
   request: Request,
@@ -32,6 +33,10 @@ export async function POST(
     return NextResponse.json({ error: _auth.error }, { status: _auth.status });
   }
   const profile = _auth.profile;
+
+  if (!(await tenantHasWebhooksPlan(supabase, profile.tenant_id))) {
+    return NextResponse.json({ error: WEBHOOKS_PLAN_ERROR }, { status: 503 });
+  }
 
   let body: { webhook_id?: string };
   try {

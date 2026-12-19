@@ -45,8 +45,28 @@ vi.mock('@/lib/supabase/require-admin', () => ({
 }));
 
 const mockGetUser = vi.fn();
+let planHasWebhooks = true;
+const mockServerFrom = vi.fn((table: string) => {
+  if (table === 'subscriptions') {
+    return {
+      select: () => ({
+        eq: () => ({
+          eq: () => ({
+            maybeSingle: () => Promise.resolve({
+              data: planHasWebhooks
+                ? { subscription_plans: { features: { webhooks: true } } }
+                : { subscription_plans: { features: {} } },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    };
+  }
+  throw new Error(`unexpected server table ${table}`);
+});
 vi.mock('@/lib/supabase/server', () => ({
-  createServerSupabase: () => Promise.resolve({ auth: { getUser: mockGetUser } }),
+  createServerSupabase: () => Promise.resolve({ auth: { getUser: mockGetUser }, from: mockServerFrom }),
 }));
 
 const mockAdminFrom = vi.fn();
@@ -101,6 +121,7 @@ function mockAdmin(opts: {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  planHasWebhooks = true;
   mockValidateOrigin.mockReturnValue(null);
   mockCheckRateLimit.mockReturnValue({ allowed: true, retryAfter: 0 });
   mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } } });
@@ -118,6 +139,13 @@ describe('POST /api/[tenant]/admin/webhooks/test', () => {
     const res = await POST(postReq({ webhook_id: WEBHOOK_ID }, { 'content-length': String(70 * 1024) }), ctx);
     expect(res.status).toBe(413);
     expect(mockGetUser).not.toHaveBeenCalled();
+  });
+
+  it('returns 503 when the tenant plan lacks webhooks', async () => {
+    planHasWebhooks = false;
+    const res = await POST(postReq({ webhook_id: WEBHOOK_ID }), ctx);
+    expect(res.status).toBe(503);
+    expect(h.testEndpoint).not.toHaveBeenCalled();
   });
 
   it('returns 401 without a session', async () => {
