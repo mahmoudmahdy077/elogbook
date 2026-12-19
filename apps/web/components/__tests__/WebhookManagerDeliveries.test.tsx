@@ -208,6 +208,47 @@ describe('WebhookManager recent deliveries', () => {
     vi.unstubAllGlobals();
   });
 
+  it('renders a muted response excerpt only when present', () => {
+    const { rerender } = render(
+      <WebhookManager
+        tenantSlug="demo"
+        initialWebhooks={[baseWebhook]}
+        recentDeliveries={[
+          { ...deliveries[0], responseExcerpt: '{"ok":true,"token":[redacted]}' },
+          deliveries[1],
+        ]}
+      />,
+    );
+    expect(screen.getByText('Response: {"ok":true,"token":[redacted]}')).toBeTruthy();
+    expect(screen.getAllByText(/^Response: /)).toHaveLength(1);
+
+    rerender(
+      <WebhookManager
+        tenantSlug="demo"
+        initialWebhooks={[baseWebhook]}
+        recentDeliveries={[deliveries[1]]}
+      />,
+    );
+    expect(screen.queryByText(/^Response: /)).toBeNull();
+  });
+
+  it('does not render any request body content in recent deliveries', () => {
+    const withRequestBody = {
+      ...deliveries[0],
+      responseExcerpt: 'accepted',
+      request_body: '{"secret":"should-not-render"}',
+    };
+    render(
+      <WebhookManager
+        tenantSlug="demo"
+        initialWebhooks={[baseWebhook]}
+        recentDeliveries={[withRequestBody]}
+      />,
+    );
+    expect(screen.getByText('Response: accepted')).toBeTruthy();
+    expect(screen.queryByText(/should-not-render/)).toBeNull();
+  });
+
   it('preserves filters in newer and older pagination links', () => {
     render(
       <WebhookManager

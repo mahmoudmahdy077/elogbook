@@ -771,6 +771,13 @@ export default function WebhookManager({
                               )}
                             </td>
                           </tr>
+                          {delivery.responseExcerpt && (
+                            <tr>
+                              <td colSpan={5} className="pb-2 pr-4 text-[11px] font-mono text-text-muted break-all">
+                                {`Response: ${delivery.responseExcerpt}`}
+                              </td>
+                            </tr>
+                          )}
                           {redeliveryResult && (
                             <tr>
                               <td colSpan={5} className={`pb-2 pr-4 text-[11px] font-mono whitespace-pre-wrap ${redeliveryResult.startsWith('Status') && redeliveryResult.includes('✓') ? 'text-fg-success' : 'text-fg-danger'}`}>

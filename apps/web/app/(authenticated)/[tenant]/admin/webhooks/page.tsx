@@ -124,7 +124,7 @@ export default async function AdminWebhooksPage({
   // the full history, not only rows on the current page.
   let deliveriesQueryBuilder = adminClient
     .from('tenant_webhook_deliveries') // tenant-scope-exempt: filtered by the caller's verified tenant_id — owner=human expiry=2026-12-31
-    .select('id, webhook_id, event_type, event_id, request_body, status_code, succeeded, attempted_at, completed_at')
+    .select('id, webhook_id, event_type, event_id, request_body, response_body, status_code, succeeded, attempted_at, completed_at')
     .eq('tenant_id', profile.tenant_id);
 
   if (deliveriesQuery.onlyDeleted) {
