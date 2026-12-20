@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import ErrorDisplay from '@/components/ErrorDisplay';
 import AuditExportUI from '@/components/AuditExportUI';
 import { normalizeAuditDateRange } from '@/lib/audit/export-range';
+import { parseAuditExportFilters } from '@/lib/audit/export-filters';
 
 const PAGE_SIZE = 20;
 
@@ -51,6 +52,12 @@ interface AuditLogRow {
   ip_address: string | null;
 }
 
+interface TenantMember {
+  user_id: string | null;
+  full_name: string | null;
+  role: string | null;
+}
+
 function isSuspicious(action: string): boolean {
   return SUSPICIOUS_ACTIONS.includes(action);
 }
@@ -73,7 +80,7 @@ export default async function AuditPage({
 }) {
   const { tenant: tenantSlug } = await params;
   const sp = await searchParams;
-  const { page: pageStr, date_from, date_to, action_type, resource_type, user_id, view, export: exportFormat } = sp;
+  const { page: pageStr, date_from, date_to, export: exportFormat } = sp;
   const page = Math.max(1, parseInt(pageStr || '1', 10) || 1);
   const auth = await getAuthContext();
 
@@ -99,6 +106,24 @@ export default async function AuditPage({
     );
   }
 
+  const parsedFilters = parseAuditExportFilters({
+    get: (name) => (sp as Record<string, string | undefined>)[name] ?? null,
+  });
+  if (!parsedFilters.ok) {
+    return (
+      <div className="br-page">
+        <div className="br-head">
+          <div>
+            <h1>Audit trail</h1>
+            <p>Every recorded action in this institution, newest first.</p>
+          </div>
+        </div>
+        <ErrorDisplay message={parsedFilters.error} />
+      </div>
+    );
+  }
+  const filters = parsedFilters.filters;
+
   const supabase = await createServerSupabase();
   const offset = (page - 1) * PAGE_SIZE;
 
@@ -109,16 +134,16 @@ export default async function AuditPage({
     .order('created_at', { ascending: false })
     .range(offset, offset + PAGE_SIZE - 1);
 
-  if (action_type) {
-    query = query.eq('action', action_type);
-  } else if (view === 'suspicious') {
+  if (filters.actionType) {
+    query = query.eq('action', filters.actionType);
+  } else if (filters.view === 'suspicious') {
     query = query.in('action', SUSPICIOUS_ACTIONS);
   }
-  if (resource_type) {
-    query = query.eq('resource_type', resource_type);
+  if (filters.resourceType) {
+    query = query.eq('resource_type', filters.resourceType);
   }
-  if (user_id) {
-    query = query.eq('user_id', user_id);
+  if (filters.userId) {
+    query = query.eq('user_id', filters.userId);
   }
   if (dateRange.fromIso) {
     query = query.gte('created_at', dateRange.fromIso);
@@ -149,28 +174,48 @@ export default async function AuditPage({
       format: exportFormat === 'json' ? 'csv' : exportFormat,
       ...(date_from ? { startDate: date_from } : {}),
       ...(date_to ? { endDate: date_to } : {}),
-      ...(action_type ? { action_type } : {}),
-      ...(resource_type ? { resource_type } : {}),
-      ...(user_id ? { user_id } : {}),
-      ...(view ? { view } : {}),
+      ...(filters.actionType ? { action_type: filters.actionType } : {}),
+      ...(filters.resourceType ? { resource_type: filters.resourceType } : {}),
+      ...(filters.userId ? { user_id: filters.userId } : {}),
+      ...(filters.view ? { view: filters.view } : {}),
     });
     redirect(`/api/${tenantSlug}/audit/export?${apiParams.toString()}`);
   }
 
   const totalPages = Math.ceil((count || 0) / PAGE_SIZE);
 
+  // Resolve actor ids to names for the table and the user filter. A failure
+  // here must not break the audit page: fall back to short ids.
+  const { data: memberData } = await supabase
+    .from('profiles')
+    .select('user_id, full_name, role')
+    .eq('tenant_id', auth.profile.tenant_id)
+    .order('full_name', { ascending: true })
+    .limit(500);
+  const members = ((memberData ?? []) as TenantMember[]).filter(
+    (m) => typeof m.user_id === 'string' && m.user_id.length > 0,
+  );
+  const memberByUserId = new Map(members.map((m) => [m.user_id as string, m]));
+
   const formatUUID = (id: string | null) => {
     if (!id) return '—';
     return id.slice(-8);
+  };
+
+  const formatUser = (id: string | null) => {
+    if (!id) return '—';
+    const member = memberByUserId.get(id);
+    if (member?.full_name?.trim()) return member.full_name.trim();
+    return formatUUID(id);
   };
 
   // The filters without the view, so "All events" really leaves the suspicious view.
   const filterParams = new URLSearchParams();
   if (date_from) filterParams.set('date_from', date_from);
   if (date_to) filterParams.set('date_to', date_to);
-  if (action_type) filterParams.set('action_type', action_type);
-  if (resource_type) filterParams.set('resource_type', resource_type);
-  if (user_id) filterParams.set('user_id', user_id);
+  if (filters.actionType) filterParams.set('action_type', filters.actionType);
+  if (filters.resourceType) filterParams.set('resource_type', filters.resourceType);
+  if (filters.userId) filterParams.set('user_id', filters.userId);
 
   const allHref = filterParams.toString()
     ? `/${tenantSlug}/audit?${filterParams.toString()}`
@@ -181,10 +226,10 @@ export default async function AuditPage({
   const suspiciousHref = `/${tenantSlug}/audit?${suspiciousParams.toString()}`;
 
   const pageParams = new URLSearchParams(filterParams);
-  if (view) pageParams.set('view', view);
+  if (filters.view) pageParams.set('view', filters.view);
   const pageSuffix = pageParams.toString() ? `&${pageParams.toString()}` : '';
 
-  const isSuspiciousView = view === 'suspicious';
+  const isSuspiciousView = filters.view === 'suspicious';
 
   return (
     <div className="br-page">
@@ -222,7 +267,7 @@ export default async function AuditPage({
         </div>
         <div className="ex-field">
           <label htmlFor="action_type">Action</label>
-          <select id="action_type" name="action_type" defaultValue={action_type || ''} className="br-field">
+          <select id="action_type" name="action_type" defaultValue={filters.actionType || ''} className="br-field">
             {ACTION_TYPES.map((opt) => (
               <option key={opt.value} value={opt.value}>{opt.label}</option>
             ))}
@@ -230,17 +275,27 @@ export default async function AuditPage({
         </div>
         <div className="ex-field">
           <label htmlFor="resource_type">Table</label>
-          <select id="resource_type" name="resource_type" defaultValue={resource_type || ''} className="br-field">
+          <select id="resource_type" name="resource_type" defaultValue={filters.resourceType || ''} className="br-field">
             {RESOURCE_TYPES.map((opt) => (
               <option key={opt.value} value={opt.value}>{opt.label}</option>
             ))}
           </select>
         </div>
         <div className="ex-field">
-          <label htmlFor="user_id">User UUID</label>
-          <input id="user_id" type="text" name="user_id" defaultValue={user_id || ''} placeholder="uuid" className="br-field" />
+          <label htmlFor="user_id">User</label>
+          <select id="user_id" name="user_id" defaultValue={filters.userId || ''} className="br-field">
+            <option value="">All users</option>
+            {members.map((m) => (
+              <option key={m.user_id as string} value={m.user_id as string}>
+                {m.full_name?.trim() || 'Unnamed user'}{m.role ? ` (${m.role})` : ''}
+              </option>
+            ))}
+            {filters.userId && !memberByUserId.has(filters.userId) && (
+              <option value={filters.userId}>Unknown user ({filters.userId.slice(-8)})</option>
+            )}
+          </select>
         </div>
-        {view && <input type="hidden" name="view" value={view} />}
+        {filters.view && <input type="hidden" name="view" value={filters.view} />}
         <div className="ex-filters__end">
           <button type="submit" className="ex-btn ex-btn--secondary">Filter</button>
         </div>
@@ -250,10 +305,10 @@ export default async function AuditPage({
         tenantSlug={tenantSlug}
         dateFrom={date_from || ''}
         dateTo={date_to || ''}
-        actionType={action_type || ''}
-        resourceType={resource_type || ''}
-        userId={user_id || ''}
-        view={view || ''}
+        actionType={filters.actionType || ''}
+        resourceType={filters.resourceType || ''}
+        userId={filters.userId || ''}
+        view={filters.view || ''}
       />
 
       {(!logs || logs.length === 0) ? (
@@ -283,7 +338,7 @@ export default async function AuditPage({
                     <td className="py-2.5 clinical-data" data-label="Date">{new Date(log.created_at).toLocaleString()}</td>
                     <td className="py-2.5" data-label="Action">{log.action}</td>
                     <td className="py-2.5 clinical-data" data-label="Resource">{log.resource_type} / {formatUUID(log.resource_id)}</td>
-                    <td className="py-2.5 clinical-data" data-label="User">{formatUUID(log.user_id)}</td>
+                    <td className="py-2.5 clinical-data" data-label="User" title={log.user_id || undefined}>{formatUser(log.user_id)}</td>
                     <td className="py-2.5" data-label="IP">{log.ip_address || '—'}</td>
                     <td className="py-2.5" data-label="Flag">
                       {isSuspicious(log.action) && (
