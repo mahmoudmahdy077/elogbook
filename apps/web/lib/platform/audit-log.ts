@@ -1,4 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { normalizeAuditDateRange } from '@/lib/audit/export-range';
+
+export { normalizeAuditDateRange };
 
 /**
  * Read-only view of platform_audit_logs for the /platform console.
@@ -122,14 +125,26 @@ export function parseAuditLogRow(row: unknown): PlatformAuditEntry | null {
   };
 }
 
+function isUsableIsoBound(value: unknown): value is string {
+  return typeof value === 'string' && Number.isFinite(Date.parse(value));
+}
+
 export async function readPlatformAuditLog(
   admin: SupabaseClient,
-  options: { limit?: unknown; action?: unknown; page?: unknown } = {},
+  options: {
+    limit?: unknown;
+    action?: unknown;
+    page?: unknown;
+    fromIso?: string | null;
+    toIso?: string | null;
+  } = {},
 ): Promise<
   | { ok: true; entries: PlatformAuditEntry[]; page: number; hasNext: boolean }
   | { ok: false; error: string }
 > {
   const action = isAuditActionFilter(options.action) ? options.action : null;
+  const fromIso = isUsableIsoBound(options.fromIso) ? options.fromIso : null;
+  const toIso = isUsableIsoBound(options.toIso) ? options.toIso : null;
   const { from, to, safeLimit, safePage } = auditPageRange(
     parseAuditLimit(options.limit),
     parseAuditPage(options.page),
@@ -141,6 +156,8 @@ export async function readPlatformAuditLog(
       'id, actor_user_id, action, resource_type, resource_id, before_state, after_state, metadata, created_at',
     );
   if (action) query = query.eq('action', action);
+  if (fromIso) query = query.gte('created_at', fromIso);
+  if (toIso) query = query.lte('created_at', toIso);
   const { data, error } = await query
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })

@@ -101,6 +101,72 @@ describe('PlatformAuditLogPanel', () => {
     });
   });
 
+  it('applies from/to date filters through the API and resets to page 1', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ entries: [ENTRY], page: 1, hasNext: false }),
+    });
+    render(<PlatformAuditLogPanel initialEntries={[ENTRY]} initialHasNext />);
+    fireEvent.change(screen.getByLabelText('Filter audit trail from date'), {
+      target: { value: '2026-12-17' },
+    });
+    fireEvent.change(screen.getByLabelText('Filter audit trail to date'), {
+      target: { value: '2026-12-18' },
+    });
+    fireEvent.click(screen.getByText('Apply dates'));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/platform/audit-logs?limit=25&from=2026-12-17&to=2026-12-18',
+      );
+    });
+  });
+
+  it('keeps the active date range when changing action or page', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ entries: [ENTRY], page: 1, hasNext: true }),
+    });
+    render(<PlatformAuditLogPanel initialEntries={[ENTRY]} initialHasNext />);
+    fireEvent.change(screen.getByLabelText('Filter audit trail from date'), {
+      target: { value: '2026-12-17' },
+    });
+    fireEvent.change(screen.getByLabelText('Filter audit trail to date'), {
+      target: { value: '2026-12-18' },
+    });
+    fireEvent.click(screen.getByText('Apply dates'));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/platform/audit-logs?limit=25&from=2026-12-17&to=2026-12-18',
+      );
+    });
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ entries: [ENTRY], page: 2, hasNext: false }),
+    });
+    fireEvent.click(screen.getByText('Next page'));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        '/api/platform/audit-logs?limit=25&from=2026-12-17&to=2026-12-18&page=2',
+      );
+    });
+  });
+
+  it('shows the API error when the date range is rejected', async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      json: async () => ({ error: 'startDate must be on or before endDate.' }),
+    });
+    render(<PlatformAuditLogPanel initialEntries={[ENTRY]} />);
+    fireEvent.change(screen.getByLabelText('Filter audit trail from date'), {
+      target: { value: '2026-12-19' },
+    });
+    fireEvent.change(screen.getByLabelText('Filter audit trail to date'), {
+      target: { value: '2026-12-18' },
+    });
+    fireEvent.click(screen.getByText('Apply dates'));
+    expect(await screen.findByText('startDate must be on or before endDate.')).toBeTruthy();
+  });
+
   it('offers action options from loaded entries and disables previous on page 1', () => {
     render(<PlatformAuditLogPanel initialEntries={[ENTRY]} />);
     expect(screen.getByText('Web maintenance updated', { selector: 'option' })).toBeTruthy();

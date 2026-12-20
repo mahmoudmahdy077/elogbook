@@ -43,17 +43,26 @@ const ROW = {
 function mockAdmin(
   rows: unknown[],
   error: { message: string } | null = null,
-  captured?: { eq?: ReturnType<typeof vi.fn>; range?: ReturnType<typeof vi.fn> },
+  captured?: {
+    eq?: ReturnType<typeof vi.fn>;
+    gte?: ReturnType<typeof vi.fn>;
+    lte?: ReturnType<typeof vi.fn>;
+    range?: ReturnType<typeof vi.fn>;
+  },
 ) {
   const range = vi.fn(async () => ({ data: rows, error }));
   const order2 = vi.fn(() => ({ range }));
   const order1 = vi.fn(() => ({ order: order2 }));
-  const eq = vi.fn(() => ({ order: order1 }));
+  const lte = vi.fn(() => ({ order: order1 }));
+  const gte = vi.fn(() => ({ lte, order: order1 }));
+  const eq = vi.fn(() => ({ gte, lte, order: order1 }));
   if (captured) {
     captured.eq = eq;
+    captured.gte = gte;
+    captured.lte = lte;
     captured.range = range;
   }
-  const select = vi.fn(() => ({ eq, order: order1 }));
+  const select = vi.fn(() => ({ eq, gte, lte, order: order1 }));
   const from = vi.fn(() => ({ select }));
   vi.mocked(createServiceRoleClient).mockReturnValue({ from } as never);
 }
@@ -115,6 +124,38 @@ describe('GET /api/platform/audit-logs', () => {
     const body = await res.json();
     expect(body.entries).toHaveLength(5);
     expect(body.hasNext).toBe(true);
+  });
+
+  it('passes inclusive UTC day bounds for date-only from/to filters', async () => {
+    const captured: {
+      gte?: ReturnType<typeof vi.fn>;
+      lte?: ReturnType<typeof vi.fn>;
+      range?: ReturnType<typeof vi.fn>;
+    } = {};
+    mockAdmin([], null, captured);
+    const res = await GET(
+      new Request(
+        'https://app.elogbook.dev/api/platform/audit-logs?from=2026-12-17&to=2026-12-18&limit=10',
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(captured.gte).toHaveBeenCalledWith('created_at', '2026-12-17T00:00:00.000Z');
+    expect(captured.lte).toHaveBeenCalledWith('created_at', '2026-12-18T23:59:59.999Z');
+    expect(captured.range).toHaveBeenCalledWith(0, 10);
+  });
+
+  it('rejects malformed or inverted date ranges before querying', async () => {
+    const res1 = await GET(
+      new Request('https://app.elogbook.dev/api/platform/audit-logs?from=2026-02-31'),
+    );
+    expect(res1.status).toBe(400);
+    const res2 = await GET(
+      new Request(
+        'https://app.elogbook.dev/api/platform/audit-logs?from=2026-12-19&to=2026-12-18',
+      ),
+    );
+    expect(res2.status).toBe(400);
+    expect(createServiceRoleClient).not.toHaveBeenCalled();
   });
 
   it('returns 500 on a database error', async () => {
