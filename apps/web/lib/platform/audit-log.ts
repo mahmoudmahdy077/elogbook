@@ -58,6 +58,23 @@ export function isAuditActionFilter(value: unknown): value is string {
 
 export const MAX_AUDIT_PAGE = 1000;
 
+/**
+ * URL for the read-only CSV export of the platform audit trail. Carries the
+ * applied action/date filters so the download matches the filtered view.
+ */
+export function platformAuditExportHref(filters: {
+  action?: string | null;
+  from?: string | null;
+  to?: string | null;
+}): string {
+  const params = new URLSearchParams();
+  if (filters.action) params.set('action', filters.action);
+  if (filters.from) params.set('from', filters.from);
+  if (filters.to) params.set('to', filters.to);
+  const query = params.toString();
+  return `/api/platform/audit-logs/export${query ? `?${query}` : ''}`;
+}
+
 export function parseAuditLimit(value: unknown): number {
   if (value === null || value === undefined || value === '') return 25;
   const n = typeof value === 'number' ? value : Number(String(value));
