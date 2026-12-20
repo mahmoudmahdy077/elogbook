@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import {
   AUDIT_ACTION_LABELS,
   actionLabel,
+  platformAuditExportHref,
   shortActor,
   type PlatformAuditEntry,
 } from '@/lib/platform/audit-log';
@@ -220,6 +221,13 @@ export default function PlatformAuditLogPanel({
         >
           {loading ? 'Refreshing…' : 'Refresh'}
         </button>
+        <a
+          href={platformAuditExportHref({ action, from, to })}
+          className="pf-btn pf-btn--secondary"
+          title="Download the filtered audit trail as CSV (up to 10,000 newest entries)"
+        >
+          Export CSV
+        </a>
       </div>
 
       {error ? (

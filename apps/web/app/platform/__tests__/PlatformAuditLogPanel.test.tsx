@@ -167,6 +167,36 @@ describe('PlatformAuditLogPanel', () => {
     expect(await screen.findByText('startDate must be on or before endDate.')).toBeTruthy();
   });
 
+  it('builds an export link from the applied action and date filters', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ entries: [ENTRY], page: 1, hasNext: false }),
+    });
+    render(<PlatformAuditLogPanel initialEntries={[ENTRY]} />);
+    const link = screen.getByText('Export CSV') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/api/platform/audit-logs/export');
+
+    fireEvent.change(screen.getByLabelText('Filter audit trail by action'), {
+      target: { value: 'tenant_status_change' },
+    });
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalled();
+    });
+    fireEvent.change(screen.getByLabelText('Filter audit trail from date'), {
+      target: { value: '2026-12-17' },
+    });
+    fireEvent.change(screen.getByLabelText('Filter audit trail to date'), {
+      target: { value: '2026-12-18' },
+    });
+    fireEvent.click(screen.getByText('Apply dates'));
+
+    await waitFor(() => {
+      expect(link.getAttribute('href')).toBe(
+        '/api/platform/audit-logs/export?action=tenant_status_change&from=2026-12-17&to=2026-12-18',
+      );
+    });
+  });
+
   it('offers action options from loaded entries and disables previous on page 1', () => {
     render(<PlatformAuditLogPanel initialEntries={[ENTRY]} />);
     expect(screen.getByText('Web maintenance updated', { selector: 'option' })).toBeTruthy();
