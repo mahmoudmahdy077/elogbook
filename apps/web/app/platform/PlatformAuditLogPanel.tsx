@@ -68,6 +68,7 @@ export default function PlatformAuditLogPanel({
   const [error, setError] = useState<string | null>(initialError);
   const [loading, setLoading] = useState(false);
   const [action, setAction] = useState('');
+  const [resource, setResource] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [fromDraft, setFromDraft] = useState('');
@@ -83,9 +84,18 @@ export default function PlatformAuditLogPanel({
     return Array.from(options).sort((a, b) => actionLabel(a).localeCompare(actionLabel(b)));
   }, [initialEntries, entries, action]);
 
+  const resourceOptions = useMemo(() => {
+    const options = new Set<string>();
+    for (const entry of initialEntries) options.add(entry.resourceType);
+    for (const entry of entries) options.add(entry.resourceType);
+    if (resource) options.add(resource);
+    return Array.from(options).sort((a, b) => a.localeCompare(b));
+  }, [initialEntries, entries, resource]);
+
   const load = async (
     nextPage: number,
     nextAction: string,
+    nextResource: string,
     nextFrom = from,
     nextTo = to,
   ) => {
@@ -94,6 +104,7 @@ export default function PlatformAuditLogPanel({
     try {
       const params = new URLSearchParams({ limit: String(PAGE_LIMIT) });
       if (nextAction) params.set('action', nextAction);
+      if (nextResource) params.set('resource_type', nextResource);
       if (nextFrom) params.set('from', nextFrom);
       if (nextTo) params.set('to', nextTo);
       if (nextPage > 1) params.set('page', String(nextPage));
@@ -118,12 +129,18 @@ export default function PlatformAuditLogPanel({
     }
   };
 
-  const refresh = () => load(page, action, from, to);
+  const refresh = () => load(page, action, resource, from, to);
 
   const changeAction = (value: string) => {
     setAction(value);
     setPage(1);
-    void load(1, value, from, to);
+    void load(1, value, resource, from, to);
+  };
+
+  const changeResource = (value: string) => {
+    setResource(value);
+    setPage(1);
+    void load(1, action, value, from, to);
   };
 
   const applyDates = (event: FormEvent<HTMLFormElement>) => {
@@ -133,7 +150,7 @@ export default function PlatformAuditLogPanel({
     setFrom(nextFrom);
     setTo(nextTo);
     setPage(1);
-    void load(1, action, nextFrom, nextTo);
+    void load(1, action, resource, nextFrom, nextTo);
   };
 
   const clearDates = () => {
@@ -142,11 +159,11 @@ export default function PlatformAuditLogPanel({
     setFrom('');
     setTo('');
     setPage(1);
-    void load(1, action, '', '');
+    void load(1, action, resource, '', '');
   };
 
   const hasDateFilter = Boolean(from || to);
-  const hasAnyFilter = Boolean(action || hasDateFilter);
+  const hasAnyFilter = Boolean(action || resource || hasDateFilter);
 
   return (
     <section className="pf-sheet" aria-labelledby="pf-audit-trail-title">
@@ -172,6 +189,23 @@ export default function PlatformAuditLogPanel({
             {actionOptions.map((option) => (
               <option key={option} value={option}>
                 {actionLabel(option)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-text-secondary">
+          Table
+          <select
+            aria-label="Filter audit trail by table"
+            value={resource}
+            onChange={(event) => changeResource(event.target.value)}
+            disabled={loading}
+            className="rounded border border-border bg-backdrop px-2 py-1 text-sm text-fg-primary"
+          >
+            <option value="">All tables</option>
+            {resourceOptions.map((option) => (
+              <option key={option} value={option}>
+                {option}
               </option>
             ))}
           </select>
@@ -222,7 +256,7 @@ export default function PlatformAuditLogPanel({
           {loading ? 'Refreshing…' : 'Refresh'}
         </button>
         <a
-          href={platformAuditExportHref({ action, from, to })}
+          href={platformAuditExportHref({ action, resourceType: resource, from, to })}
           className="pf-btn pf-btn--secondary"
           title="Download the filtered audit trail as CSV (up to 10,000 newest entries)"
         >
@@ -238,11 +272,9 @@ export default function PlatformAuditLogPanel({
 
       {entries.length === 0 ? (
         <p className="pf-note">
-          {action && !hasDateFilter
-            ? 'No platform audit entries match this action.'
-            : hasAnyFilter
-              ? 'No platform audit entries match these filters.'
-              : 'No platform audit entries yet.'}
+          {hasAnyFilter
+            ? 'No platform audit entries match these filters.'
+            : 'No platform audit entries yet.'}
         </p>
       ) : (
         <ul className="divide-y divide-border text-sm">
@@ -270,7 +302,7 @@ export default function PlatformAuditLogPanel({
       <div className="mt-3 flex items-center gap-2">
         <button
           type="button"
-          onClick={() => void load(page - 1, action, from, to)}
+          onClick={() => void load(page - 1, action, resource, from, to)}
           disabled={loading || page <= 1}
           className="pf-btn pf-btn--secondary"
         >
@@ -279,7 +311,7 @@ export default function PlatformAuditLogPanel({
         <span className="text-xs text-text-muted">Page {page}</span>
         <button
           type="button"
-          onClick={() => void load(page + 1, action, from, to)}
+          onClick={() => void load(page + 1, action, resource, from, to)}
           disabled={loading || !hasNext}
           className="pf-btn pf-btn--secondary"
         >

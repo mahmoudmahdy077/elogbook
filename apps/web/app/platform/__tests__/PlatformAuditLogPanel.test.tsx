@@ -29,7 +29,7 @@ describe('PlatformAuditLogPanel', () => {
   it('renders entries with friendly labels, resource and short actor', () => {
     render(<PlatformAuditLogPanel initialEntries={[ENTRY]} />);
     expect(screen.getByText('Web maintenance updated', { selector: 'p' })).toBeTruthy();
-    expect(screen.getByText(/platform_web_maintenance/)).toBeTruthy();
+    expect(screen.getByText(/platform_web_maintenance/, { selector: 'p' })).toBeTruthy();
     expect(screen.getByText('11111111')).toBeTruthy();
     expect(screen.getByText('Details')).toBeTruthy();
   });
@@ -202,5 +202,35 @@ describe('PlatformAuditLogPanel', () => {
     expect(screen.getByText('Web maintenance updated', { selector: 'option' })).toBeTruthy();
     expect((screen.getByText('Previous page') as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByText('Next page') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('filters by table through the API and carries it into the export link and pagination', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ entries: [ENTRY], page: 1, hasNext: true }),
+    });
+    render(<PlatformAuditLogPanel initialEntries={[ENTRY]} initialHasNext />);
+    fireEvent.change(screen.getByLabelText('Filter audit trail by table'), {
+      target: { value: 'platform_web_maintenance' },
+    });
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/platform/audit-logs?limit=25&resource_type=platform_web_maintenance',
+      );
+    });
+    expect(screen.getByText('Export CSV').getAttribute('href')).toBe(
+      '/api/platform/audit-logs/export?resource_type=platform_web_maintenance',
+    );
+
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ entries: [ENTRY], page: 2, hasNext: false }),
+    });
+    fireEvent.click(screen.getByText('Next page'));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        '/api/platform/audit-logs?limit=25&resource_type=platform_web_maintenance&page=2',
+      );
+    });
   });
 });

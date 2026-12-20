@@ -11,6 +11,7 @@ import { requirePlatformAdmin } from '@/lib/supabase/require-platform-admin';
 import { createServiceRoleClient } from '@/lib/supabase/admin';
 import {
   isAuditActionFilter,
+  isAuditResourceFilter,
   normalizeAuditDateRange,
   parseAuditLimit,
   parseAuditPage,
@@ -31,6 +32,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Invalid action filter' }, { status: 400 });
   }
 
+  const resourceType = url.searchParams.get('resource_type');
+  if (resourceType && !isAuditResourceFilter(resourceType)) {
+    return NextResponse.json({ error: 'Invalid resource filter' }, { status: 400 });
+  }
+
   const range = normalizeAuditDateRange(
     url.searchParams.get('from'),
     url.searchParams.get('to'),
@@ -45,6 +51,7 @@ export async function GET(request: Request) {
   const result = await readPlatformAuditLog(admin, {
     limit: limitParam,
     action: action || undefined,
+    resourceType: resourceType || undefined,
     page,
     fromIso: range.fromIso,
     toIso: range.toIso,

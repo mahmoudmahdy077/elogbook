@@ -2,10 +2,12 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   actionLabel,
   auditPageRange,
+  isAuditResourceFilter,
   MAX_AUDIT_PAGE,
   parseAuditLimit,
   parseAuditLogRow,
   parseAuditPage,
+  platformAuditExportHref,
   readPlatformAuditLog,
   shortActor,
 } from '../audit-log';
@@ -178,5 +180,38 @@ describe('platform audit log helpers', () => {
     const from = vi.fn(() => ({ select }));
     const result = await readPlatformAuditLog({ from } as never);
     expect(result).toEqual({ ok: false, error: 'boom' });
+  });
+
+  it('validates resource type filters and includes them in the export link', () => {
+    expect(isAuditResourceFilter('platform_web_maintenance')).toBe(true);
+    expect(isAuditResourceFilter('DROP TABLE')).toBe(false);
+    expect(isAuditResourceFilter('')).toBe(false);
+    expect(
+      platformAuditExportHref({
+        action: 'tenant_status_change',
+        resourceType: 'tenants',
+        from: '2026-12-17',
+        to: '2026-12-18',
+      }),
+    ).toBe(
+      '/api/platform/audit-logs/export?action=tenant_status_change&resource_type=tenants&from=2026-12-17&to=2026-12-18',
+    );
+  });
+
+  it('applies action and resource filters together', async () => {
+    const range = vi.fn(async () => ({ data: [], error: null }));
+    const order2 = vi.fn(() => ({ range }));
+    const order1 = vi.fn(() => ({ order: order2 }));
+    const eq = vi.fn(() => ({ eq, gte: vi.fn(), lte: vi.fn(), order: order1 }));
+    const select = vi.fn(() => ({ eq, order: order1 }));
+    const from = vi.fn(() => ({ select }));
+    const result = await readPlatformAuditLog({ from } as never, {
+      action: 'tenant_status_change',
+      resourceType: 'tenants',
+      limit: 5,
+    });
+    expect(result.ok).toBe(true);
+    expect(eq).toHaveBeenCalledWith('action', 'tenant_status_change');
+    expect(eq).toHaveBeenCalledWith('resource_type', 'tenants');
   });
 });
