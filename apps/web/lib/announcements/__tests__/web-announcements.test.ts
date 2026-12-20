@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   parseAnnouncementInput,
+  parseWebAnnouncementRow,
   selectLiveAnnouncements,
   selectLiveAnnouncementsFromRpc,
 } from '../web-announcements';
@@ -25,6 +26,7 @@ describe('parseAnnouncementInput', () => {
         active: true,
         startsAt: null,
         expiresAt: null,
+        tenantId: null,
       });
     }
   });
@@ -44,6 +46,23 @@ describe('parseAnnouncementInput', () => {
       NOW,
     );
     expect(ok.ok).toBe(true);
+  });
+
+  it('accepts an optional tenant target and rejects malformed tenant ids', () => {
+    const all = parseAnnouncementInput({ title: 'x', body: 'y', tenant_id: null }, NOW);
+    expect(all.ok).toBe(true);
+    if (all.ok) expect(all.value.tenantId).toBeNull();
+
+    const tenantId = '22222222-2222-4222-8222-222222222222';
+    const targeted = parseAnnouncementInput(
+      { title: 'x', body: 'y', tenant_id: tenantId },
+      NOW,
+    );
+    expect(targeted.ok).toBe(true);
+    if (targeted.ok) expect(targeted.value.tenantId).toBe(tenantId);
+
+    expect(parseAnnouncementInput({ title: 'x', body: 'y', tenant_id: 'nope' }, NOW).ok).toBe(false);
+    expect(parseAnnouncementInput({ title: 'x', body: 'y', tenant_id: 42 }, NOW).ok).toBe(false);
   });
 
   it('requires future expiry for active announcements and expiry after start', () => {
@@ -95,7 +114,7 @@ describe('selectLiveAnnouncements', () => {
 
   it('renders RPC-shaped live rows that omit active, keeping only live ones', () => {
     const rpcRows = [
-      { id: 'live', title: 'Live', body: 'Up', severity: 'warning', starts_at: PAST, expires_at: null },
+      { id: 'live', title: 'Live', body: 'Up', severity: 'warning', starts_at: PAST, expires_at: null, tenant_id: '22222222-2222-4222-8222-222222222222' },
       { id: 'future', title: 'Future', body: 'Later', severity: 'info', starts_at: FUTURE, expires_at: null },
       { id: 'expired', title: 'Old', body: 'Past', severity: 'info', starts_at: PAST, expires_at: PAST },
       { id: 'bad', title: '', body: 'bad', severity: 'info' },
@@ -105,5 +124,25 @@ describe('selectLiveAnnouncements', () => {
     expect(live).toEqual([{ id: 'live', title: 'Live', body: 'Up', severity: 'warning' }]);
     expect(selectLiveAnnouncementsFromRpc(null, NOW)).toEqual([]);
     expect(selectLiveAnnouncementsFromRpc({ nope: true }, NOW)).toEqual([]);
+  });
+});
+
+describe('parseWebAnnouncementRow tenant targeting', () => {
+  it('reads tenant_id into tenantId and defaults missing targets to null', () => {
+    const tenantId = '22222222-2222-4222-8222-222222222222';
+    const base = {
+      id: 'a',
+      title: 'T',
+      body: 'B',
+      severity: 'info',
+      active: true,
+      starts_at: PAST,
+      expires_at: null,
+      revision: 1,
+    };
+    expect(parseWebAnnouncementRow({ ...base, tenant_id: tenantId })?.tenantId).toBe(tenantId);
+    expect(parseWebAnnouncementRow({ ...base, tenant_id: null })?.tenantId).toBeNull();
+    expect(parseWebAnnouncementRow(base)?.tenantId).toBeNull();
+    expect(parseWebAnnouncementRow({ ...base, tenant_id: 'bad' })?.tenantId).toBeNull();
   });
 });

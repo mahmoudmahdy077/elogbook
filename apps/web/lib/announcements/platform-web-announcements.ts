@@ -11,7 +11,7 @@ export async function readPlatformWebAnnouncements(
 ): Promise<ReadAnnouncementsResult> {
   const { data, error } = await admin
     .from('platform_web_announcements')
-    .select('id, title, body, severity, active, starts_at, expires_at, revision')
+    .select('id, title, body, severity, active, starts_at, expires_at, revision, tenant_id')
     .order('created_at', { ascending: false })
     .limit(50);
   if (error) return { ok: false, error: error.message };
@@ -43,6 +43,7 @@ export async function savePlatformWebAnnouncement(
     p_starts_at: input.startsAt,
     p_expires_at: input.expiresAt,
     p_actor: actorId,
+    p_tenant_id: input.tenantId,
   });
   if (error) return { ok: false, error: error.message };
   const parsed = parseWebAnnouncementRow(data);

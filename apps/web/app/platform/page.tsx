@@ -73,6 +73,7 @@ export default async function PlatformHomePage() {
         startsAt: a.startsAt,
         expiresAt: a.expiresAt,
         revision: a.revision,
+        tenantId: a.tenantId,
       }));
     }
 
@@ -134,7 +135,10 @@ export default async function PlatformHomePage() {
 
       <TenantCreateForm />
 
-      <PlatformAnnouncementsPanel initialAnnouncements={announcements} />
+      <PlatformAnnouncementsPanel
+        initialAnnouncements={announcements}
+        tenants={tenants.map(({ id, name, slug }) => ({ id, name, slug }))}
+      />
       <PlatformMaintenancePanel initialConfig={maintenanceConfig} />
 
       <PlatformFeatureFlagsPanel initialFlags={featureFlags} />

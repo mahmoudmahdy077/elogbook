@@ -12,6 +12,28 @@ export interface PlatformAnnouncementItem {
   startsAt: string | null;
   expiresAt: string | null;
   revision: number;
+  tenantId: string | null;
+}
+
+export interface PlatformAnnouncementTenantOption {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+interface SavedAnnouncementPayload {
+  id: string;
+  title: string;
+  body: string;
+  severity: AnnouncementSeverity;
+  active: boolean;
+  revision: number;
+  startsAt?: string | null;
+  expiresAt?: string | null;
+  starts_at?: string | null;
+  expires_at?: string | null;
+  tenantId?: string | null;
+  tenant_id?: string | null;
 }
 
 const EMPTY_FORM = {
@@ -20,12 +42,15 @@ const EMPTY_FORM = {
   body: '',
   severity: 'info' as AnnouncementSeverity,
   expiresInput: '',
+  tenantId: null as string | null,
 };
 
 export default function PlatformAnnouncementsPanel({
   initialAnnouncements,
+  tenants = [],
 }: {
   initialAnnouncements: PlatformAnnouncementItem[];
+  tenants?: PlatformAnnouncementTenantOption[];
 }) {
   const [items, setItems] = useState<PlatformAnnouncementItem[]>(initialAnnouncements);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -43,13 +68,24 @@ export default function PlatformAnnouncementsPanel({
       });
       const data = (await res.json()) as {
         error?: string;
-        announcement?: PlatformAnnouncementItem & { starts_at?: string; expires_at?: string };
+        announcement?: SavedAnnouncementPayload;
       };
       if (!res.ok || !data.announcement) {
         setResult({ ok: false, text: data.error ?? 'Could not save announcement.' });
         return false;
       }
-      const saved = data.announcement;
+      const raw = data.announcement;
+      const saved: PlatformAnnouncementItem = {
+        id: raw.id,
+        title: raw.title,
+        body: raw.body,
+        severity: raw.severity,
+        active: raw.active,
+        startsAt: raw.startsAt ?? raw.starts_at ?? null,
+        expiresAt: raw.expiresAt ?? raw.expires_at ?? null,
+        revision: raw.revision,
+        tenantId: raw.tenantId ?? raw.tenant_id ?? null,
+      };
       setItems((prev) => {
         const rest = prev.filter((item) => item.id !== saved.id);
         return [saved, ...rest];
@@ -81,6 +117,7 @@ export default function PlatformAnnouncementsPanel({
       severity: form.severity,
       active: true,
       expires_at: expiresAt,
+      tenant_id: form.tenantId,
     });
     if (ok) setForm(EMPTY_FORM);
   };
@@ -94,6 +131,7 @@ export default function PlatformAnnouncementsPanel({
       active: !item.active,
       starts_at: item.startsAt,
       expires_at: item.active ? item.expiresAt : null,
+      tenant_id: item.tenantId,
     });
   };
 
@@ -109,16 +147,23 @@ export default function PlatformAnnouncementsPanel({
         d && Number.isFinite(d.getTime())
           ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
           : '',
+      tenantId: item.tenantId,
     });
+  };
+
+  const tenantLabel = (tenantId: string | null): string => {
+    if (!tenantId) return 'All tenants';
+    const match = tenants.find((t) => t.id === tenantId);
+    return match ? `${match.name} (${match.slug})` : 'Specific tenant';
   };
 
   return (
     <section className="pf-sheet" aria-labelledby="pf-web-announcements-title">
       <div className="pf-panel-head">
-        <h2 id="pf-web-announcements-title">Web announcements, all tenants</h2>
+        <h2 id="pf-web-announcements-title">Web announcements</h2>
         <p>
-          Banners shown at the top of every web page until deactivated or expired. Every change is
-          recorded in the platform audit trail.
+          Banners shown at the top of web pages until deactivated or expired, either to all tenants
+          or only one institution. Every change is recorded in the platform audit trail.
         </p>
       </div>
 
@@ -142,6 +187,22 @@ export default function PlatformAnnouncementsPanel({
             rows={3}
             className="pf-textarea"
           />
+        </div>
+        <div className="pf-field">
+          <label htmlFor="pf-announcement-tenant">Target</label>
+          <select
+            id="pf-announcement-tenant"
+            value={form.tenantId ?? ''}
+            onChange={(e) => setForm({ ...form, tenantId: e.target.value || null })}
+            className="pf-select"
+          >
+            <option value="">All tenants</option>
+            {tenants.map((tenant) => (
+              <option key={tenant.id} value={tenant.id}>
+                {tenant.name} ({tenant.slug})
+              </option>
+            ))}
+          </select>
         </div>
         <div className="pf-field">
           <label htmlFor="pf-announcement-severity">Severity</label>
@@ -198,6 +259,7 @@ export default function PlatformAnnouncementsPanel({
             {items.map((item) => (
               <li key={item.id}>
                 <strong>{item.title}</strong> [{item.severity}] {item.active ? 'active' : 'inactive'}
+                {` · Target: ${tenantLabel(item.tenantId)}`}
                 {item.expiresAt ? ` · expires ${item.expiresAt}` : ''}
                 <div>{item.body}</div>
                 <button type="button" onClick={() => edit(item)} className="pf-btn">

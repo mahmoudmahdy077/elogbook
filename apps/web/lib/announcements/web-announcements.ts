@@ -17,6 +17,8 @@ export interface WebAnnouncement {
   startsAt: string | null;
   expiresAt: string | null;
   revision: number;
+  /** Target tenant UUID, or null when the announcement is platform-wide. */
+  tenantId: string | null;
 }
 
 export interface LiveWebAnnouncement {
@@ -53,6 +55,11 @@ export function parseWebAnnouncementRow(row: unknown): WebAnnouncement | null {
     typeof r.revision === 'number' && Number.isFinite(r.revision) && r.revision >= 1
       ? Math.floor(r.revision)
       : 1;
+  const tenantId =
+    typeof r.tenant_id === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(r.tenant_id)
+      ? r.tenant_id
+      : null;
   return {
     id: r.id,
     title: title.slice(0, 120),
@@ -62,6 +69,7 @@ export function parseWebAnnouncementRow(row: unknown): WebAnnouncement | null {
     startsAt: asIso(r.starts_at),
     expiresAt: asIso(r.expires_at),
     revision,
+    tenantId,
   };
 }
 
@@ -95,7 +103,8 @@ export function selectLiveAnnouncements(
 }
 
 /**
- * Parse rows returned by the public `get_active_web_announcements()` RPC.
+ * Parse rows returned by the public `get_active_web_announcements()` /
+ * `get_active_web_announcements_for_tenant()` RPCs.
  * The RPC already filters to active rows within their time window and omits
  * the `active` column, so mark each object row active before applying the
  * shared whitelist/ordering logic. Non-object rows are passed through and
@@ -122,6 +131,8 @@ export interface AnnouncementInput {
   active: boolean;
   startsAt: string | null;
   expiresAt: string | null;
+  /** Target tenant UUID, or null when the announcement is platform-wide. */
+  tenantId: string | null;
 }
 
 export type ParseAnnouncementInputResult =
@@ -201,5 +212,19 @@ export function parseAnnouncementInput(
     return { ok: false, error: 'expires_at must be after starts_at' };
   }
 
-  return { ok: true, value: { id, title, body: text, severity, active, startsAt, expiresAt } };
+  let tenantId: string | null = null;
+  if (r.tenant_id !== null && r.tenant_id !== undefined && r.tenant_id !== '') {
+    if (
+      typeof r.tenant_id !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(r.tenant_id)
+    ) {
+      return { ok: false, error: 'tenant_id must be a UUID or null' };
+    }
+    tenantId = r.tenant_id;
+  }
+
+  return {
+    ok: true,
+    value: { id, title, body: text, severity, active, startsAt, expiresAt, tenantId },
+  };
 }
