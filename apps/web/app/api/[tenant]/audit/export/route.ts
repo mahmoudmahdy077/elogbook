@@ -6,6 +6,7 @@ import { getClientIp } from '@/lib/client-ip';
 import { validateOrigin, defaultTrustedOrigins } from '@/lib/csrf';
 import { escapeCsvCell } from '@/lib/csv';
 import { normalizeAuditDateRange } from '@/lib/audit/export-range';
+import { parseAuditExportFilters, SUSPICIOUS_AUDIT_ACTIONS } from '@/lib/audit/export-filters';
 import { createServiceRoleClient } from '@/lib/supabase/admin';
 import type { UserRole } from '@/lib/supabase/auth';
 
@@ -37,6 +38,10 @@ interface AuditLogRow {
  * Query params:
  *   - startDate: ISO date string (inclusive lower bound)
  *   - endDate: ISO date string (inclusive upper bound)
+ *   - action_type: exact audit action
+ *   - resource_type: exact resource table
+ *   - user_id: actor UUID
+ *   - view=suspicious: only suspicious actions (ignored when action_type is set)
  */
 export async function GET(
   request: Request,
@@ -110,6 +115,12 @@ export async function GET(
     return NextResponse.json({ error: range.error }, { status: 400 });
   }
 
+  const parsedFilters = parseAuditExportFilters(url.searchParams);
+  if (!parsedFilters.ok) {
+    return NextResponse.json({ error: parsedFilters.error }, { status: 400 });
+  }
+  const filters = parsedFilters.filters;
+
   // ---- Query audit logs ----
   let query = supabase
     .from('audit_logs')
@@ -123,6 +134,17 @@ export async function GET(
   }
   if (range.toIso) {
     query = query.lte('created_at', range.toIso);
+  }
+  if (filters.actionType) {
+    query = query.eq('action', filters.actionType);
+  } else if (filters.view === 'suspicious') {
+    query = query.in('action', [...SUSPICIOUS_AUDIT_ACTIONS]);
+  }
+  if (filters.resourceType) {
+    query = query.eq('resource_type', filters.resourceType);
+  }
+  if (filters.userId) {
+    query = query.eq('user_id', filters.userId);
   }
 
   const { data: logs, error } = await query;
@@ -158,6 +180,12 @@ export async function GET(
         end: range.to,
         start_iso: range.fromIso,
         end_iso: range.toIso,
+      },
+      filters: {
+        action_type: filters.actionType,
+        resource_type: filters.resourceType,
+        user_id: filters.userId,
+        view: filters.view,
       },
     },
   });

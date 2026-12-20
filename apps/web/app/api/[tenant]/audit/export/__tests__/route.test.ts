@@ -442,6 +442,94 @@ describe('GET /api/[tenant]/audit/export', () => {
     expect(admin.insert).not.toHaveBeenCalled();
   });
 
+  it('applies action, table and user filters to the export query and records them', async () => {
+    const applied: Array<[string, string, unknown]> = [];
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'profiles') {
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({ single: vi.fn().mockResolvedValue(profileData) }),
+          }),
+        };
+      }
+      if (table === 'audit_logs') {
+        const chain: Record<string, unknown> = {
+          select: () => chain,
+          eq: (_col: string, value: unknown) => { applied.push(['eq', _col, value]); return chain; },
+          in: (_col: string, value: unknown) => { applied.push(['in', _col, value]); return chain; },
+          order: () => chain,
+          limit: () => chain,
+          then: (resolve: (v: unknown) => void) => resolve(Promise.resolve({ data: [], error: null })),
+        };
+        return chain;
+      }
+      return { select: vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ single: vi.fn().mockResolvedValue({ data: null, error: null }) }) }) };
+    });
+
+    const req = makeGetRequest(
+      'https://app.elogbook.dev/demo/audit/export?action_type=audit_export&resource_type=audit&user_id=11111111-1111-4111-8111-111111111111',
+    );
+    const res = await GET(req, { params });
+
+    expect(res.status).toBe(200);
+    expect(applied).toContainEqual(['eq', 'action', 'audit_export']);
+    expect(applied).toContainEqual(['eq', 'resource_type', 'audit']);
+    expect(applied).toContainEqual(['eq', 'user_id', '11111111-1111-4111-8111-111111111111']);
+    expect(admin.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        changes: expect.objectContaining({
+          filters: expect.objectContaining({
+            action_type: 'audit_export',
+            resource_type: 'audit',
+            user_id: '11111111-1111-4111-8111-111111111111',
+          }),
+        }),
+      }),
+    );
+  });
+
+  it('applies the suspicious action allowlist when view=suspicious and no action is chosen', async () => {
+    const appliedIn: unknown[] = [];
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'profiles') {
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({ single: vi.fn().mockResolvedValue(profileData) }),
+          }),
+        };
+      }
+      if (table === 'audit_logs') {
+        const chain: Record<string, unknown> = {
+          select: () => chain,
+          eq: () => chain,
+          in: (_col: string, value: unknown) => { appliedIn.push(value); return chain; },
+          order: () => chain,
+          limit: () => chain,
+          then: (resolve: (v: unknown) => void) => resolve(Promise.resolve({ data: [], error: null })),
+        };
+        return chain;
+      }
+      return { select: vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ single: vi.fn().mockResolvedValue({ data: null, error: null }) }) }) };
+    });
+
+    const req = makeGetRequest('https://app.elogbook.dev/demo/audit/export?view=suspicious');
+    const res = await GET(req, { params });
+
+    expect(res.status).toBe(200);
+    expect(appliedIn).toHaveLength(1);
+    expect(appliedIn[0]).toEqual(expect.arrayContaining(['login_failed', 'audit_export']));
+  });
+
+  it('rejects a malformed user_id filter with 400 before querying or auditing', async () => {
+    const req = makeGetRequest('https://app.elogbook.dev/demo/audit/export?user_id=not-a-uuid');
+    const res = await GET(req, { params });
+
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.error).toContain('user_id');
+    expect(admin.insert).not.toHaveBeenCalled();
+  });
+
   it('handles database query error gracefully', async () => {
     mockFrom.mockImplementation((table: string) => {
       if (table === 'profiles') {

@@ -8,13 +8,31 @@ interface AuditExportUIProps {
   tenantSlug: string;
   dateFrom: string;
   dateTo: string;
+  actionType?: string;
+  resourceType?: string;
+  userId?: string;
+  view?: string;
 }
 
-export default function AuditExportUI({ tenantSlug, dateFrom, dateTo }: AuditExportUIProps) {
+export default function AuditExportUI({
+  tenantSlug,
+  dateFrom,
+  dateTo,
+  actionType,
+  resourceType,
+  userId,
+  view,
+}: AuditExportUIProps) {
   const [startDate, setStartDate] = useState(dateFrom || '');
   const [endDate, setEndDate] = useState(dateTo || '');
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const activeFilters: string[] = [];
+  if (actionType) activeFilters.push(`action ${actionType}`);
+  if (resourceType) activeFilters.push(`table ${resourceType}`);
+  if (userId) activeFilters.push(`user ${userId}`);
+  if (view === 'suspicious' && !actionType) activeFilters.push('suspicious activity');
 
   const handleExport = useCallback(async () => {
     const range = normalizeAuditDateRange(startDate, endDate);
@@ -30,6 +48,10 @@ export default function AuditExportUI({ tenantSlug, dateFrom, dateTo }: AuditExp
       const params = new URLSearchParams();
       if (startDate) params.set('startDate', startDate);
       if (endDate) params.set('endDate', endDate);
+      if (actionType) params.set('action_type', actionType);
+      if (resourceType) params.set('resource_type', resourceType);
+      if (userId) params.set('user_id', userId);
+      if (view === 'suspicious') params.set('view', 'suspicious');
       params.set('format', 'csv');
 
       const res = await fetch(`/api/${tenantSlug}/audit/export?${params.toString()}`, {
@@ -65,7 +87,7 @@ export default function AuditExportUI({ tenantSlug, dateFrom, dateTo }: AuditExp
     } finally {
       setExporting(false);
     }
-  }, [tenantSlug, startDate, endDate]);
+  }, [tenantSlug, startDate, endDate, actionType, resourceType, userId, view]);
 
   return (
     <section className="ex-slip" aria-labelledby="audit-export-title">
@@ -74,9 +96,13 @@ export default function AuditExportUI({ tenantSlug, dateFrom, dateTo }: AuditExp
           Export audit log
         </h2>
         <p className="ex-slip__note">
-          Prefilled from the filters above; the range here applies to the export only. Writes up to
-          10,000 of the most recent entries as CSV.
+          Prefilled from the filters above and exported with the same action, table, user and view
+          filters; the date range here applies to the export only. Writes up to 10,000 of the most
+          recent entries as CSV.
         </p>
+        {activeFilters.length > 0 && (
+          <p className="ex-slip__note">Also filtered by: {activeFilters.join(', ')}.</p>
+        )}
       </div>
 
       <div className="ex-slip__fields">
