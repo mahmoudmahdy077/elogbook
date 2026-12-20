@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   actionLabel,
   auditPageRange,
+  isAuditActorFilter,
   isAuditResourceFilter,
   MAX_AUDIT_PAGE,
   parseAuditLimit,
@@ -9,6 +10,7 @@ import {
   parseAuditPage,
   platformAuditExportHref,
   readPlatformAuditLog,
+  resolvePlatformAuditActorNames,
   shortActor,
 } from '../audit-log';
 
@@ -196,6 +198,58 @@ describe('platform audit log helpers', () => {
     ).toBe(
       '/api/platform/audit-logs/export?action=tenant_status_change&resource_type=tenants&from=2026-12-17&to=2026-12-18',
     );
+  });
+
+  it('validates actor id filters and carries them into the export link', () => {
+    expect(isAuditActorFilter(ACTOR)).toBe(true);
+    expect(isAuditActorFilter('not-a-uuid')).toBe(false);
+    expect(isAuditActorFilter('')).toBe(false);
+    expect(
+      platformAuditExportHref({
+        action: 'tenant_status_change',
+        actorId: ACTOR,
+        resourceType: 'tenants',
+        from: '2026-12-17',
+        to: '2026-12-18',
+      }),
+    ).toBe(
+      `/api/platform/audit-logs/export?action=tenant_status_change&resource_type=tenants&actor_user_id=${ACTOR}&from=2026-12-17&to=2026-12-18`,
+    );
+  });
+
+  it('applies a valid actor filter and ignores a malformed one', async () => {
+    const range = vi.fn(async () => ({ data: [], error: null }));
+    const order2 = vi.fn(() => ({ range }));
+    const order1 = vi.fn(() => ({ order: order2 }));
+    const eq = vi.fn(() => ({ eq, order: order1 }));
+    const select = vi.fn(() => ({ eq, order: order1 }));
+    const from = vi.fn(() => ({ select }));
+    const result = await readPlatformAuditLog({ from } as never, {
+      actorId: ACTOR,
+      limit: 5,
+    });
+    expect(result.ok).toBe(true);
+    expect(eq).toHaveBeenCalledWith('actor_user_id', ACTOR);
+
+    eq.mockClear();
+    await readPlatformAuditLog({ from } as never, { actorId: 'not-a-uuid', limit: 5 });
+    expect(eq).not.toHaveBeenCalledWith('actor_user_id', 'not-a-uuid');
+  });
+
+  it('resolves actor names from tenant-scoped profiles and degrades on errors', async () => {
+    const inFn = vi.fn(async () => ({
+      data: [{ user_id: ACTOR, full_name: 'Dr. Ada Lovelace' }],
+      error: null,
+    }));
+    const select = vi.fn(() => ({ in: inFn }));
+    const from = vi.fn(() => ({ select }));
+    const names = await resolvePlatformAuditActorNames({ from } as never, [ACTOR, 'bad-id']);
+    expect(names).toEqual({ [ACTOR]: 'Dr. Ada Lovelace' });
+    expect(inFn).toHaveBeenCalledWith('user_id', [ACTOR]);
+
+    const badIn = vi.fn(async () => ({ data: null, error: { message: 'boom' } }));
+    const badFrom = vi.fn(() => ({ select: vi.fn(() => ({ in: badIn })) }));
+    expect(await resolvePlatformAuditActorNames({ from: badFrom } as never, [ACTOR])).toEqual({});
   });
 
   it('applies action and resource filters together', async () => {

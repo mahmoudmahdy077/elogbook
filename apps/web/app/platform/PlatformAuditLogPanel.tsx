@@ -57,10 +57,12 @@ function StateDetails({ entry }: { entry: PlatformAuditEntry }) {
 
 export default function PlatformAuditLogPanel({
   initialEntries,
+  actorNames = {},
   initialError = null,
   initialHasNext = false,
 }: {
   initialEntries: PlatformAuditEntry[];
+  actorNames?: Record<string, string>;
   initialError?: string | null;
   initialHasNext?: boolean;
 }) {
@@ -69,6 +71,7 @@ export default function PlatformAuditLogPanel({
   const [loading, setLoading] = useState(false);
   const [action, setAction] = useState('');
   const [resource, setResource] = useState('');
+  const [actor, setActor] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [fromDraft, setFromDraft] = useState('');
@@ -92,12 +95,24 @@ export default function PlatformAuditLogPanel({
     return Array.from(options).sort((a, b) => a.localeCompare(b));
   }, [initialEntries, entries, resource]);
 
+  const actorLabel = (id: string) => actorNames[id] || shortActor(id);
+
+  const actorOptions = useMemo(() => {
+    const options = new Set<string>();
+    for (const entry of initialEntries) options.add(entry.actorId);
+    for (const entry of entries) options.add(entry.actorId);
+    if (actor) options.add(actor);
+    const label = (id: string) => actorNames[id] || shortActor(id);
+    return Array.from(options).sort((a, b) => label(a).localeCompare(label(b)));
+  }, [initialEntries, entries, actor, actorNames]);
+
   const load = async (
     nextPage: number,
     nextAction: string,
     nextResource: string,
     nextFrom = from,
     nextTo = to,
+    nextActor = actor,
   ) => {
     setLoading(true);
     setError(null);
@@ -105,6 +120,7 @@ export default function PlatformAuditLogPanel({
       const params = new URLSearchParams({ limit: String(PAGE_LIMIT) });
       if (nextAction) params.set('action', nextAction);
       if (nextResource) params.set('resource_type', nextResource);
+      if (nextActor) params.set('actor_user_id', nextActor);
       if (nextFrom) params.set('from', nextFrom);
       if (nextTo) params.set('to', nextTo);
       if (nextPage > 1) params.set('page', String(nextPage));
@@ -129,18 +145,24 @@ export default function PlatformAuditLogPanel({
     }
   };
 
-  const refresh = () => load(page, action, resource, from, to);
+  const refresh = () => load(page, action, resource, from, to, actor);
 
   const changeAction = (value: string) => {
     setAction(value);
     setPage(1);
-    void load(1, value, resource, from, to);
+    void load(1, value, resource, from, to, actor);
   };
 
   const changeResource = (value: string) => {
     setResource(value);
     setPage(1);
-    void load(1, action, value, from, to);
+    void load(1, action, value, from, to, actor);
+  };
+
+  const changeActor = (value: string) => {
+    setActor(value);
+    setPage(1);
+    void load(1, action, resource, from, to, value);
   };
 
   const applyDates = (event: FormEvent<HTMLFormElement>) => {
@@ -150,7 +172,7 @@ export default function PlatformAuditLogPanel({
     setFrom(nextFrom);
     setTo(nextTo);
     setPage(1);
-    void load(1, action, resource, nextFrom, nextTo);
+    void load(1, action, resource, nextFrom, nextTo, actor);
   };
 
   const clearDates = () => {
@@ -159,11 +181,11 @@ export default function PlatformAuditLogPanel({
     setFrom('');
     setTo('');
     setPage(1);
-    void load(1, action, resource, '', '');
+    void load(1, action, resource, '', '', actor);
   };
 
   const hasDateFilter = Boolean(from || to);
-  const hasAnyFilter = Boolean(action || resource || hasDateFilter);
+  const hasAnyFilter = Boolean(action || resource || actor || hasDateFilter);
 
   return (
     <section className="pf-sheet" aria-labelledby="pf-audit-trail-title">
@@ -206,6 +228,23 @@ export default function PlatformAuditLogPanel({
             {resourceOptions.map((option) => (
               <option key={option} value={option}>
                 {option}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-text-secondary">
+          Actor
+          <select
+            aria-label="Filter audit trail by actor"
+            value={actor}
+            onChange={(event) => changeActor(event.target.value)}
+            disabled={loading}
+            className="rounded border border-border bg-backdrop px-2 py-1 text-sm text-fg-primary"
+          >
+            <option value="">All actors</option>
+            {actorOptions.map((option) => (
+              <option key={option} value={option}>
+                {actorLabel(option)}
               </option>
             ))}
           </select>
@@ -256,7 +295,7 @@ export default function PlatformAuditLogPanel({
           {loading ? 'Refreshing…' : 'Refresh'}
         </button>
         <a
-          href={platformAuditExportHref({ action, resourceType: resource, from, to })}
+          href={platformAuditExportHref({ action, resourceType: resource, actorId: actor, from, to })}
           className="pf-btn pf-btn--secondary"
           title="Download the filtered audit trail as CSV (up to 10,000 newest entries)"
         >
@@ -289,8 +328,8 @@ export default function PlatformAuditLogPanel({
               <p className="text-xs text-text-secondary">
                 {entry.resourceType}
                 {entry.resourceId ? ` · ${entry.resourceId}` : ''} · actor{' '}
-                <span className="font-mono" title={entry.actorId}>
-                  {shortActor(entry.actorId)}
+                <span className={actorNames[entry.actorId] ? undefined : 'font-mono'} title={entry.actorId}>
+                  {actorLabel(entry.actorId)}
                 </span>
               </p>
               <StateDetails entry={entry} />
@@ -302,7 +341,7 @@ export default function PlatformAuditLogPanel({
       <div className="mt-3 flex items-center gap-2">
         <button
           type="button"
-          onClick={() => void load(page - 1, action, resource, from, to)}
+          onClick={() => void load(page - 1, action, resource, from, to, actor)}
           disabled={loading || page <= 1}
           className="pf-btn pf-btn--secondary"
         >
@@ -311,7 +350,7 @@ export default function PlatformAuditLogPanel({
         <span className="text-xs text-text-muted">Page {page}</span>
         <button
           type="button"
-          onClick={() => void load(page + 1, action, resource, from, to)}
+          onClick={() => void load(page + 1, action, resource, from, to, actor)}
           disabled={loading || !hasNext}
           className="pf-btn pf-btn--secondary"
         >

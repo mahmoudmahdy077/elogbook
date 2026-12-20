@@ -61,6 +61,10 @@ export function isAuditResourceFilter(value: unknown): value is string {
   return typeof value === 'string' && RESOURCE_TYPE_RE.test(value);
 }
 
+export function isAuditActorFilter(value: unknown): value is string {
+  return typeof value === 'string' && UUID_RE.test(value);
+}
+
 export const MAX_AUDIT_PAGE = 1000;
 
 /**
@@ -70,12 +74,14 @@ export const MAX_AUDIT_PAGE = 1000;
 export function platformAuditExportHref(filters: {
   action?: string | null;
   resourceType?: string | null;
+  actorId?: string | null;
   from?: string | null;
   to?: string | null;
 }): string {
   const params = new URLSearchParams();
   if (filters.action) params.set('action', filters.action);
   if (filters.resourceType) params.set('resource_type', filters.resourceType);
+  if (filters.actorId) params.set('actor_user_id', filters.actorId);
   if (filters.from) params.set('from', filters.from);
   if (filters.to) params.set('to', filters.to);
   const query = params.toString();
@@ -159,6 +165,7 @@ export async function readPlatformAuditLog(
     limit?: unknown;
     action?: unknown;
     resourceType?: unknown;
+    actorId?: unknown;
     page?: unknown;
     fromIso?: string | null;
     toIso?: string | null;
@@ -169,6 +176,7 @@ export async function readPlatformAuditLog(
 > {
   const action = isAuditActionFilter(options.action) ? options.action : null;
   const resourceType = isAuditResourceFilter(options.resourceType) ? options.resourceType : null;
+  const actorId = isAuditActorFilter(options.actorId) ? options.actorId : null;
   const fromIso = isUsableIsoBound(options.fromIso) ? options.fromIso : null;
   const toIso = isUsableIsoBound(options.toIso) ? options.toIso : null;
   const { from, to, safeLimit, safePage } = auditPageRange(
@@ -183,6 +191,7 @@ export async function readPlatformAuditLog(
     );
   if (action) query = query.eq('action', action);
   if (resourceType) query = query.eq('resource_type', resourceType);
+  if (actorId) query = query.eq('actor_user_id', actorId);
   if (fromIso) query = query.gte('created_at', fromIso);
   if (toIso) query = query.lte('created_at', toIso);
   const { data, error } = await query
@@ -199,4 +208,32 @@ export async function readPlatformAuditLog(
     if (parsed) entries.push(parsed);
   }
   return { ok: true, entries, page: safePage, hasNext };
+}
+
+/**
+ * Resolve audit actor ids to profile display names for the /platform console.
+ * Best effort: failures return an empty map and the UI falls back to short ids.
+ */
+export async function resolvePlatformAuditActorNames(
+  admin: SupabaseClient,
+  actorIds: string[],
+): Promise<Record<string, string>> {
+  const ids = Array.from(new Set(actorIds.filter(isAuditActorFilter))).slice(0, 100);
+  if (ids.length === 0) return {};
+  const { data, error } = await admin
+    .from('profiles')
+    .select('user_id, full_name')
+    .in('user_id', ids);
+  if (error) return {};
+  const names: Record<string, string> = {};
+  for (const row of (data ?? []) as Array<{ user_id?: unknown; full_name?: unknown }>) {
+    if (
+      typeof row.user_id === 'string' &&
+      typeof row.full_name === 'string' &&
+      row.full_name.trim()
+    ) {
+      names[row.user_id] = row.full_name.trim();
+    }
+  }
+  return names;
 }
