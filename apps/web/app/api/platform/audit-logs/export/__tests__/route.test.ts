@@ -144,6 +144,32 @@ describe('GET /api/platform/audit-logs/export', () => {
     expect(createServiceRoleClient).not.toHaveBeenCalled();
   });
 
+  it('rejects an invalid actor filter before querying', async () => {
+    const res = await GET(
+      new Request(
+        'https://app.elogbook.dev/api/platform/audit-logs/export?actor_user_id=not-a-uuid',
+      ),
+    );
+    expect(res.status).toBe(400);
+    expect(createServiceRoleClient).not.toHaveBeenCalled();
+  });
+
+  it('applies the actor filter to the export query', async () => {
+    const captured: { eq?: ReturnType<typeof vi.fn>; limit?: ReturnType<typeof vi.fn> } = {};
+    mockAdmin([ROW], null, captured);
+    const res = await GET(
+      new Request(
+        'https://app.elogbook.dev/api/platform/audit-logs/export?actor_user_id=11111111-1111-4111-8111-111111111111',
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(captured.eq).toHaveBeenCalledWith(
+      'actor_user_id',
+      '11111111-1111-4111-8111-111111111111',
+    );
+    expect(captured.limit).toHaveBeenCalledWith(10000);
+  });
+
   it('applies the resource filter to the export query', async () => {
     const captured: { eq?: ReturnType<typeof vi.fn>; limit?: ReturnType<typeof vi.fn> } = {};
     mockAdmin([ROW], null, captured);

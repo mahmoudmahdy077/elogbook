@@ -14,6 +14,7 @@ import { createServiceRoleClient } from '@/lib/supabase/admin';
 import { escapeCsvCell } from '@/lib/csv';
 import {
   isAuditActionFilter,
+  isAuditActorFilter,
   isAuditResourceFilter,
   normalizeAuditDateRange,
   parseAuditLogRow,
@@ -62,6 +63,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Invalid resource filter' }, { status: 400 });
   }
 
+  const actorId = url.searchParams.get('actor_user_id');
+  if (actorId && !isAuditActorFilter(actorId)) {
+    return NextResponse.json({ error: 'Invalid actor filter' }, { status: 400 });
+  }
+
   const range = normalizeAuditDateRange(
     url.searchParams.get('from'),
     url.searchParams.get('to'),
@@ -78,6 +84,7 @@ export async function GET(request: Request) {
     );
   if (action) query = query.eq('action', action);
   if (resourceType) query = query.eq('resource_type', resourceType);
+  if (actorId) query = query.eq('actor_user_id', actorId);
   if (range.fromIso) query = query.gte('created_at', range.fromIso);
   if (range.toIso) query = query.lte('created_at', range.toIso);
 

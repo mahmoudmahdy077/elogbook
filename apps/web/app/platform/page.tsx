@@ -12,7 +12,11 @@ import PlatformOperatorsPanel from './PlatformOperatorsPanel';
 import PlatformAuditLogPanel from './PlatformAuditLogPanel';
 import PlatformUsersPanel from './PlatformUsersPanel';
 import { readPlatformOperators, type PlatformOperatorItem } from '@/lib/platform/operator-registry';
-import { readPlatformAuditLog, type PlatformAuditEntry } from '@/lib/platform/audit-log';
+import {
+  readPlatformAuditLog,
+  resolvePlatformAuditActorNames,
+  type PlatformAuditEntry,
+} from '@/lib/platform/audit-log';
 import { readPlatformUsers, type PlatformUserItem } from '@/lib/platform/user-directory';
 import { parsePlatformMobileConfig, type PlatformMobileConfig } from '@elogbook/shared';
 import { readPlatformWebMaintenance } from '@/lib/maintenance/platform-web-maintenance';
@@ -35,6 +39,7 @@ export default async function PlatformHomePage() {
   let announcements: PlatformAnnouncementItem[] = [];
   let operators: PlatformOperatorItem[] = [];
   let auditEntries: PlatformAuditEntry[] = [];
+  let auditActorNames: Record<string, string> = {};
   let auditError: string | null = null;
   let auditHasNext = false;
   let users: PlatformUserItem[] = [];
@@ -86,6 +91,10 @@ export default async function PlatformHomePage() {
     if (auditResult.ok) {
       auditEntries = auditResult.entries;
       auditHasNext = auditResult.hasNext;
+      auditActorNames = await resolvePlatformAuditActorNames(
+        adminClient,
+        auditEntries.map((entry) => entry.actorId),
+      );
     } else {
       auditError = 'Could not load the audit trail.';
     }
@@ -151,6 +160,7 @@ export default async function PlatformHomePage() {
 
       <PlatformAuditLogPanel
         initialEntries={auditEntries}
+        actorNames={auditActorNames}
         initialError={auditError}
         initialHasNext={auditHasNext}
       />
