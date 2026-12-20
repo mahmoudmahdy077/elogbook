@@ -149,6 +149,10 @@ export default async function AuditPage({
       format: exportFormat === 'json' ? 'csv' : exportFormat,
       ...(date_from ? { startDate: date_from } : {}),
       ...(date_to ? { endDate: date_to } : {}),
+      ...(action_type ? { action_type } : {}),
+      ...(resource_type ? { resource_type } : {}),
+      ...(user_id ? { user_id } : {}),
+      ...(view ? { view } : {}),
     });
     redirect(`/api/${tenantSlug}/audit/export?${apiParams.toString()}`);
   }
@@ -246,6 +250,10 @@ export default async function AuditPage({
         tenantSlug={tenantSlug}
         dateFrom={date_from || ''}
         dateTo={date_to || ''}
+        actionType={action_type || ''}
+        resourceType={resource_type || ''}
+        userId={user_id || ''}
+        view={view || ''}
       />
 
       {(!logs || logs.length === 0) ? (

@@ -46,8 +46,12 @@ vi.mock('@/lib/supabase/server', () => ({
   },
 }));
 
+const exportProps = vi.hoisted(() => ({ last: null as Record<string, unknown> | null }));
 vi.mock('@/components/AuditExportUI', () => ({
-  default: vi.fn(() => null),
+  default: vi.fn((props: Record<string, unknown>) => {
+    exportProps.last = props;
+    return null;
+  }),
 }));
 
 import AuditPage from '../page';
@@ -64,6 +68,50 @@ describe('AuditPage date range filters', () => {
     h.filters.length = 0;
     h.fromCalls = 0;
     h.redirect.mockClear();
+    exportProps.last = null;
+  });
+
+  it('passes the active trail filters to the export panel', async () => {
+    const element = await renderPage({
+      date_from: '2026-12-19',
+      date_to: '2026-12-20',
+      action_type: 'audit_export',
+      resource_type: 'audit',
+      user_id: '11111111-1111-4111-8111-111111111111',
+      view: 'suspicious',
+    });
+    renderToStaticMarkup(element as ReactElement);
+    expect(exportProps.last).toMatchObject({
+      tenantSlug: 'demo',
+      dateFrom: '2026-12-19',
+      dateTo: '2026-12-20',
+      actionType: 'audit_export',
+      resourceType: 'audit',
+      userId: '11111111-1111-4111-8111-111111111111',
+      view: 'suspicious',
+    });
+  });
+
+  it('forwards trail filters on the legacy CSV export redirect', async () => {
+    await expect(
+      renderPage({
+        export: 'csv',
+        date_from: '2026-12-19',
+        date_to: '2026-12-20',
+        action_type: 'audit_export',
+        resource_type: 'audit',
+        user_id: '11111111-1111-4111-8111-111111111111',
+        view: 'suspicious',
+      }),
+    ).rejects.toThrow('NEXT_REDIRECT');
+    const target = String(h.redirect.mock.calls[0][0]);
+    expect(target).toContain('/api/demo/audit/export?');
+    expect(target).toContain('startDate=2026-12-19');
+    expect(target).toContain('endDate=2026-12-20');
+    expect(target).toContain('action_type=audit_export');
+    expect(target).toContain('resource_type=audit');
+    expect(target).toContain('user_id=11111111-1111-4111-8111-111111111111');
+    expect(target).toContain('view=suspicious');
   });
 
   it('expands a date-only end date to the end of that UTC day', async () => {
