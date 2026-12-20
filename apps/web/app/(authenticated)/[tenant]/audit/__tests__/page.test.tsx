@@ -6,6 +6,9 @@ const h = vi.hoisted(() => ({
   filters: [] as Array<[string, string, unknown]>,
   fromCalls: 0,
   redirect: vi.fn(),
+  tables: [] as string[],
+  memberRows: [] as Array<{ user_id: string; full_name: string | null; role: string | null }>,
+  logRows: [] as Array<Record<string, unknown>>,
 }));
 
 vi.mock('next/navigation', () => ({
@@ -25,24 +28,33 @@ vi.mock('@/lib/supabase/auth', () => ({
 vi.mock('@/lib/supabase/server', () => ({
   createServerSupabase: () => {
     h.fromCalls += 1;
-    const chain: Record<string, unknown> = {};
-    const pass = () => vi.fn(() => chain);
-    chain.select = pass();
-    chain.eq = pass();
-    chain.in = pass();
-    chain.order = pass();
-    chain.range = pass();
-    chain.gte = vi.fn((col: string, val: unknown) => {
-      h.filters.push(['gte', col, val]);
+    const from = (table: string) => {
+      h.tables.push(table);
+      const chain: Record<string, unknown> = {};
+      const pass = () => vi.fn(() => chain);
+      chain.select = pass();
+      chain.eq = pass();
+      chain.in = pass();
+      chain.order = pass();
+      chain.range = pass();
+      chain.limit = pass();
+      chain.gte = vi.fn((col: string, val: unknown) => {
+        h.filters.push(['gte', col, val]);
+        return chain;
+      });
+      chain.lte = vi.fn((col: string, val: unknown) => {
+        h.filters.push(['lte', col, val]);
+        return chain;
+      });
+      chain.then = (resolve: (v: unknown) => unknown) =>
+        Promise.resolve(
+          table === 'profiles'
+            ? { data: h.memberRows, error: null }
+            : { data: h.logRows, error: null, count: h.logRows.length },
+        ).then(resolve);
       return chain;
-    });
-    chain.lte = vi.fn((col: string, val: unknown) => {
-      h.filters.push(['lte', col, val]);
-      return chain;
-    });
-    chain.then = (resolve: (v: unknown) => unknown) =>
-      Promise.resolve({ data: [], error: null, count: 0 }).then(resolve);
-    return Promise.resolve({ from: () => chain });
+    };
+    return Promise.resolve({ from });
   },
 }));
 
@@ -68,6 +80,9 @@ describe('AuditPage date range filters', () => {
     h.filters.length = 0;
     h.fromCalls = 0;
     h.redirect.mockClear();
+    h.tables.length = 0;
+    h.memberRows = [];
+    h.logRows = [];
     exportProps.last = null;
   });
 
@@ -138,5 +153,53 @@ describe('AuditPage date range filters', () => {
   it('leaves the query unbounded when no dates are supplied', async () => {
     await renderPage();
     expect(h.filters.filter(([op]) => op === 'gte' || op === 'lte')).toHaveLength(0);
+  });
+
+  it('rejects a malformed user filter before querying', async () => {
+    const element = await renderPage({ user_id: 'not-a-uuid' });
+    expect(h.fromCalls).toBe(0);
+    const html = renderToStaticMarkup(element as ReactElement);
+    expect(html).toContain('user_id must be a valid UUID');
+  });
+
+  it('rejects an unknown view value before querying', async () => {
+    const element = await renderPage({ view: 'everything' });
+    expect(h.fromCalls).toBe(0);
+    const html = renderToStaticMarkup(element as ReactElement);
+    expect(html).toContain('view must be');
+  });
+
+  it('resolves actor names in the table and offers members in the user filter', async () => {
+    h.memberRows = [
+      { user_id: '11111111-1111-4111-8111-111111111111', full_name: 'Dr. Ada Lovelace', role: 'resident' },
+      { user_id: '22222222-2222-4222-8222-222222222222', full_name: 'Dr. Grace Hopper', role: 'supervisor' },
+    ];
+    h.logRows = [
+      {
+        id: 'log-1',
+        created_at: '2026-12-20T00:00:00.000Z',
+        action: 'create',
+        resource_type: 'case_entries',
+        resource_id: 'abcdef123456',
+        user_id: '11111111-1111-4111-8111-111111111111',
+        ip_address: '203.0.113.5',
+      },
+    ];
+    const element = await renderPage({ user_id: '11111111-1111-4111-8111-111111111111' });
+    const html = renderToStaticMarkup(element as ReactElement);
+    expect(html).toContain('Dr. Ada Lovelace');
+    expect(html).toContain('Dr. Grace Hopper (supervisor)');
+    expect(html).toContain('value="22222222-2222-4222-8222-222222222222"');
+    expect(h.tables).toContain('audit_logs');
+    expect(h.tables).toContain('profiles');
+    expect(exportProps.last).toMatchObject({
+      userId: '11111111-1111-4111-8111-111111111111',
+    });
+  });
+
+  it('shows an honest fallback option for a filtered user outside the member list', async () => {
+    const element = await renderPage({ user_id: '33333333-3333-4333-8333-333333333333' });
+    const html = renderToStaticMarkup(element as ReactElement);
+    expect(html).toContain('Unknown user (33333333)');
   });
 });
