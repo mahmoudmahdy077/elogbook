@@ -61,6 +61,16 @@ describe('normalizeAuditDateRange', () => {
     if (!result.ok) expect(result.error).toContain('on or before');
   });
 
+  it('uses caller-provided field labels in error messages', () => {
+    const malformed = normalizeAuditDateRange('19/12/2026', null, { from: 'date_from', to: 'date_to' });
+    expect(malformed.ok).toBe(false);
+    if (!malformed.ok) expect(malformed.error).toContain('date_from');
+
+    const inverted = normalizeAuditDateRange('2026-12-20', '2026-12-19', { from: 'date_from', to: 'date_to' });
+    expect(inverted.ok).toBe(false);
+    if (!inverted.ok) expect(inverted.error).toBe('date_from must be on or before date_to.');
+  });
+
   it('accepts the same day as a range', () => {
     const result = normalizeAuditDateRange('2026-12-19', '2026-12-19');
     expect(result.ok).toBe(true);

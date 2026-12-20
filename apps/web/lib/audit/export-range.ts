@@ -26,6 +26,11 @@ export interface InvalidAuditDateRange {
 
 export type AuditDateRangeResult = NormalizedAuditDateRange | InvalidAuditDateRange;
 
+export interface AuditDateRangeLabels {
+  from?: string;
+  to?: string;
+}
+
 function isValidDateOnly(value: string): boolean {
   const match = DATE_ONLY.exec(value);
   if (!match) return false;
@@ -42,7 +47,7 @@ function isValidDateOnly(value: string): boolean {
 
 function parseBoundary(
   value: string,
-  label: 'startDate' | 'endDate',
+  label: string,
   dayBoundary: 'start' | 'end',
 ): { ok: true; iso: string } | { ok: false; error: string } {
   if (DATE_ONLY.test(value)) {
@@ -68,27 +73,30 @@ function parseBoundary(
 export function normalizeAuditDateRange(
   fromRaw?: string | null,
   toRaw?: string | null,
+  labels?: AuditDateRangeLabels,
 ): AuditDateRangeResult {
   const from = fromRaw?.trim() || null;
   const to = toRaw?.trim() || null;
+  const fromLabel = labels?.from ?? 'startDate';
+  const toLabel = labels?.to ?? 'endDate';
 
   let fromIso: string | null = null;
   let toIso: string | null = null;
 
   if (from) {
-    const parsed = parseBoundary(from, 'startDate', 'start');
+    const parsed = parseBoundary(from, fromLabel, 'start');
     if (!parsed.ok) return parsed;
     fromIso = parsed.iso;
   }
 
   if (to) {
-    const parsed = parseBoundary(to, 'endDate', 'end');
+    const parsed = parseBoundary(to, toLabel, 'end');
     if (!parsed.ok) return parsed;
     toIso = parsed.iso;
   }
 
   if (fromIso && toIso && Date.parse(fromIso) > Date.parse(toIso)) {
-    return { ok: false, error: 'startDate must be on or before endDate.' };
+    return { ok: false, error: `${fromLabel} must be on or before ${toLabel}.` };
   }
 
   return { ok: true, from, to, fromIso, toIso };

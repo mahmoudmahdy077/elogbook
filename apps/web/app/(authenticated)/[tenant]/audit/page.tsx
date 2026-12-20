@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import ErrorDisplay from '@/components/ErrorDisplay';
 import AuditExportUI from '@/components/AuditExportUI';
+import { normalizeAuditDateRange } from '@/lib/audit/export-range';
 
 const PAGE_SIZE = 20;
 
@@ -83,6 +84,21 @@ export default async function AuditPage({
     redirect(`/${tenantSlug}/dashboard`);
   }
 
+  const dateRange = normalizeAuditDateRange(date_from, date_to, { from: 'date_from', to: 'date_to' });
+  if (!dateRange.ok) {
+    return (
+      <div className="br-page">
+        <div className="br-head">
+          <div>
+            <h1>Audit trail</h1>
+            <p>Every recorded action in this institution, newest first.</p>
+          </div>
+        </div>
+        <ErrorDisplay message={dateRange.error} />
+      </div>
+    );
+  }
+
   const supabase = await createServerSupabase();
   const offset = (page - 1) * PAGE_SIZE;
 
@@ -104,11 +120,11 @@ export default async function AuditPage({
   if (user_id) {
     query = query.eq('user_id', user_id);
   }
-  if (date_from) {
-    query = query.gte('created_at', date_from);
+  if (dateRange.fromIso) {
+    query = query.gte('created_at', dateRange.fromIso);
   }
-  if (date_to) {
-    query = query.lte('created_at', date_to);
+  if (dateRange.toIso) {
+    query = query.lte('created_at', dateRange.toIso);
   }
 
   const { data: logs, error, count } = await query;
