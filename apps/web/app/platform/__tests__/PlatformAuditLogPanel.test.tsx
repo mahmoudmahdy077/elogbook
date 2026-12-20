@@ -281,4 +281,151 @@ describe('PlatformAuditLogPanel', () => {
       );
     });
   });
+
+  it('hides Clear filters until a filter is active and shows it for any active filter', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ entries: [ENTRY], page: 1, hasNext: false }),
+    });
+    render(<PlatformAuditLogPanel initialEntries={[ENTRY]} />);
+    expect(screen.queryByText('Clear filters')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Filter audit trail by action'), {
+      target: { value: 'tenant_status_change' },
+    });
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/platform/audit-logs?limit=25&action=tenant_status_change',
+      );
+    });
+    expect(screen.getByText('Clear filters')).toBeTruthy();
+  });
+
+  it('clears action, table, actor and date filters plus drafts in one reload', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ entries: [ENTRY], page: 2, hasNext: true }),
+    });
+    render(
+      <PlatformAuditLogPanel
+        initialEntries={[ENTRY]}
+        actorNames={{ [ENTRY.actorId]: 'Dr. Ada Lovelace' }}
+        initialHasNext
+      />,
+    );
+    fireEvent.change(screen.getByLabelText('Filter audit trail by action'), {
+      target: { value: 'tenant_status_change' },
+    });
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        '/api/platform/audit-logs?limit=25&action=tenant_status_change',
+      );
+    });
+    fireEvent.change(screen.getByLabelText('Filter audit trail by table'), {
+      target: { value: 'platform_web_maintenance' },
+    });
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        '/api/platform/audit-logs?limit=25&action=tenant_status_change&resource_type=platform_web_maintenance',
+      );
+    });
+    fireEvent.change(screen.getByLabelText('Filter audit trail by actor'), {
+      target: { value: ENTRY.actorId },
+    });
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        `/api/platform/audit-logs?limit=25&action=tenant_status_change&resource_type=platform_web_maintenance&actor_user_id=${ENTRY.actorId}`,
+      );
+    });
+    fireEvent.change(screen.getByLabelText('Filter audit trail from date'), {
+      target: { value: '2026-12-17' },
+    });
+    fireEvent.change(screen.getByLabelText('Filter audit trail to date'), {
+      target: { value: '2026-12-18' },
+    });
+    fireEvent.click(screen.getByText('Apply dates'));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        `/api/platform/audit-logs?limit=25&action=tenant_status_change&resource_type=platform_web_maintenance&actor_user_id=${ENTRY.actorId}&from=2026-12-17&to=2026-12-18`,
+      );
+    });
+    expect(screen.getByText('Export CSV').getAttribute('href')).toBe(
+      `/api/platform/audit-logs/export?action=tenant_status_change&resource_type=platform_web_maintenance&actor_user_id=${ENTRY.actorId}&from=2026-12-17&to=2026-12-18`,
+    );
+
+    // Leave uncleared drafts in the date inputs; Clear filters must reset them too.
+    fireEvent.change(screen.getByLabelText('Filter audit trail from date'), {
+      target: { value: '2026-12-01' },
+    });
+
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ entries: [ENTRY], page: 1, hasNext: true }),
+    });
+    const callsBefore = fetchMock.mock.calls.length;
+    fireEvent.click(screen.getByText('Clear filters'));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(callsBefore + 1);
+    });
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/platform/audit-logs?limit=25');
+
+    const actionSelect = screen.getByLabelText('Filter audit trail by action') as HTMLSelectElement;
+    const tableSelect = screen.getByLabelText('Filter audit trail by table') as HTMLSelectElement;
+    const actorSelect = screen.getByLabelText('Filter audit trail by actor') as HTMLSelectElement;
+    const fromInput = screen.getByLabelText('Filter audit trail from date') as HTMLInputElement;
+    const toInput = screen.getByLabelText('Filter audit trail to date') as HTMLInputElement;
+    expect(actionSelect.value).toBe('');
+    expect(tableSelect.value).toBe('');
+    expect(actorSelect.value).toBe('');
+    expect(fromInput.value).toBe('');
+    expect(toInput.value).toBe('');
+    expect(screen.getByText('Export CSV').getAttribute('href')).toBe(
+      '/api/platform/audit-logs/export',
+    );
+    expect(screen.queryByText('Clear filters')).toBeNull();
+    expect(screen.getByText('Page 1')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Refresh'));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenLastCalledWith('/api/platform/audit-logs?limit=25');
+    });
+  });
+
+  it('clears a single active date filter from page 2 and returns to page 1', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ entries: [ENTRY], page: 1, hasNext: true }),
+    });
+    render(<PlatformAuditLogPanel initialEntries={[ENTRY]} />);
+    fireEvent.change(screen.getByLabelText('Filter audit trail from date'), {
+      target: { value: '2026-12-17' },
+    });
+    fireEvent.click(screen.getByText('Apply dates'));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        '/api/platform/audit-logs?limit=25&from=2026-12-17',
+      );
+    });
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ entries: [ENTRY], page: 2, hasNext: false }),
+    });
+    fireEvent.click(screen.getByText('Next page'));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        '/api/platform/audit-logs?limit=25&from=2026-12-17&page=2',
+      );
+    });
+    expect(screen.getByText('Clear filters')).toBeTruthy();
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ entries: [ENTRY], page: 1, hasNext: false }),
+    });
+    fireEvent.click(screen.getByText('Clear filters'));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenLastCalledWith('/api/platform/audit-logs?limit=25');
+    });
+    expect(screen.queryByText('Clear dates')).toBeNull();
+    expect(screen.getByText('Page 1')).toBeTruthy();
+  });
 });
