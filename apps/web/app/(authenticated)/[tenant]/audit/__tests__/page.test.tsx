@@ -203,6 +203,23 @@ describe('AuditPage date range filters', () => {
     expect(html).toContain('Unknown user (33333333)');
   });
 
+  it('offers a Clear filters link back to the unfiltered audit trail when filters are active', async () => {
+    h.logRows = [];
+    const filtered = renderToStaticMarkup(
+      (await renderPage({
+        page: '3',
+        date_from: '2026-12-19',
+        action_type: 'audit_export',
+        view: 'suspicious',
+      })) as ReactElement,
+    );
+    expect(filtered).toContain('Clear filters');
+    expect(filtered).toContain('href="/demo/audit"');
+
+    const unfiltered = renderToStaticMarkup((await renderPage()) as ReactElement);
+    expect(unfiltered).not.toContain('Clear filters');
+  });
+
   it('keeps a valid non-catalog action and table filter visible and selected', async () => {
     const element = await renderPage({
       action_type: 'webhook_create',

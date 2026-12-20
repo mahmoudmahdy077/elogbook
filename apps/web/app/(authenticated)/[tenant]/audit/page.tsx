@@ -238,6 +238,9 @@ export default async function AuditPage({
   const pageSuffix = pageParams.toString() ? `&${pageParams.toString()}` : '';
 
   const isSuspiciousView = filters.view === 'suspicious';
+  const hasActiveFilters = Boolean(
+    date_from || date_to || filters.actionType || filters.resourceType || filters.userId || filters.view,
+  );
 
   return (
     <div className="br-page">
@@ -306,6 +309,11 @@ export default async function AuditPage({
         {filters.view && <input type="hidden" name="view" value={filters.view} />}
         <div className="ex-filters__end">
           <button type="submit" className="ex-btn ex-btn--secondary">Filter</button>
+          {hasActiveFilters && (
+            <Link href={`/${tenantSlug}/audit`} className="ex-btn ex-btn--secondary">
+              Clear filters
+            </Link>
+          )}
         </div>
       </form>
 
