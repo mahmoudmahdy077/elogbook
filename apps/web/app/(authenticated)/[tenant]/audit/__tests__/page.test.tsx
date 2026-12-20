@@ -202,4 +202,16 @@ describe('AuditPage date range filters', () => {
     const html = renderToStaticMarkup(element as ReactElement);
     expect(html).toContain('Unknown user (33333333)');
   });
+
+  it('keeps a valid non-catalog action and table filter visible and selected', async () => {
+    const element = await renderPage({
+      action_type: 'webhook_create',
+      resource_type: 'tenant_webhooks',
+    });
+    const html = renderToStaticMarkup(element as ReactElement);
+    expect(html).toContain('value="webhook_create" selected=""');
+    expect(html).toContain('webhook_create (current filter)');
+    expect(html).toContain('value="tenant_webhooks" selected=""');
+    expect(html).toContain('tenant_webhooks (current filter)');
+  });
 });

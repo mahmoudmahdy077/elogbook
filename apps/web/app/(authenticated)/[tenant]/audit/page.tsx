@@ -62,6 +62,14 @@ function isSuspicious(action: string): boolean {
   return SUSPICIOUS_ACTIONS.includes(action);
 }
 
+function withCurrentOption(
+  options: Array<{ value: string; label: string }>,
+  current: string | null,
+): Array<{ value: string; label: string }> {
+  if (!current || options.some((opt) => opt.value === current)) return options;
+  return [...options, { value: current, label: `${current} (current filter)` }];
+}
+
 export default async function AuditPage({
   params,
   searchParams,
@@ -268,7 +276,7 @@ export default async function AuditPage({
         <div className="ex-field">
           <label htmlFor="action_type">Action</label>
           <select id="action_type" name="action_type" defaultValue={filters.actionType || ''} className="br-field">
-            {ACTION_TYPES.map((opt) => (
+            {withCurrentOption(ACTION_TYPES, filters.actionType).map((opt) => (
               <option key={opt.value} value={opt.value}>{opt.label}</option>
             ))}
           </select>
@@ -276,7 +284,7 @@ export default async function AuditPage({
         <div className="ex-field">
           <label htmlFor="resource_type">Table</label>
           <select id="resource_type" name="resource_type" defaultValue={filters.resourceType || ''} className="br-field">
-            {RESOURCE_TYPES.map((opt) => (
+            {withCurrentOption(RESOURCE_TYPES, filters.resourceType).map((opt) => (
               <option key={opt.value} value={opt.value}>{opt.label}</option>
             ))}
           </select>
