@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import {
   AUDIT_ACTION_LABELS,
   actionLabel,
@@ -67,6 +67,10 @@ export default function PlatformAuditLogPanel({
   const [error, setError] = useState<string | null>(initialError);
   const [loading, setLoading] = useState(false);
   const [action, setAction] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [fromDraft, setFromDraft] = useState('');
+  const [toDraft, setToDraft] = useState('');
   const [page, setPage] = useState(1);
   const [hasNext, setHasNext] = useState(initialHasNext);
 
@@ -78,12 +82,19 @@ export default function PlatformAuditLogPanel({
     return Array.from(options).sort((a, b) => actionLabel(a).localeCompare(actionLabel(b)));
   }, [initialEntries, entries, action]);
 
-  const load = async (nextPage: number, nextAction: string) => {
+  const load = async (
+    nextPage: number,
+    nextAction: string,
+    nextFrom = from,
+    nextTo = to,
+  ) => {
     setLoading(true);
     setError(null);
     try {
       const params = new URLSearchParams({ limit: String(PAGE_LIMIT) });
       if (nextAction) params.set('action', nextAction);
+      if (nextFrom) params.set('from', nextFrom);
+      if (nextTo) params.set('to', nextTo);
       if (nextPage > 1) params.set('page', String(nextPage));
       const res = await fetch(`/api/platform/audit-logs?${params.toString()}`);
       const data = (await res.json().catch(() => ({}))) as {
@@ -106,13 +117,35 @@ export default function PlatformAuditLogPanel({
     }
   };
 
-  const refresh = () => load(page, action);
+  const refresh = () => load(page, action, from, to);
 
   const changeAction = (value: string) => {
     setAction(value);
     setPage(1);
-    void load(1, value);
+    void load(1, value, from, to);
   };
+
+  const applyDates = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const nextFrom = fromDraft.trim();
+    const nextTo = toDraft.trim();
+    setFrom(nextFrom);
+    setTo(nextTo);
+    setPage(1);
+    void load(1, action, nextFrom, nextTo);
+  };
+
+  const clearDates = () => {
+    setFromDraft('');
+    setToDraft('');
+    setFrom('');
+    setTo('');
+    setPage(1);
+    void load(1, action, '', '');
+  };
+
+  const hasDateFilter = Boolean(from || to);
+  const hasAnyFilter = Boolean(action || hasDateFilter);
 
   return (
     <section className="pf-sheet" aria-labelledby="pf-audit-trail-title">
@@ -142,6 +175,43 @@ export default function PlatformAuditLogPanel({
             ))}
           </select>
         </label>
+        <form onSubmit={applyDates} className="flex flex-wrap items-end gap-2">
+          <label className="flex flex-col gap-1 text-xs text-text-secondary">
+            From date
+            <input
+              type="date"
+              aria-label="Filter audit trail from date"
+              value={fromDraft}
+              onChange={(event) => setFromDraft(event.target.value)}
+              disabled={loading}
+              className="rounded border border-border bg-backdrop px-2 py-1 text-sm text-fg-primary"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-text-secondary">
+            To date
+            <input
+              type="date"
+              aria-label="Filter audit trail to date"
+              value={toDraft}
+              onChange={(event) => setToDraft(event.target.value)}
+              disabled={loading}
+              className="rounded border border-border bg-backdrop px-2 py-1 text-sm text-fg-primary"
+            />
+          </label>
+          <button type="submit" disabled={loading} className="pf-btn pf-btn--secondary">
+            Apply dates
+          </button>
+          {hasDateFilter ? (
+            <button
+              type="button"
+              onClick={() => clearDates()}
+              disabled={loading}
+              className="pf-btn pf-btn--secondary"
+            >
+              Clear dates
+            </button>
+          ) : null}
+        </form>
         <button
           type="button"
           onClick={() => void refresh()}
@@ -160,7 +230,11 @@ export default function PlatformAuditLogPanel({
 
       {entries.length === 0 ? (
         <p className="pf-note">
-          {action ? 'No platform audit entries match this action.' : 'No platform audit entries yet.'}
+          {action && !hasDateFilter
+            ? 'No platform audit entries match this action.'
+            : hasAnyFilter
+              ? 'No platform audit entries match these filters.'
+              : 'No platform audit entries yet.'}
         </p>
       ) : (
         <ul className="divide-y divide-border text-sm">
@@ -188,7 +262,7 @@ export default function PlatformAuditLogPanel({
       <div className="mt-3 flex items-center gap-2">
         <button
           type="button"
-          onClick={() => void load(page - 1, action)}
+          onClick={() => void load(page - 1, action, from, to)}
           disabled={loading || page <= 1}
           className="pf-btn pf-btn--secondary"
         >
@@ -197,7 +271,7 @@ export default function PlatformAuditLogPanel({
         <span className="text-xs text-text-muted">Page {page}</span>
         <button
           type="button"
-          onClick={() => void load(page + 1, action)}
+          onClick={() => void load(page + 1, action, from, to)}
           disabled={loading || !hasNext}
           className="pf-btn pf-btn--secondary"
         >

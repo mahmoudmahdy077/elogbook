@@ -130,6 +130,46 @@ describe('platform audit log helpers', () => {
     expect(range).toHaveBeenCalledWith(5, 10);
   });
 
+  it('applies inclusive created_at date bounds when provided', async () => {
+    const range = vi.fn(async () => ({ data: [], error: null }));
+    const order2 = vi.fn(() => ({ range }));
+    const order1 = vi.fn(() => ({ order: order2 }));
+    const lte = vi.fn(() => ({ order: order1 }));
+    const gte = vi.fn(() => ({ lte, order: order1 }));
+    const eq = vi.fn(() => ({ gte, lte, order: order1 }));
+    const select = vi.fn(() => ({ eq, gte, lte, order: order1 }));
+    const from = vi.fn(() => ({ select }));
+    const result = await readPlatformAuditLog({ from } as never, {
+      limit: 5,
+      action: 'tenant_status_change',
+      fromIso: '2026-12-17T00:00:00.000Z',
+      toIso: '2026-12-18T23:59:59.999Z',
+      page: 2,
+    });
+    expect(result).toEqual({ ok: true, entries: [], page: 2, hasNext: false });
+    expect(eq).toHaveBeenCalledWith('action', 'tenant_status_change');
+    expect(gte).toHaveBeenCalledWith('created_at', '2026-12-17T00:00:00.000Z');
+    expect(lte).toHaveBeenCalledWith('created_at', '2026-12-18T23:59:59.999Z');
+    expect(range).toHaveBeenCalledWith(5, 10);
+  });
+
+  it('ignores invalid date bounds passed directly to the reader', async () => {
+    const range = vi.fn(async () => ({ data: [], error: null }));
+    const order2 = vi.fn(() => ({ range }));
+    const order1 = vi.fn(() => ({ order: order2 }));
+    const gte = vi.fn(() => ({ order: order1 }));
+    const lte = vi.fn(() => ({ order: order1 }));
+    const select = vi.fn(() => ({ gte, lte, order: order1 }));
+    const from = vi.fn(() => ({ select }));
+    const result = await readPlatformAuditLog({ from } as never, {
+      fromIso: 'not-a-date',
+      toIso: 'also-bad',
+    });
+    expect(result.ok).toBe(true);
+    expect(gte).not.toHaveBeenCalled();
+    expect(lte).not.toHaveBeenCalled();
+  });
+
   it('returns the database error message', async () => {
     const range = vi.fn(async () => ({ data: null, error: { message: 'boom' } }));
     const order2 = vi.fn(() => ({ range }));
