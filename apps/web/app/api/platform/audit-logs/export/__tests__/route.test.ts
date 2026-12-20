@@ -60,7 +60,7 @@ function mockAdmin(
   const order1 = vi.fn(() => ({ order: order2 }));
   const lte = vi.fn(() => ({ order: order1 }));
   const gte = vi.fn(() => ({ lte, order: order1 }));
-  const eq = vi.fn(() => ({ gte, lte, order: order1 }));
+  const eq = vi.fn(() => ({ eq, gte, lte, order: order1 }));
   if (captured) {
     captured.eq = eq;
     captured.gte = gte;
@@ -132,5 +132,28 @@ describe('GET /api/platform/audit-logs/export', () => {
     mockAdmin([], { message: 'permission denied' });
     const res = await GET(new Request('https://app.elogbook.dev/api/platform/audit-logs/export'));
     expect(res.status).toBe(500);
+  });
+
+  it('rejects an invalid resource filter before querying', async () => {
+    const res = await GET(
+      new Request(
+        'https://app.elogbook.dev/api/platform/audit-logs/export?resource_type=DROP%20TABLE',
+      ),
+    );
+    expect(res.status).toBe(400);
+    expect(createServiceRoleClient).not.toHaveBeenCalled();
+  });
+
+  it('applies the resource filter to the export query', async () => {
+    const captured: { eq?: ReturnType<typeof vi.fn>; limit?: ReturnType<typeof vi.fn> } = {};
+    mockAdmin([ROW], null, captured);
+    const res = await GET(
+      new Request(
+        'https://app.elogbook.dev/api/platform/audit-logs/export?resource_type=tenants',
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(captured.eq).toHaveBeenCalledWith('resource_type', 'tenants');
+    expect(captured.limit).toHaveBeenCalledWith(10000);
   });
 });

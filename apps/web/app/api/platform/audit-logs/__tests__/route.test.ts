@@ -55,7 +55,7 @@ function mockAdmin(
   const order1 = vi.fn(() => ({ order: order2 }));
   const lte = vi.fn(() => ({ order: order1 }));
   const gte = vi.fn(() => ({ lte, order: order1 }));
-  const eq = vi.fn(() => ({ gte, lte, order: order1 }));
+  const eq = vi.fn(() => ({ eq, gte, lte, order: order1 }));
   if (captured) {
     captured.eq = eq;
     captured.gte = gte;
@@ -162,5 +162,27 @@ describe('GET /api/platform/audit-logs', () => {
     mockAdmin([], { message: 'boom' });
     const res = await GET(new Request('https://app.elogbook.dev/api/platform/audit-logs'));
     expect(res.status).toBe(500);
+  });
+
+  it('rejects an invalid resource filter before querying', async () => {
+    const res = await GET(
+      new Request('https://app.elogbook.dev/api/platform/audit-logs?resource_type=DROP%20TABLE'),
+    );
+    expect(res.status).toBe(400);
+    expect(createServiceRoleClient).not.toHaveBeenCalled();
+  });
+
+  it('passes a valid resource filter to the query', async () => {
+    const captured: { eq?: ReturnType<typeof vi.fn>; range?: ReturnType<typeof vi.fn> } = {};
+    mockAdmin([], null, captured);
+    const res = await GET(
+      new Request(
+        'https://app.elogbook.dev/api/platform/audit-logs?action=tenant_status_change&resource_type=tenants&limit=10',
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(captured.eq).toHaveBeenCalledWith('action', 'tenant_status_change');
+    expect(captured.eq).toHaveBeenCalledWith('resource_type', 'tenants');
+    expect(captured.range).toHaveBeenCalledWith(0, 10);
   });
 });

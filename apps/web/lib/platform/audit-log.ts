@@ -23,6 +23,7 @@ export interface PlatformAuditEntry {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ACTION_RE = /^[a-z0-9_.:-]{1,80}$/;
+const RESOURCE_TYPE_RE = /^[A-Za-z0-9_.:-]{1,80}$/;
 
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   web_maintenance_update: 'Web maintenance updated',
@@ -56,6 +57,10 @@ export function isAuditActionFilter(value: unknown): value is string {
   return typeof value === 'string' && ACTION_RE.test(value);
 }
 
+export function isAuditResourceFilter(value: unknown): value is string {
+  return typeof value === 'string' && RESOURCE_TYPE_RE.test(value);
+}
+
 export const MAX_AUDIT_PAGE = 1000;
 
 /**
@@ -64,11 +69,13 @@ export const MAX_AUDIT_PAGE = 1000;
  */
 export function platformAuditExportHref(filters: {
   action?: string | null;
+  resourceType?: string | null;
   from?: string | null;
   to?: string | null;
 }): string {
   const params = new URLSearchParams();
   if (filters.action) params.set('action', filters.action);
+  if (filters.resourceType) params.set('resource_type', filters.resourceType);
   if (filters.from) params.set('from', filters.from);
   if (filters.to) params.set('to', filters.to);
   const query = params.toString();
@@ -151,6 +158,7 @@ export async function readPlatformAuditLog(
   options: {
     limit?: unknown;
     action?: unknown;
+    resourceType?: unknown;
     page?: unknown;
     fromIso?: string | null;
     toIso?: string | null;
@@ -160,6 +168,7 @@ export async function readPlatformAuditLog(
   | { ok: false; error: string }
 > {
   const action = isAuditActionFilter(options.action) ? options.action : null;
+  const resourceType = isAuditResourceFilter(options.resourceType) ? options.resourceType : null;
   const fromIso = isUsableIsoBound(options.fromIso) ? options.fromIso : null;
   const toIso = isUsableIsoBound(options.toIso) ? options.toIso : null;
   const { from, to, safeLimit, safePage } = auditPageRange(
@@ -173,6 +182,7 @@ export async function readPlatformAuditLog(
       'id, actor_user_id, action, resource_type, resource_id, before_state, after_state, metadata, created_at',
     );
   if (action) query = query.eq('action', action);
+  if (resourceType) query = query.eq('resource_type', resourceType);
   if (fromIso) query = query.gte('created_at', fromIso);
   if (toIso) query = query.lte('created_at', toIso);
   const { data, error } = await query
