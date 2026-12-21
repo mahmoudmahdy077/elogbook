@@ -65,6 +65,37 @@ export function isAuditActorFilter(value: unknown): value is string {
   return typeof value === 'string' && UUID_RE.test(value);
 }
 
+export const AUDIT_DATE_PRESETS = [
+  { id: 'last7', label: 'Last 7 days', days: 7 },
+  { id: 'last30', label: 'Last 30 days', days: 30 },
+] as const;
+
+export type AuditDatePreset = (typeof AUDIT_DATE_PRESETS)[number]['id'];
+
+const PRESET_DAYS: Record<AuditDatePreset, number> = { last7: 7, last30: 30 };
+
+/**
+ * UTC date-only range (YYYY-MM-DD) for a quick audit date preset, inclusive of
+ * today. Matches the existing from/to date semantics: the API expands each
+ * YYYY-MM-DD to a UTC day boundary.
+ */
+export function auditPresetDateRange(
+  preset: AuditDatePreset,
+  now: Date = new Date(),
+): { from: string; to: string } {
+  if (!Number.isFinite(now.getTime())) {
+    throw new RangeError('auditPresetDateRange requires a valid Date.');
+  }
+  const days = PRESET_DAYS[preset];
+  const toDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const fromDate = new Date(toDate.getTime());
+  fromDate.setUTCDate(toDate.getUTCDate() - (days - 1));
+  return {
+    from: fromDate.toISOString().slice(0, 10),
+    to: toDate.toISOString().slice(0, 10),
+  };
+}
+
 export const MAX_AUDIT_PAGE = 1000;
 
 /**

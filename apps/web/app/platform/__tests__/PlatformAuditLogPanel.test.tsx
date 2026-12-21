@@ -391,6 +391,132 @@ describe('PlatformAuditLogPanel', () => {
     });
   });
 
+  it('applies the last 7 days preset from UTC days, keeping filters and updating export', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-21T12:00:00.000Z'));
+    try {
+      fetchMock.mockResolvedValue({
+        ok: true,
+        json: async () => ({ entries: [ENTRY], page: 1, hasNext: true }),
+      });
+      render(
+        <PlatformAuditLogPanel
+          initialEntries={[ENTRY]}
+          actorNames={{ [ENTRY.actorId]: 'Dr. Ada Lovelace' }}
+          initialHasNext
+        />,
+      );
+      fireEvent.change(screen.getByLabelText('Filter audit trail by action'), {
+        target: { value: 'tenant_status_change' },
+      });
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenLastCalledWith(
+          '/api/platform/audit-logs?limit=25&action=tenant_status_change',
+        );
+      });
+      fireEvent.change(screen.getByLabelText('Filter audit trail by table'), {
+        target: { value: 'platform_web_maintenance' },
+      });
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenLastCalledWith(
+          '/api/platform/audit-logs?limit=25&action=tenant_status_change&resource_type=platform_web_maintenance',
+        );
+      });
+      fireEvent.change(screen.getByLabelText('Filter audit trail by actor'), {
+        target: { value: ENTRY.actorId },
+      });
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenLastCalledWith(
+          `/api/platform/audit-logs?limit=25&action=tenant_status_change&resource_type=platform_web_maintenance&actor_user_id=${ENTRY.actorId}`,
+        );
+      });
+
+      fetchMock.mockResolvedValue({
+        ok: true,
+        json: async () => ({ entries: [ENTRY], page: 2, hasNext: true }),
+      });
+      fireEvent.click(screen.getByText('Next page'));
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenLastCalledWith(
+          `/api/platform/audit-logs?limit=25&action=tenant_status_change&resource_type=platform_web_maintenance&actor_user_id=${ENTRY.actorId}&page=2`,
+        );
+      });
+
+      fetchMock.mockResolvedValue({
+        ok: true,
+        json: async () => ({ entries: [ENTRY], page: 1, hasNext: false }),
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Last 7 days' }));
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenLastCalledWith(
+          `/api/platform/audit-logs?limit=25&action=tenant_status_change&resource_type=platform_web_maintenance&actor_user_id=${ENTRY.actorId}&from=2026-12-15&to=2026-12-21`,
+        );
+      });
+      const fromInput = screen.getByLabelText('Filter audit trail from date') as HTMLInputElement;
+      const toInput = screen.getByLabelText('Filter audit trail to date') as HTMLInputElement;
+      expect(fromInput.value).toBe('2026-12-15');
+      expect(toInput.value).toBe('2026-12-21');
+      expect(screen.getByText('Export CSV').getAttribute('href')).toBe(
+        `/api/platform/audit-logs/export?action=tenant_status_change&resource_type=platform_web_maintenance&actor_user_id=${ENTRY.actorId}&from=2026-12-15&to=2026-12-21`,
+      );
+      expect(screen.getByText('Page 1')).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('applies the last 30 days preset across a month boundary', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-03-01T10:00:00.000Z'));
+    try {
+      fetchMock.mockResolvedValue({
+        ok: true,
+        json: async () => ({ entries: [ENTRY], page: 1, hasNext: false }),
+      });
+      render(<PlatformAuditLogPanel initialEntries={[ENTRY]} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Last 30 days' }));
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenLastCalledWith(
+          '/api/platform/audit-logs?limit=25&from=2026-01-31&to=2026-03-01',
+        );
+      });
+      expect((screen.getByLabelText('Filter audit trail from date') as HTMLInputElement).value).toBe(
+        '2026-01-31',
+      );
+      expect((screen.getByLabelText('Filter audit trail to date') as HTMLInputElement).value).toBe(
+        '2026-03-01',
+      );
+      expect(screen.getByText('Export CSV').getAttribute('href')).toBe(
+        '/api/platform/audit-logs/export?from=2026-01-31&to=2026-03-01',
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('disables date preset buttons while loading', async () => {
+    let resolveFetch: (value: unknown) => void = () => {};
+    fetchMock.mockReturnValue(
+      new Promise((resolve) => {
+        resolveFetch = resolve;
+      }),
+    );
+    render(<PlatformAuditLogPanel initialEntries={[ENTRY]} />);
+    fireEvent.click(screen.getByText('Refresh'));
+    const last7 = screen.getByRole('button', { name: 'Last 7 days' }) as HTMLButtonElement;
+    const last30 = screen.getByRole('button', { name: 'Last 30 days' }) as HTMLButtonElement;
+    expect(last7.disabled).toBe(true);
+    expect(last30.disabled).toBe(true);
+    resolveFetch({
+      ok: true,
+      json: async () => ({ entries: [ENTRY], page: 1, hasNext: false }),
+    });
+    await waitFor(() => {
+      expect(last7.disabled).toBe(false);
+      expect(last30.disabled).toBe(false);
+    });
+  });
+
   it('clears a single active date filter from page 2 and returns to page 1', async () => {
     fetchMock.mockResolvedValue({
       ok: true,
