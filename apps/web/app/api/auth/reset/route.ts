@@ -5,6 +5,7 @@ import { validateOrigin, defaultTrustedOrigins } from '@/lib/csrf';
 import { rateLimitResponse } from '@/lib/rate-limit-redis';
 import { checkResetAccount, checkResetIp } from '@/lib/auth-throttle';
 import { isEmailAddress, normalizeEmailAddress } from '@/lib/email-address';
+import { getRequestOrigin } from '@/lib/site-url';
 
 /**
  * POST /api/auth/reset
@@ -47,7 +48,7 @@ export async function POST(request: Request) {
   const accountLimit = await checkResetAccount(email);
   if (!accountLimit.allowed) return rateLimitResponse(accountLimit.retryAfter);
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
+  const siteUrl = getRequestOrigin(request);
   try {
     const supabase = await createServerSupabase();
     await supabase.auth.resetPasswordForEmail(email, {

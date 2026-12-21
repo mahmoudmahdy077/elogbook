@@ -22,11 +22,29 @@ const patterns: [RegExp, string][] = [
   [/abort/i, 'The request was cancelled.'],
 ];
 
+// Short, human-authored validation sentences from the app itself are safe to
+// show verbatim; only raw database/runtime failures should fall back to the
+// generic support message.
+const SAFE_VALIDATION_PATTERN =
+  /(is required|are required|must be|must contain|must match|do not match|does not match|at least \d|at most \d|invalid (?:hours|code|json|file|data|value|url|number)|is not valid|valid https?:\/\/|not allowed|exceeds|no .* configured|unavailable|could not|unable to|please |check your|already exists|only .* can|between \d+ and \d+|password .* character)/i;
+const TECHNICAL_MARKER_PATTERN =
+  /(PGRST\d*|SQLSTATE|violates|duplicate key|constraint|relation "|column "|syntax error|TypeError|ReferenceError|stack| at https?:|ECONN|ENOTFOUND|JWT|secret key|password hash)/i;
+
 export function toUserMessage(raw: string): string {
   Sentry.captureMessage(raw, 'info');
 
   for (const [regex, message] of patterns) {
     if (regex.test(raw)) return message;
+  }
+
+  if (
+    raw.length > 0 &&
+    raw.length <= 220 &&
+    !/[\r\n]/.test(raw) &&
+    SAFE_VALIDATION_PATTERN.test(raw) &&
+    !TECHNICAL_MARKER_PATTERN.test(raw)
+  ) {
+    return raw;
   }
 
   return 'Something went wrong. Please try again. If the problem persists, contact support.';

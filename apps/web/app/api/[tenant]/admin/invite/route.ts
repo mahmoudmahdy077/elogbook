@@ -7,6 +7,7 @@ import { validateOrigin, defaultTrustedOrigins } from '@/lib/csrf';
 import { inviteExpiresAt } from '@/lib/invites';
 import { MAX_BULK_INVITES, type BulkInviteFailure } from '@/lib/invites/bulk';
 import { isEmailAddress, normalizeEmailAddress } from '@/lib/email-address';
+import { getRequestOrigin } from '@/lib/site-url';
 
 /**
  * POST /api/[tenant]/admin/invite
@@ -72,7 +73,7 @@ export async function POST(
 
   const adminClient = createServiceRoleClient();
   const expiresAt = inviteExpiresAt();
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
+  const siteUrl = getRequestOrigin(request);
 
   async function inviteOne(
     email: string,

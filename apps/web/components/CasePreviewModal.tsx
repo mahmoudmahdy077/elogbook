@@ -20,9 +20,10 @@ interface CaseDetail {
   status: string;
   is_deidentified: boolean;
   field_values: Record<string, unknown>;
-  profiles: { full_name: string; specialty: string | null }[];
-  case_templates: { name: string; specialty: string; fields: TemplateField[] }[];
-  approval_requests: { id: string; status: string; comment: string | null; requested_at: string }[];
+  // PostgREST returns to-one embeds as objects and to-many embeds as arrays.
+  profiles: { full_name: string; specialty: string | null } | { full_name: string; specialty: string | null }[] | null;
+  case_templates: { name: string; specialty: string; fields: TemplateField[] } | { name: string; specialty: string; fields: TemplateField[] }[] | null;
+  approval_requests: { id: string; status: string; comment: string | null; requested_at: string }[] | { id: string; status: string; comment: string | null; requested_at: string } | null;
 }
 
 interface Props {
@@ -167,8 +168,10 @@ export default function CasePreviewModal({ isOpen, entryId, tenantSlug, onClose 
     handleAction('reject');
   };
 
-  const profile = caseData?.profiles?.[0];
-  const template = caseData?.case_templates?.[0];
+  const rawProfile = caseData?.profiles;
+  const profile = Array.isArray(rawProfile) ? rawProfile[0] : rawProfile ?? undefined;
+  const rawTemplate = caseData?.case_templates;
+  const template = Array.isArray(rawTemplate) ? rawTemplate[0] : rawTemplate ?? undefined;
   const fields: TemplateField[] = Array.isArray(template?.fields) ? template!.fields : [];
 
   return (

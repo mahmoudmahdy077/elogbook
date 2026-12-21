@@ -8,6 +8,8 @@ interface Crumb {
   href?: string;
 }
 
+const UUID_SEGMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export default function Breadcrumbs({ tenantSlug }: { tenantSlug: string }) {
   const pathname = usePathname();
   const segments = pathname.split('/').filter(Boolean);
@@ -15,9 +17,10 @@ export default function Breadcrumbs({ tenantSlug }: { tenantSlug: string }) {
   // Skip the tenant slug (first segment)
   const crumbs: Crumb[] = segments.slice(1).map((seg, i) => {
     const href = '/' + segments.slice(0, i + 2).join('/');
-    const label = seg
-      .replace(/-/g, ' ')
-      .replace(/\b\w/g, (c) => c.toUpperCase());
+    // Record ids are not readable labels; show a stable human word instead.
+    const label = UUID_SEGMENT.test(seg)
+      ? 'Details'
+      : seg.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
     return { label, href: i < segments.length - 2 ? href : undefined };
   });
 

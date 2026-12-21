@@ -92,16 +92,19 @@ export default async function AdminOverviewPage({ params }: { params: Promise<{ 
     status: string;
     resident_id: string;
     created_at: string;
-    profiles: { id: string; full_name: string; specialty: string | null }[];
-    case_templates: { id: string; specialty: string }[];
+    profiles: { id: string; full_name: string; specialty: string | null } | { id: string; full_name: string; specialty: string | null }[] | null;
+    case_templates: { id: string; specialty: string } | { id: string; specialty: string }[] | null;
   }
+
+  const firstOf = <T,>(value: T | T[] | null | undefined): T | undefined =>
+    Array.isArray(value) ? value[0] : value ?? undefined;
 
   for (const entry of (entriesResult.data ?? []) as EntryRow[]) {
     const status = entry.status as CaseStatus;
-    const templateSpecialty = entry.case_templates[0]?.specialty ?? 'Unknown';
+    const templateSpecialty = firstOf(entry.case_templates)?.specialty ?? 'Unknown';
     specialtyCounts[templateSpecialty] = (specialtyCounts[templateSpecialty] || 0) + 1;
 
-    const resident = entry.profiles[0];
+    const resident = firstOf(entry.profiles);
     if (!resident) continue;
     const existing = residentMap.get(resident.id);
     const entryDate = new Date(entry.created_at);

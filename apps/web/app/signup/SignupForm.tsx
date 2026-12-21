@@ -30,9 +30,10 @@ function SuccessState({ email }: { email: string }) {
 
 interface SignupFormProps {
   planSlug: string | null;
+  tenantSlug?: string | null;
 }
 
-export default function SignupForm({ planSlug }: SignupFormProps) {
+export default function SignupForm({ planSlug, tenantSlug }: SignupFormProps) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -54,6 +55,7 @@ export default function SignupForm({ planSlug }: SignupFormProps) {
         emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
         data: {
           plan_slug: planSlug ?? undefined,
+          tenant_slug: tenantSlug ?? undefined,
           role: 'resident',
           full_name: fullName.trim(),
         },
@@ -96,6 +98,11 @@ export default function SignupForm({ planSlug }: SignupFormProps) {
       {planSlug && (
         <p className="auth-plan">
           Selected plan: <strong>{planSlug}</strong>
+        </p>
+      )}
+      {tenantSlug && (
+        <p className="auth-plan">
+          Registering for institution: <strong>{tenantSlug}</strong>
         </p>
       )}
 

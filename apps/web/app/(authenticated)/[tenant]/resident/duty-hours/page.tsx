@@ -33,8 +33,8 @@ export default async function DutyHoursPage({ params }: { params: Promise<{ tena
         <div className="panel">
           <h2 className="text-lg font-semibold mb-3">Recent Entries</h2>
           <div className="space-y-2">
-            {entries.map((e: { shift_date: string; hours_worked: number; shift_type: string }) => (
-              <div key={e.shift_date} className="flex justify-between text-sm">
+            {entries.map((e: { id: string; shift_date: string; hours_worked: number; shift_type: string }) => (
+              <div key={e.id} className="flex justify-between text-sm">
                 <span>{e.shift_date}</span>
                 <span>{e.hours_worked}h — {e.shift_type}</span>
               </div>
