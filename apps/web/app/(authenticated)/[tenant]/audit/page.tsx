@@ -6,6 +6,7 @@ import ErrorDisplay from '@/components/ErrorDisplay';
 import AuditExportUI from '@/components/AuditExportUI';
 import { normalizeAuditDateRange } from '@/lib/audit/export-range';
 import { parseAuditExportFilters } from '@/lib/audit/export-filters';
+import { auditDatePresetRanges } from '@/lib/audit/date-presets';
 
 const PAGE_SIZE = 20;
 
@@ -242,6 +243,20 @@ export default async function AuditPage({
     date_from || date_to || filters.actionType || filters.resourceType || filters.userId || filters.view,
   );
 
+  // Quick date presets override the current dates but keep every other active
+  // filter and the current view.
+  const presetBaseParams = new URLSearchParams();
+  if (filters.actionType) presetBaseParams.set('action_type', filters.actionType);
+  if (filters.resourceType) presetBaseParams.set('resource_type', filters.resourceType);
+  if (filters.userId) presetBaseParams.set('user_id', filters.userId);
+  if (filters.view) presetBaseParams.set('view', filters.view);
+  const presetLinks = auditDatePresetRanges().map((preset) => {
+    const params = new URLSearchParams(presetBaseParams);
+    params.set('date_from', preset.from);
+    params.set('date_to', preset.to);
+    return { id: preset.id, label: preset.label, href: `/${tenantSlug}/audit?${params.toString()}` };
+  });
+
   return (
     <div className="br-page">
       <div className="br-head">
@@ -265,6 +280,15 @@ export default async function AuditPage({
             Suspicious activity
           </Link>
         </nav>
+      </div>
+
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs" aria-label="Quick date ranges">
+        <span className="text-text-muted">Quick range (UTC):</span>
+        {presetLinks.map((preset) => (
+          <Link key={preset.id} href={preset.href} className="ex-btn ex-btn--secondary">
+            {preset.label}
+          </Link>
+        ))}
       </div>
 
       <form className="ex-filters">
