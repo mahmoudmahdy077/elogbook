@@ -3,6 +3,7 @@ import { createServerSupabase } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/admin';
 import { requireTenantAdmin } from '@/lib/supabase/require-admin';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit-redis';
+import { getRequestOrigin } from '@/lib/site-url';
 
 export async function POST(
   request: NextRequest,
@@ -154,7 +155,7 @@ export async function POST(
 
     // generateLink() only mints a URL; the old code discarded it and still
     // told the admin an email had been sent. Ask GoTrue to send it instead.
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
+    const siteUrl = getRequestOrigin(request);
     const { error: mailError } = await supabase.auth.resetPasswordForEmail(targetEmail, {
       redirectTo: `${siteUrl}/auth/callback?type=recovery`,
     });

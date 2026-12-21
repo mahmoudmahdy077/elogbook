@@ -84,7 +84,11 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
       <div className="br-head">
         <div>
           <h1>Reports &amp; analytics</h1>
-          <p>Case statistics, specialty distribution and evaluation summaries for this institution.</p>
+          <p>
+            {isResident
+              ? 'Your case statistics, specialty distribution and evaluation summaries.'
+              : 'Case statistics, specialty distribution and evaluation summaries for this institution.'}
+          </p>
         </div>
         <div className="ex-toolbar">
           <form method="GET" className="ex-filter">
@@ -147,13 +151,15 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
             <div>
               <h2 id="br-specialty-title" className="br-section-title">Cases by specialty</h2>
             </div>
-            <Link
-              href={`/api/${tenantSlug}/reports/specialty.csv?date_from=${date_from || ''}&date_to=${date_to || ''}`}
-              className="ex-link"
-            >
-              <DownloadGlyph />
-              Export CSV
-            </Link>
+            {isDirectorPlus && (
+              <Link
+                href={`/api/${tenantSlug}/reports/specialty.csv?date_from=${date_from || ''}&date_to=${date_to || ''}`}
+                className="ex-link"
+              >
+                <DownloadGlyph />
+                Export CSV
+              </Link>
+            )}
           </div>
           {Object.keys(specialtyCounts).length === 0 ? (
             <p className="br-empty o-empty--inline">No cases logged yet.</p>
@@ -184,13 +190,15 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
             <div>
               <h2 id="br-status-title" className="br-section-title">Status distribution</h2>
             </div>
-            <Link
-              href={`/api/${tenantSlug}/reports/status.csv?date_from=${date_from || ''}&date_to=${date_to || ''}`}
-              className="ex-link"
-            >
-              <DownloadGlyph />
-              Export CSV
-            </Link>
+            {isDirectorPlus && (
+              <Link
+                href={`/api/${tenantSlug}/reports/status.csv?date_from=${date_from || ''}&date_to=${date_to || ''}`}
+                className="ex-link"
+              >
+                <DownloadGlyph />
+                Export CSV
+              </Link>
+            )}
           </div>
           {totalCount === 0 ? (
             <p className="br-empty o-empty--inline">No cases logged yet.</p>

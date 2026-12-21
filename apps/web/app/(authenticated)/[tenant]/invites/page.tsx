@@ -3,6 +3,7 @@ import { createServerSupabase } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import InviteMentor from '@/components/InviteMentor';
 import RegistrationLink from '@/components/RegistrationLink';
+import { getServerOrigin } from '@/lib/site-url';
 
 export default async function InvitesPage({ params }: { params: Promise<{ tenant: string }> }) {
   const { tenant: tenantSlug } = await params;
@@ -26,7 +27,8 @@ export default async function InvitesPage({ params }: { params: Promise<{ tenant
     .order('created_at', { ascending: false });
 
   // Get registration link
-  const regLink = `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/signup?tenant=${tenantSlug}`;
+  const origin = await getServerOrigin();
+  const regLink = `${origin}/signup?tenant=${tenantSlug}`;
 
   return (
     <div className="ap-screen">

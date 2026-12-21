@@ -13,7 +13,7 @@ interface RotationRow {
   site: string | null;
   resident_id: string;
   supervisor_id: string | null;
-  profiles: { full_name: string }[] | null;
+  profiles: { full_name: string }[] | { full_name: string } | null;
 }
 
 interface ResidentRow {
@@ -42,7 +42,7 @@ export default async function RotationsPage({
   // Build rotations query
   let rotationsQuery = supabase
     .from('rotations')
-    .select('id, title, specialty, start_date, end_date, site, resident_id, supervisor_id, profiles!inner(full_name)')
+    .select('id, title, specialty, start_date, end_date, site, resident_id, supervisor_id, profiles!rotations_resident_id_fkey(full_name)')
     .eq('tenant_id', tenantId);
 
   if (isResident) {
@@ -81,7 +81,7 @@ export default async function RotationsPage({
   const rotationRows: RotationRow[] = (rotations ?? []) as RotationRow[];
   const calendarRotations = rotationRows.map((r) => ({
     ...r,
-    profiles: r.profiles?.[0] ?? null,
+    profiles: Array.isArray(r.profiles) ? r.profiles[0] ?? null : r.profiles ?? null,
   }));
 
   return (

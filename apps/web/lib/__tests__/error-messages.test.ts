@@ -57,6 +57,16 @@ describe('toUserMessage', () => {
     expect(toUserMessage('some random error')).toBe('Something went wrong. Please try again. If the problem persists, contact support.');
   });
 
+  it('passes through short app validation messages', () => {
+    expect(toUserMessage('Publishable Key is required.')).toBe('Publishable Key is required.');
+    expect(toUserMessage('Hours worked must be a number between 0 and 24.')).toBe('Hours worked must be a number between 0 and 24.');
+    expect(toUserMessage('Passwords do not match.')).toBe('Passwords do not match.');
+  });
+
+  it('keeps masking technical database/runtime details', () => {
+    expect(toUserMessage('column "secret" does not exist')).toBe('Something went wrong. Please try again. If the problem persists, contact support.');
+  });
+
   it('calls Sentry.captureMessage with the raw message and info level', () => {
     toUserMessage('test-error');
     expect(Sentry.captureMessage).toHaveBeenCalledWith('test-error', 'info');

@@ -42,9 +42,16 @@ interface PendingEntry {
   template_id: string;
   tenant_id: string;
   created_at: string;
-  profiles: RelationProfile[];
-  case_templates: RelationTemplate[];
-  approval_requests: RelationApprovalRequest[];
+  // PostgREST returns to-one embeds (resident, template) as a single object
+  // and to-many embeds as an array; tolerate both shapes.
+  profiles: RelationProfile | RelationProfile[] | null;
+  case_templates: RelationTemplate | RelationTemplate[] | null;
+  approval_requests: RelationApprovalRequest | RelationApprovalRequest[] | null;
+}
+
+function firstRelation<T>(value: T | T[] | null | undefined): T | undefined {
+  if (!value) return undefined;
+  return Array.isArray(value) ? value[0] : value;
 }
 
 const itemVariants = {
@@ -296,9 +303,9 @@ export default function ApprovalsDashboard({ tenantId, tenantSlug }: Props) {
         <div className="space-y-4">
           <AnimatePresence>
             {entries.map((entry) => {
-              const profile = entry.profiles[0];
-              const template = entry.case_templates[0];
-              const approvalRequest = entry.approval_requests[0];
+              const profile = firstRelation(entry.profiles);
+              const template = firstRelation(entry.case_templates);
+              const approvalRequest = firstRelation(entry.approval_requests);
               return (
                 <motion.div
                   key={entry.id}
@@ -389,7 +396,12 @@ export default function ApprovalsDashboard({ tenantId, tenantSlug }: Props) {
         isOpen={previewEntryId !== null}
         entryId={previewEntryId}
         tenantSlug={tenantSlug}
-        onClose={() => setPreviewEntryId(null)}
+        onClose={() => {
+          setPreviewEntryId(null);
+          // Approving or rejecting from the preview changes the queue; reload
+          // so the list and counters do not keep showing the handled case.
+          fetchPending();
+        }}
       />
     </div>
   );

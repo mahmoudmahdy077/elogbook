@@ -82,18 +82,20 @@ export default function Dashboard({ data }: { data: DashboardData }) {
   const { isReadOnly } = useSubscriptionStatus();
   const router = useRouter();
 
+  const roleDashboardLabel: Record<string, string> = {
+    director: 'Program Director Dashboard',
+    institution_admin: 'Institution Admin Dashboard',
+    admin: 'Platform Admin Dashboard',
+    supervisor: 'Supervisor Dashboard',
+  };
   const contextLine = [
-    profile.specialty || 'Resident',
+    profile.specialty || (role === 'resident' ? 'Resident' : null),
     tenantType === 'individual'
       ? 'Individual Account'
-      : profile.role === 'resident'
+      : role === 'resident'
         ? tenantName ?? 'Resident'
-        : role === 'director'
-          ? 'Program Director Dashboard'
-          : role === 'institution_admin'
-            ? 'Institution Admin Dashboard'
-            : 'Supervisor Dashboard',
-  ];
+        : roleDashboardLabel[role] ?? 'Dashboard',
+  ].filter(Boolean);
 
   return (
     <div className="dash">

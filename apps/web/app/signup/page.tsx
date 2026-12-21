@@ -5,11 +5,12 @@ import SignupForm from './SignupForm';
 export const dynamic = 'force-dynamic';
 
 interface PageProps {
-  searchParams: Promise<{ plan?: string }>;
+  searchParams: Promise<{ plan?: string; tenant?: string }>;
 }
 
 export default async function SignupPage({ searchParams }: PageProps) {
-  const { plan } = await searchParams;
+  const { plan, tenant } = await searchParams;
+  const tenantSlug = tenant && /^[a-z0-9-]{2,64}$/i.test(tenant) ? tenant.toLowerCase() : null;
 
   // Redirect authenticated users
   try {
@@ -22,5 +23,5 @@ export default async function SignupPage({ searchParams }: PageProps) {
     // Not authenticated — show signup
   }
 
-  return <SignupForm planSlug={plan ?? null} />;
+  return <SignupForm planSlug={plan ?? null} tenantSlug={tenantSlug} />;
 }

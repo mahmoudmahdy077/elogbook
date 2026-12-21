@@ -12,7 +12,7 @@ interface EvalFormRow {
   overall_score: number | null;
   status: string;
   encounter_date: string | null;
-  profiles: { full_name: string }[] | null;
+  profiles: { full_name: string } | { full_name: string }[] | null;
   created_at: string;
 }
 
@@ -39,7 +39,7 @@ export default async function EvaluationsPage({
   let query = supabase
     .from('evaluation_forms')
     .select(
-      'id, form_type, ratings, overall_score, status, encounter_date, created_at, profiles!inner(full_name)'
+      'id, form_type, ratings, overall_score, status, encounter_date, created_at, profiles!evaluation_forms_resident_id_fkey(full_name)'
     )
     .eq('tenant_id', tenantId);
 
@@ -244,7 +244,7 @@ export default async function EvaluationsPage({
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-text-primary truncate">
-                          {form.profiles?.[0]?.full_name ?? 'Unknown'}
+                          {(Array.isArray(form.profiles) ? form.profiles[0]?.full_name : form.profiles?.full_name) ?? 'Unknown'}
                         </p>
                       </div>
                       <div className="flex items-center">

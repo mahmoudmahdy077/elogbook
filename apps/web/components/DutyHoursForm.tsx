@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import ErrorDisplay from '@/components/ErrorDisplay';
 
@@ -19,20 +20,24 @@ interface DutyHoursFormProps {
 
 export default function DutyHoursForm({ residentId, tenantId }: DutyHoursFormProps) {
   const supabase = createClient();
+  const router = useRouter();
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [hours, setHours] = useState('');
   const [shiftType, setShiftType] = useState('regular');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
   const handleSave = async () => {
-    if (!hours || isNaN(Number(hours))) {
-      setError('Invalid hours');
+    const numericHours = Number(hours);
+    if (!hours || isNaN(numericHours) || numericHours <= 0 || numericHours > 24) {
+      setError('Hours worked must be a number between 0 and 24.');
       return;
     }
     setSaving(true);
     setError(null);
+    setSuccess(null);
     const { error: insertError } = await supabase.from('duty_periods').insert({
       tenant_id: tenantId,
       resident_id: residentId,
@@ -46,12 +51,19 @@ export default function DutyHoursForm({ residentId, tenantId }: DutyHoursFormPro
     else {
       setHours('');
       setNotes('');
+      setSuccess('Duty hours saved.');
+      router.refresh();
     }
   };
 
   return (
     <div className="panel p-6 space-y-4">
       {error && <ErrorDisplay message={error} />}
+      {success && (
+        <div className="bg-success/10 text-fg-success p-3 rounded-lg text-sm" role="status">
+          {success}
+        </div>
+      )}
       <div>
         <label htmlFor="date" className="text-sm font-medium text-text-secondary block mb-1">Date</label>
         <input
