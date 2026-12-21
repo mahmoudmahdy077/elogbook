@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
   actionLabel,
+  AUDIT_DATE_PRESETS,
   auditPageRange,
+  auditPresetDateRange,
   isAuditActorFilter,
   isAuditResourceFilter,
   MAX_AUDIT_PAGE,
@@ -250,6 +252,51 @@ describe('platform audit log helpers', () => {
     const badIn = vi.fn(async () => ({ data: null, error: { message: 'boom' } }));
     const badFrom = vi.fn(() => ({ select: vi.fn(() => ({ in: badIn })) }));
     expect(await resolvePlatformAuditActorNames({ from: badFrom } as never, [ACTOR])).toEqual({});
+  });
+
+  it('computes UTC date-only preset ranges inclusive of today', () => {
+    expect(auditPresetDateRange('last7', new Date('2026-12-21T12:00:00.000Z'))).toEqual({
+      from: '2026-12-15',
+      to: '2026-12-21',
+    });
+    expect(auditPresetDateRange('last30', new Date('2026-12-21T12:00:00.000Z'))).toEqual({
+      from: '2026-11-22',
+      to: '2026-12-21',
+    });
+  });
+
+  it('handles month, leap-year and year boundaries in preset ranges', () => {
+    expect(auditPresetDateRange('last30', new Date('2026-03-01T00:00:00.000Z'))).toEqual({
+      from: '2026-01-31',
+      to: '2026-03-01',
+    });
+    expect(auditPresetDateRange('last30', new Date('2024-03-01T10:30:00.000Z'))).toEqual({
+      from: '2024-02-01',
+      to: '2024-03-01',
+    });
+    expect(auditPresetDateRange('last7', new Date('2026-01-02T23:59:59.999Z'))).toEqual({
+      from: '2025-12-27',
+      to: '2026-01-02',
+    });
+  });
+
+  it('uses the UTC calendar day regardless of time of day', () => {
+    expect(auditPresetDateRange('last7', new Date('2026-12-21T00:00:00.000Z'))).toEqual({
+      from: '2026-12-15',
+      to: '2026-12-21',
+    });
+    expect(auditPresetDateRange('last7', new Date('2026-12-21T23:59:59.999Z'))).toEqual({
+      from: '2026-12-15',
+      to: '2026-12-21',
+    });
+  });
+
+  it('exposes stable preset labels and ids', () => {
+    expect(AUDIT_DATE_PRESETS.map((preset) => preset.id)).toEqual(['last7', 'last30']);
+    expect(AUDIT_DATE_PRESETS.map((preset) => preset.label)).toEqual([
+      'Last 7 days',
+      'Last 30 days',
+    ]);
   });
 
   it('applies action and resource filters together', async () => {

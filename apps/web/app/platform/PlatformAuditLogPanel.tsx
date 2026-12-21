@@ -3,9 +3,12 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import {
   AUDIT_ACTION_LABELS,
+  AUDIT_DATE_PRESETS,
   actionLabel,
+  auditPresetDateRange,
   platformAuditExportHref,
   shortActor,
+  type AuditDatePreset,
   type PlatformAuditEntry,
 } from '@/lib/platform/audit-log';
 
@@ -175,6 +178,16 @@ export default function PlatformAuditLogPanel({
     void load(1, action, resource, nextFrom, nextTo, actor);
   };
 
+  const applyPreset = (preset: AuditDatePreset) => {
+    const range = auditPresetDateRange(preset, new Date());
+    setFromDraft(range.from);
+    setToDraft(range.to);
+    setFrom(range.from);
+    setTo(range.to);
+    setPage(1);
+    void load(1, action, resource, range.from, range.to, actor);
+  };
+
   const clearDates = () => {
     setFromDraft('');
     setToDraft('');
@@ -284,6 +297,18 @@ export default function PlatformAuditLogPanel({
               className="rounded border border-border bg-backdrop px-2 py-1 text-sm text-fg-primary"
             />
           </label>
+          {AUDIT_DATE_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => applyPreset(preset.id)}
+              disabled={loading}
+              className="pf-btn pf-btn--secondary"
+              title={`UTC days: last ${preset.days} days including today`}
+            >
+              {preset.label}
+            </button>
+          ))}
           <button type="submit" disabled={loading} className="pf-btn pf-btn--secondary">
             Apply dates
           </button>
