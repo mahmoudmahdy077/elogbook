@@ -220,6 +220,31 @@ describe('AuditPage date range filters', () => {
     expect(unfiltered).not.toContain('Clear filters');
   });
 
+  it('offers quick date preset links that set UTC days and preserve other filters', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-21T12:00:00.000Z'));
+    try {
+      const html = renderToStaticMarkup(
+        (await renderPage({
+          action_type: 'audit_export',
+          resource_type: 'audit',
+          user_id: '11111111-1111-4111-8111-111111111111',
+          view: 'suspicious',
+        })) as ReactElement,
+      );
+      expect(html).toContain('Last 7 days');
+      expect(html).toContain('Last 30 days');
+      expect(html).toContain(
+        'href="/demo/audit?action_type=audit_export&amp;resource_type=audit&amp;user_id=11111111-1111-4111-8111-111111111111&amp;view=suspicious&amp;date_from=2026-12-15&amp;date_to=2026-12-21"',
+      );
+      expect(html).toContain(
+        'href="/demo/audit?action_type=audit_export&amp;resource_type=audit&amp;user_id=11111111-1111-4111-8111-111111111111&amp;view=suspicious&amp;date_from=2026-11-22&amp;date_to=2026-12-21"',
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('keeps a valid non-catalog action and table filter visible and selected', async () => {
     const element = await renderPage({
       action_type: 'webhook_create',
