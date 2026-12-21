@@ -184,6 +184,18 @@ export default function PlatformAuditLogPanel({
     void load(1, action, resource, '', '', actor);
   };
 
+  const clearFilters = () => {
+    setAction('');
+    setResource('');
+    setActor('');
+    setFromDraft('');
+    setToDraft('');
+    setFrom('');
+    setTo('');
+    setPage(1);
+    void load(1, '', '', '', '', '');
+  };
+
   const hasDateFilter = Boolean(from || to);
   const hasAnyFilter = Boolean(action || resource || actor || hasDateFilter);
 
@@ -286,6 +298,16 @@ export default function PlatformAuditLogPanel({
             </button>
           ) : null}
         </form>
+        {hasAnyFilter ? (
+          <button
+            type="button"
+            onClick={() => clearFilters()}
+            disabled={loading}
+            className="pf-btn pf-btn--secondary"
+          >
+            Clear filters
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={() => void refresh()}
