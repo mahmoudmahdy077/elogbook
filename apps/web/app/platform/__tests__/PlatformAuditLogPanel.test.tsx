@@ -554,4 +554,98 @@ describe('PlatformAuditLogPanel', () => {
     expect(screen.queryByText('Clear dates')).toBeNull();
     expect(screen.getByText('Page 1')).toBeTruthy();
   });
+
+  it('changes the page size through the API, keeps filters and resets to page 1', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ entries: [ENTRY], page: 1, hasNext: true }),
+    });
+    render(<PlatformAuditLogPanel initialEntries={[ENTRY]} initialHasNext />);
+    const sizeSelect = screen.getByLabelText('Audit entries per page') as HTMLSelectElement;
+    expect(sizeSelect.value).toBe('25');
+    expect(screen.getByText(/25 per page/)).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Filter audit trail by action'), {
+      target: { value: 'tenant_status_change' },
+    });
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        '/api/platform/audit-logs?limit=25&action=tenant_status_change',
+      );
+    });
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ entries: [ENTRY], page: 2, hasNext: false }),
+    });
+    fireEvent.click(screen.getByText('Next page'));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        '/api/platform/audit-logs?limit=25&action=tenant_status_change&page=2',
+      );
+    });
+
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ entries: [ENTRY], page: 1, hasNext: true }),
+    });
+    fireEvent.change(screen.getByLabelText('Audit entries per page'), {
+      target: { value: '50' },
+    });
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        '/api/platform/audit-logs?limit=50&action=tenant_status_change',
+      );
+    });
+    expect(screen.getByText('Page 1')).toBeTruthy();
+    expect(screen.getByText(/50 per page/)).toBeTruthy();
+
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ entries: [ENTRY], page: 2, hasNext: false }),
+    });
+    fireEvent.click(screen.getByText('Next page'));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        '/api/platform/audit-logs?limit=50&action=tenant_status_change&page=2',
+      );
+    });
+
+    fireEvent.click(screen.getByText('Refresh'));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        '/api/platform/audit-logs?limit=50&action=tenant_status_change&page=2',
+      );
+    });
+  });
+
+  it('caps page size options at the API limit and clears filters without changing page size', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ entries: [ENTRY], page: 1, hasNext: false }),
+    });
+    render(<PlatformAuditLogPanel initialEntries={[ENTRY]} />);
+    const options = Array.from(
+      (screen.getByLabelText('Audit entries per page') as HTMLSelectElement).options,
+    ).map((option) => option.value);
+    expect(options).toEqual(['25', '50', '100']);
+    fireEvent.change(screen.getByLabelText('Audit entries per page'), {
+      target: { value: '100' },
+    });
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenLastCalledWith('/api/platform/audit-logs?limit=100');
+    });
+    fireEvent.change(screen.getByLabelText('Filter audit trail by action'), {
+      target: { value: 'tenant_status_change' },
+    });
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        '/api/platform/audit-logs?limit=100&action=tenant_status_change',
+      );
+    });
+    fireEvent.click(screen.getByText('Clear filters'));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenLastCalledWith('/api/platform/audit-logs?limit=100');
+    });
+    expect((screen.getByLabelText('Audit entries per page') as HTMLSelectElement).value).toBe('100');
+  });
 });
