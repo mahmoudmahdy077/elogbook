@@ -12,7 +12,8 @@ import {
   type PlatformAuditEntry,
 } from '@/lib/platform/audit-log';
 
-const PAGE_LIMIT = 25;
+const DEFAULT_PAGE_LIMIT = 25;
+const PAGE_LIMIT_OPTIONS = [25, 50, 100] as const;
 
 function formatTime(value: string): string {
   const d = new Date(value);
@@ -80,6 +81,7 @@ export default function PlatformAuditLogPanel({
   const [fromDraft, setFromDraft] = useState('');
   const [toDraft, setToDraft] = useState('');
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState<number>(DEFAULT_PAGE_LIMIT);
   const [hasNext, setHasNext] = useState(initialHasNext);
 
   const actionOptions = useMemo(() => {
@@ -116,11 +118,12 @@ export default function PlatformAuditLogPanel({
     nextFrom = from,
     nextTo = to,
     nextActor = actor,
+    nextLimit = limit,
   ) => {
     setLoading(true);
     setError(null);
     try {
-      const params = new URLSearchParams({ limit: String(PAGE_LIMIT) });
+      const params = new URLSearchParams({ limit: String(nextLimit) });
       if (nextAction) params.set('action', nextAction);
       if (nextResource) params.set('resource_type', nextResource);
       if (nextActor) params.set('actor_user_id', nextActor);
@@ -166,6 +169,15 @@ export default function PlatformAuditLogPanel({
     setActor(value);
     setPage(1);
     void load(1, action, resource, from, to, value);
+  };
+
+  const changeLimit = (value: number) => {
+    const nextLimit = (PAGE_LIMIT_OPTIONS as readonly number[]).includes(value)
+      ? value
+      : DEFAULT_PAGE_LIMIT;
+    setLimit(nextLimit);
+    setPage(1);
+    void load(1, action, resource, from, to, actor, nextLimit);
   };
 
   const applyDates = (event: FormEvent<HTMLFormElement>) => {
@@ -217,7 +229,7 @@ export default function PlatformAuditLogPanel({
       <div className="pf-panel-head">
         <h2 id="pf-audit-trail-title">Audit trail</h2>
         <p>
-          Platform actions, newest first, {PAGE_LIMIT} per page. Every platform change records its
+          Platform actions, newest first, {limit} per page. Every platform change records its
           actor and before/after state here; this view is read-only.
         </p>
       </div>
@@ -403,6 +415,22 @@ export default function PlatformAuditLogPanel({
         >
           Next page
         </button>
+        <label className="ml-auto flex items-center gap-2 text-xs text-text-secondary">
+          Per page
+          <select
+            aria-label="Audit entries per page"
+            value={limit}
+            onChange={(event) => changeLimit(Number(event.target.value))}
+            disabled={loading}
+            className="rounded border border-border bg-backdrop px-2 py-1 text-sm text-fg-primary"
+          >
+            {PAGE_LIMIT_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
     </section>
   );
