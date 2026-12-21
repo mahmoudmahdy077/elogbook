@@ -81,3 +81,31 @@ export function lifecycleErrorMessage(status: number, serverError?: string): str
   if (status === 404) return serverError ?? 'Tenant not found. Reload the page.';
   return serverError ?? 'Could not change tenant status. Nothing was saved.';
 }
+
+export interface TenantDirectoryRow {
+  name: string;
+  slug: string;
+  tenant_type: string;
+  status?: string | null;
+}
+
+/**
+ * Client-side directory filter for the platform tenants table: case-insensitive
+ * match on name, slug or type, plus an optional normalized status filter.
+ */
+export function filterTenants<T extends TenantDirectoryRow>(
+  tenants: T[],
+  filters: { query?: string; status?: TenantLifecycleStatus | '' },
+): T[] {
+  const query = (filters.query ?? '').trim().toLowerCase();
+  const status = filters.status ?? '';
+  return tenants.filter((tenant) => {
+    if (status && normalizeTenantStatus(tenant.status) !== status) return false;
+    if (!query) return true;
+    return (
+      tenant.name.toLowerCase().includes(query) ||
+      tenant.slug.toLowerCase().includes(query) ||
+      tenant.tenant_type.toLowerCase().includes(query)
+    );
+  });
+}

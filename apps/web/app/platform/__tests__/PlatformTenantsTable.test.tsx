@@ -77,4 +77,52 @@ describe('PlatformTenantsTable', () => {
       expect(screen.getByRole('status').textContent).toContain('Reload the page before trying again'),
     );
   });
+
+  it('filters tenants by search text and status without losing lifecycle actions', () => {
+    const tenants = [
+      TENANT,
+      {
+        ...TENANT,
+        id: 't2',
+        name: 'Nile Demo',
+        slug: 'nile-demo',
+        tenant_type: 'demo',
+        status: 'suspended',
+      },
+      {
+        ...TENANT,
+        id: 't3',
+        name: 'Old Archive',
+        slug: 'old-archive',
+        tenant_type: 'institution',
+        status: 'archived',
+      },
+    ];
+    render(<PlatformTenantsTable initialTenants={tenants} />);
+    expect(screen.getByText('Showing 3 of 3 tenants')).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Search tenants by name, slug or type'), {
+      target: { value: 'ortho' },
+    });
+    expect(screen.getByText('Showing 0 of 3 tenants')).toBeTruthy();
+    expect(screen.getByText('No tenants match these filters')).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Search tenants by name, slug or type'), {
+      target: { value: 'nile' },
+    });
+    expect(screen.getByText('Showing 1 of 3 tenants')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reactivate' })).toBeTruthy();
+    expect(screen.queryByText('Old Archive')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Search tenants by name, slug or type'), {
+      target: { value: '' },
+    });
+    fireEvent.change(screen.getByLabelText('Filter tenants by status'), {
+      target: { value: 'archived' },
+    });
+    expect(screen.getByText('Showing 1 of 3 tenants')).toBeTruthy();
+    expect(screen.getByText('Old Archive')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reactivate' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Suspend' })).toBeNull();
+  });
 });
