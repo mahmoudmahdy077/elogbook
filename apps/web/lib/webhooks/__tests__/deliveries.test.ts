@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
   ALL_DELIVERY_FILTERS,
+  MAX_DELIVERY_EXPORT_ROWS,
+  buildDeliveriesCsv,
   buildResponseExcerpt,
+  deliveriesExportHref,
   MAX_RESPONSE_EXCERPT_LENGTH,
   deliveryDateRangeBounds,
   deliveriesPageRange,
@@ -360,5 +363,165 @@ describe('webhook delivery response excerpt', () => {
     expect(parseDeliveryRow(row({ response_body: { raw: 'nope' } }))).not.toHaveProperty(
       'responseExcerpt',
     );
+  });
+});
+
+
+describe('webhook delivery CSV export helper', () => {
+  const parsed = (overrides: Record<string, unknown> = {}) => parseDeliveryRow(row(overrides))!;
+
+  it('builds a filter-preserving export href without page or unsupported params', () => {
+    expect(deliveriesExportHref('demo', ALL_DELIVERY_FILTERS)).toBe(
+      '/api/demo/admin/webhooks/deliveries/export',
+    );
+    expect(
+      deliveriesExportHref('demo', {
+        webhookId: WH,
+        onlyDeleted: false,
+        outcome: 'failed',
+        eventType: 'case.approved',
+        from: '2026-12-01',
+        to: '2026-12-18',
+      }),
+    ).toBe(
+      `/api/demo/admin/webhooks/deliveries/export?webhook=${WH}&result=failed&event=case.approved&from=2026-12-01&to=2026-12-18`,
+    );
+    expect(
+      deliveriesExportHref('demo', {
+        webhookId: null,
+        onlyDeleted: true,
+        outcome: 'all',
+        eventType: null,
+        from: 'bad',
+        to: '2026-12-18',
+      }),
+    ).toBe('/api/demo/admin/webhooks/deliveries/export?webhook=__deleted__&to=2026-12-18');
+    expect(deliveriesExportHref('tenant/a', ALL_DELIVERY_FILTERS)).toBe(
+      '/api/tenant%2Fa/admin/webhooks/deliveries/export',
+    );
+  });
+
+  it('documents the export row cap as 5000', () => {
+    expect(MAX_DELIVERY_EXPORT_ROWS).toBe(5000);
+  });
+
+  it('writes a header and one row per delivery with displayed metadata only', () => {
+    const csv = buildDeliveriesCsv(
+      [
+        parsed({
+          response_body: '{"ok":true,"note":"accepted"}',
+          completed_at: '2026-12-18T01:00:01.500Z',
+        }),
+      ],
+      [{ id: WH, description: 'Slack notifications' }],
+    );
+    const lines = csv.trimEnd().split('\n');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toBe(
+      'attempted_at,completed_at,event_type,webhook_id,webhook_name,result,succeeded,http_status,duration_ms,response_excerpt',
+    );
+    expect(lines[1]).toBe(
+      '2026-12-18T01:00:00.000Z,2026-12-18T01:00:01.500Z,case.approved,' +
+        `${WH},Slack notifications,Delivered (200),true,200,1500,"{""ok"":true,""note"":""accepted""}"`,
+    );
+  });
+
+  it('labels deleted or unnamed webhooks without exporting webhook URLs', () => {
+    const csv = buildDeliveriesCsv(
+      [parsed(), parsed({ id: '55555555-5555-4555-8555-555555555555', webhook_id: '66666666-6666-4666-8666-666666666666' })],
+      [{ id: WH, description: '', url: 'https://hooks.example.org/hook?token=supersecret' }],
+    );
+    expect(csv).not.toContain('supersecret');
+    expect(csv).not.toContain('hooks.example.org');
+    expect(csv.split('\n')[1]).toContain(`,${WH},,Delivered (200)`);
+    expect(csv.split('\n')[2]).toContain('Deleted webhook');
+  });
+
+  it('never exports request bodies, secrets or extra fields', () => {
+    const withExtras = {
+      ...parsed({ response_body: 'password=hunter2 Authorization: Bearer abc.def' }),
+      request_body: '{"secret":"request-secret"}',
+      secret: 'signing-secret',
+      url: 'https://example.org/?token=tok',
+    } as never;
+    const csv = buildDeliveriesCsv([withExtras]);
+    expect(csv).not.toContain('request-secret');
+    expect(csv).not.toContain('signing-secret');
+    expect(csv).not.toContain('hunter2');
+    expect(csv).not.toContain('abc.def');
+    expect(csv).not.toContain('token=tok');
+    expect(csv).toContain('[redacted]');
+  });
+
+  it('neutralises spreadsheet formula injection in every cell', () => {
+    const csv = buildDeliveriesCsv(
+      [
+        parsed({ event_type: '=cmd|calc!A1' }),
+        parsed({ id: ID2, event_type: '+1+1' }),
+        parsed({ id: '55555555-5555-4555-8555-555555555555', event_type: '-2-2' }),
+        parsed({ id: '66666666-6666-4666-8666-666666666666', event_type: '@SUM(A1)' }),
+        parsed({ id: '77777777-7777-4777-8777-777777777777', event_type: '\tTabbedEvent' }),
+        parsed({ id: '88888888-8888-4888-8888-888888888888', event_type: '\rCrevent' }),
+        parsed({ id: '99999999-9999-4999-8999-999999999999', event_type: '\nLfevent' }),
+        parsed({ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', event_type: 'plain' }),
+      ],
+      [
+        { id: WH, description: '=HYPERLINK("http://evil","x")' },
+        { id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', description: '\tleading-tab' },
+        { id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', description: '\rleading-cr' },
+        { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', description: '\nleading-lf' },
+      ],
+    );
+    const dataLines = csv.trimEnd().split('\n');
+    // = + - @ are neutralised in event_type cells (leading whitespace is trimmed by parseDeliveryRow).
+    expect(dataLines[1]).toContain("'=cmd|calc!A1");
+    expect(dataLines[1]).toContain(`'=HYPERLINK(`);
+    expect(dataLines[2]).toContain("'+1+1");
+    expect(dataLines[3]).toContain("'-2-2");
+    expect(dataLines[4]).toContain("'@SUM(A1)");
+    for (const line of dataLines.slice(1)) {
+      expect(line).not.toMatch(/(^|,)[=+@]/);
+    }
+    // Tab/CR/LF leading characters on untrimmed cells are also neutralised.
+    const tabCsv = buildDeliveriesCsv(
+      [parsed({ event_type: 'plain' })],
+      [{ id: WH, description: '\tleading-tab' }],
+    );
+    expect(tabCsv).toContain("'\tleading-tab");
+    const crCsv = buildDeliveriesCsv(
+      [parsed({ event_type: 'plain' })],
+      [{ id: WH, description: '\rleading-cr' }],
+    );
+    expect(crCsv).toContain("'\rleading-cr");
+    const lfCsv = buildDeliveriesCsv(
+      [parsed({ event_type: 'plain' })],
+      [{ id: WH, description: '\nleading-lf' }],
+    );
+    expect(lfCsv).toContain("'\nleading-lf");
+  });
+
+  it('quotes commas, quotes, CR and LF correctly and handles empty input', () => {
+    const csv = buildDeliveriesCsv(
+      [parsed({ event_type: 'case,with"quotes' })],
+      [{ id: WH, description: 'line1\r\nline2' }],
+    );
+    const lines = csv.trimEnd().split('\n');
+    expect(lines[1]).toContain('"case,with""quotes"');
+    expect(csv).toContain('"line1\r\nline2"');
+    expect(buildDeliveriesCsv([], [])).toBe(
+      'attempted_at,completed_at,event_type,webhook_id,webhook_name,result,succeeded,http_status,duration_ms,response_excerpt\n',
+    );
+  });
+
+  it('handles missing completion/status as blank cells and failed/no-response outcomes', () => {
+    const csv = buildDeliveriesCsv([
+      parsed({ status_code: null, succeeded: false, completed_at: null }),
+    ]);
+    const cells = csv.trimEnd().split('\n')[1].split(',');
+    expect(cells[1]).toBe('');
+    expect(cells[5]).toBe('No response');
+    expect(cells[6]).toBe('false');
+    expect(cells[7]).toBe('');
+    expect(cells[8]).toBe('');
   });
 });
