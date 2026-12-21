@@ -7,8 +7,11 @@ import AuditExportUI from '@/components/AuditExportUI';
 import { normalizeAuditDateRange } from '@/lib/audit/export-range';
 import { parseAuditExportFilters } from '@/lib/audit/export-filters';
 import { auditDatePresetRanges } from '@/lib/audit/date-presets';
-
-const PAGE_SIZE = 20;
+import {
+  AUDIT_PAGE_SIZE_OPTIONS,
+  DEFAULT_AUDIT_PAGE_SIZE,
+  parseAuditPageSize,
+} from '@/lib/audit/page-size';
 
 const ACTION_TYPES = [
   { value: '', label: 'All actions' },
@@ -84,6 +87,7 @@ export default async function AuditPage({
     resource_type?: string;
     user_id?: string;
     view?: 'all' | 'suspicious';
+    per_page?: string;
     export?: 'csv' | 'json';
   }>;
 }) {
@@ -91,6 +95,7 @@ export default async function AuditPage({
   const sp = await searchParams;
   const { page: pageStr, date_from, date_to, export: exportFormat } = sp;
   const page = Math.max(1, parseInt(pageStr || '1', 10) || 1);
+  const pageSize = parseAuditPageSize(sp.per_page);
   const auth = await getAuthContext();
 
   if (auth.tenant.slug !== tenantSlug) redirect('/login');
@@ -134,14 +139,14 @@ export default async function AuditPage({
   const filters = parsedFilters.filters;
 
   const supabase = await createServerSupabase();
-  const offset = (page - 1) * PAGE_SIZE;
+  const offset = (page - 1) * pageSize;
 
   let query = supabase
     .from('audit_logs')
     .select('*', { count: 'exact' })
     .eq('tenant_id', auth.profile.tenant_id)
     .order('created_at', { ascending: false })
-    .range(offset, offset + PAGE_SIZE - 1);
+    .range(offset, offset + pageSize - 1);
 
   if (filters.actionType) {
     query = query.eq('action', filters.actionType);
@@ -191,7 +196,7 @@ export default async function AuditPage({
     redirect(`/api/${tenantSlug}/audit/export?${apiParams.toString()}`);
   }
 
-  const totalPages = Math.ceil((count || 0) / PAGE_SIZE);
+  const totalPages = Math.ceil((count || 0) / pageSize);
 
   // Resolve actor ids to names for the table and the user filter. A failure
   // here must not break the audit page: fall back to short ids.
@@ -225,6 +230,7 @@ export default async function AuditPage({
   if (filters.actionType) filterParams.set('action_type', filters.actionType);
   if (filters.resourceType) filterParams.set('resource_type', filters.resourceType);
   if (filters.userId) filterParams.set('user_id', filters.userId);
+  if (pageSize !== DEFAULT_AUDIT_PAGE_SIZE) filterParams.set('per_page', String(pageSize));
 
   const allHref = filterParams.toString()
     ? `/${tenantSlug}/audit?${filterParams.toString()}`
@@ -250,11 +256,23 @@ export default async function AuditPage({
   if (filters.resourceType) presetBaseParams.set('resource_type', filters.resourceType);
   if (filters.userId) presetBaseParams.set('user_id', filters.userId);
   if (filters.view) presetBaseParams.set('view', filters.view);
+  if (pageSize !== DEFAULT_AUDIT_PAGE_SIZE) {
+    presetBaseParams.set('per_page', String(pageSize));
+  }
   const presetLinks = auditDatePresetRanges().map((preset) => {
     const params = new URLSearchParams(presetBaseParams);
     params.set('date_from', preset.from);
     params.set('date_to', preset.to);
     return { id: preset.id, label: preset.label, href: `/${tenantSlug}/audit?${params.toString()}` };
+  });
+
+  const perPageBaseParams = new URLSearchParams(filterParams);
+  perPageBaseParams.delete('per_page');
+  const perPageLinks = AUDIT_PAGE_SIZE_OPTIONS.map((size) => {
+    const params = new URLSearchParams(perPageBaseParams);
+    if (size !== DEFAULT_AUDIT_PAGE_SIZE) params.set('per_page', String(size));
+    const query = params.toString();
+    return { size, href: query ? `/${tenantSlug}/audit?${query}` : `/${tenantSlug}/audit` };
   });
 
   return (
@@ -331,6 +349,9 @@ export default async function AuditPage({
           </select>
         </div>
         {filters.view && <input type="hidden" name="view" value={filters.view} />}
+        {pageSize !== DEFAULT_AUDIT_PAGE_SIZE && (
+          <input type="hidden" name="per_page" value={pageSize} />
+        )}
         <div className="ex-filters__end">
           <button type="submit" className="ex-btn ex-btn--secondary">Filter</button>
           {hasActiveFilters && (
@@ -355,6 +376,21 @@ export default async function AuditPage({
         <p className="ex-note">No audit entries found.</p>
       ) : (
         <section className="br-sheet ex-table-sheet" aria-label="Audit log">
+          <div className="mb-2 flex flex-wrap items-center gap-2 text-xs" aria-label="Rows per page">
+            <span className="text-text-muted">Rows per page:</span>
+            {perPageLinks.map((option) => (
+              <Link
+                key={option.size}
+                href={option.href}
+                className={
+                  'ex-btn ' + (option.size === pageSize ? 'ex-btn--primary' : 'ex-btn--secondary')
+                }
+                aria-current={option.size === pageSize ? 'true' : undefined}
+              >
+                {option.size}
+              </Link>
+            ))}
+          </div>
           <div
             className="overflow-x-auto ex-scroll"
             tabIndex={0}

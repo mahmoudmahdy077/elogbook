@@ -4,6 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 const h = vi.hoisted(() => ({
   filters: [] as Array<[string, string, unknown]>,
+  ranges: [] as Array<[number, number]>,
+  logCount: null as number | null,
   fromCalls: 0,
   redirect: vi.fn(),
   tables: [] as string[],
@@ -36,7 +38,10 @@ vi.mock('@/lib/supabase/server', () => ({
       chain.eq = pass();
       chain.in = pass();
       chain.order = pass();
-      chain.range = pass();
+      chain.range = vi.fn((from: number, to: number) => {
+        h.ranges.push([from, to]);
+        return chain;
+      });
       chain.limit = pass();
       chain.gte = vi.fn((col: string, val: unknown) => {
         h.filters.push(['gte', col, val]);
@@ -50,7 +55,7 @@ vi.mock('@/lib/supabase/server', () => ({
         Promise.resolve(
           table === 'profiles'
             ? { data: h.memberRows, error: null }
-            : { data: h.logRows, error: null, count: h.logRows.length },
+            : { data: h.logRows, error: null, count: h.logCount ?? h.logRows.length },
         ).then(resolve);
       return chain;
     };
@@ -78,6 +83,8 @@ function renderPage(searchParams: Record<string, string> = {}) {
 describe('AuditPage date range filters', () => {
   beforeEach(() => {
     h.filters.length = 0;
+    h.ranges.length = 0;
+    h.logCount = null;
     h.fromCalls = 0;
     h.redirect.mockClear();
     h.tables.length = 0;
@@ -255,5 +262,47 @@ describe('AuditPage date range filters', () => {
     expect(html).toContain('webhook_create (current filter)');
     expect(html).toContain('value="tenant_webhooks" selected=""');
     expect(html).toContain('tenant_webhooks (current filter)');
+  });
+
+  it('honours a whitelisted per_page value and falls back for invalid ones', async () => {
+    await renderPage({ page: '2', per_page: '50' });
+    expect(h.ranges).toContainEqual([50, 99]);
+
+    h.ranges.length = 0;
+    await renderPage({ per_page: '500' });
+    expect(h.ranges).toContainEqual([0, 19]);
+  });
+
+  it('keeps the chosen page size in pagination, filter and preset links', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-21T12:00:00.000Z'));
+    try {
+      h.logRows = [
+        {
+          id: 'log-1',
+          created_at: '2026-12-20T00:00:00.000Z',
+          action: 'audit_export',
+          resource_type: 'audit',
+          resource_id: null,
+          user_id: null,
+          ip_address: null,
+        },
+      ];
+      h.logCount = 120;
+      const html = renderToStaticMarkup(
+        (await renderPage({ per_page: '50', action_type: 'audit_export' })) as ReactElement,
+      );
+      expect(html).toContain('Rows per page');
+      expect(html).toContain('name="per_page" value="50"');
+      expect(html).toContain(
+        'href="/demo/audit?page=2&amp;action_type=audit_export&amp;per_page=50"',
+      );
+      expect(html).toContain(
+        'href="/demo/audit?action_type=audit_export&amp;per_page=50&amp;date_from=2026-12-15&amp;date_to=2026-12-21"',
+      );
+      expect(html).toContain('href="/demo/audit?action_type=audit_export"');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
