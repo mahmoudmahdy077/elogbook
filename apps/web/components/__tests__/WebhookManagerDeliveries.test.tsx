@@ -295,4 +295,38 @@ describe('WebhookManager recent deliveries', () => {
       '/demo/admin/webhooks?from=2026-12-01&to=2026-12-18&page=3',
     );
   });
+
+  it('renders an Export CSV link carrying the active filters (no page param)', () => {
+    const { rerender } = render(
+      <WebhookManager
+        tenantSlug="demo"
+        initialWebhooks={[baseWebhook]}
+        recentDeliveries={deliveries}
+        recentDeliveriesPage={3}
+      />,
+    );
+    const link = screen.getByRole('link', { name: 'Export CSV' });
+    expect(link.getAttribute('href')).toBe('/api/demo/admin/webhooks/deliveries/export');
+    expect(link.getAttribute('title')).toContain('5,000');
+
+    rerender(
+      <WebhookManager
+        tenantSlug="demo"
+        initialWebhooks={[baseWebhook]}
+        recentDeliveries={deliveries.slice(0, 1)}
+        recentDeliveriesPage={2}
+        deliveryFilters={{
+          webhookId: null,
+          onlyDeleted: true,
+          outcome: 'failed',
+          eventType: 'case.approved',
+          from: '2026-12-01',
+          to: '2026-12-18',
+        }}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Export CSV' }).getAttribute('href')).toBe(
+      '/api/demo/admin/webhooks/deliveries/export?webhook=__deleted__&result=failed&event=case.approved&from=2026-12-01&to=2026-12-18',
+    );
+  });
 });

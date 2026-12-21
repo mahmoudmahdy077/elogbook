@@ -331,3 +331,98 @@ export function deliveryEventOptions(
   if (selected && selected.trim()) events.add(selected.trim());
   return Array.from(events).sort();
 }
+
+
+/** Maximum rows included in one delivery-history CSV export (newest first). */
+export const MAX_DELIVERY_EXPORT_ROWS = 5000;
+
+/** Columns exported for delivery history: displayed metadata only, never request bodies or URLs. */
+export const DELIVERY_CSV_HEADERS = [
+  'attempted_at',
+  'completed_at',
+  'event_type',
+  'webhook_id',
+  'webhook_name',
+  'result',
+  'succeeded',
+  'http_status',
+  'duration_ms',
+  'response_excerpt',
+] as const;
+
+/**
+ * URL for the read-only delivery-history CSV export. Carries the applied
+ * filters so the download matches the filtered view across all pages; the
+ * page number is intentionally not forwarded because the export covers every
+ * matching row (up to MAX_DELIVERY_EXPORT_ROWS).
+ */
+export function deliveriesExportHref(
+  tenantSlug: string,
+  query: DeliveryHistoryQuery,
+): string {
+  const params = new URLSearchParams();
+  if (query.onlyDeleted) params.set('webhook', DELETED_WEBHOOK_FILTER);
+  else if (query.webhookId) params.set('webhook', query.webhookId);
+  if (query.outcome && query.outcome !== 'all') params.set('result', query.outcome);
+  if (query.eventType) params.set('event', query.eventType);
+  if (isValidDateOnly(query.from)) params.set('from', query.from);
+  if (isValidDateOnly(query.to)) params.set('to', query.to);
+  const queryString = params.toString();
+  const base = `/api/${encodeURIComponent(tenantSlug)}/admin/webhooks/deliveries/export`;
+  return queryString ? `${base}?${queryString}` : base;
+}
+
+/** CSV cell escaping with spreadsheet formula-injection neutralisation. */
+function csvCell(value: unknown): string {
+  let s = value === null || value === undefined ? '' : String(value);
+  if (/^[=+\-@\t\r\n]/.test(s)) s = "'" + s;
+  if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+
+/**
+ * Render parsed delivery attempts as CSV. Only fields already shown in the
+ * admin deliveries table are exported (plus a duration derived from the two
+ * timestamps); request bodies, webhook URLs and secrets are never included.
+ * Webhook URLs are deliberately excluded because they can carry tokens; only
+ * the admin-entered description is used as the webhook name.
+ */
+export function buildDeliveriesCsv(
+  deliveries: RecentWebhookDelivery[],
+  webhooks?: Array<{ id?: unknown; description?: unknown; [key: string]: unknown }> | null,
+): string {
+  const names = new Map<string, string>();
+  for (const webhook of webhooks ?? []) {
+    if (!webhook || typeof webhook.id !== 'string') continue;
+    names.set(
+      webhook.id,
+      typeof webhook.description === 'string' ? webhook.description : '',
+    );
+  }
+
+  const lines = [DELIVERY_CSV_HEADERS.join(',')];
+  for (const delivery of deliveries) {
+    const isKnown = names.has(delivery.webhookId);
+    const webhookName = isKnown ? names.get(delivery.webhookId) : 'Deleted webhook';
+    const attemptedMs = new Date(delivery.attemptedAt).getTime();
+    const completedMs = delivery.completedAt ? new Date(delivery.completedAt).getTime() : null;
+    const durationMs =
+      completedMs !== null && Number.isFinite(completedMs) && Number.isFinite(attemptedMs) && completedMs >= attemptedMs
+        ? completedMs - attemptedMs
+        : null;
+    const values: Record<(typeof DELIVERY_CSV_HEADERS)[number], unknown> = {
+      attempted_at: delivery.attemptedAt,
+      completed_at: delivery.completedAt,
+      event_type: delivery.eventType,
+      webhook_id: delivery.webhookId,
+      webhook_name: webhookName,
+      result: deliveryOutcomeLabel(delivery),
+      succeeded: delivery.succeeded,
+      http_status: delivery.statusCode,
+      duration_ms: durationMs,
+      response_excerpt: delivery.responseExcerpt ?? '',
+    };
+    lines.push(DELIVERY_CSV_HEADERS.map((header) => csvCell(values[header])).join(','));
+  }
+  return lines.join('\n') + '\n';
+}

@@ -6,6 +6,8 @@ import ErrorDisplay from '@/components/ErrorDisplay';
 import {
   ALL_DELIVERY_FILTERS,
   DELETED_WEBHOOK_FILTER,
+  MAX_DELIVERY_EXPORT_ROWS,
+  deliveriesExportHref,
   deliveryOutcomeClass,
   deliveryOutcomeLabel,
   hasDeliveryFilters,
@@ -629,7 +631,16 @@ export default function WebhookManager({
 
       {/* ── Recent Deliveries ── */}
       <section aria-labelledby="recent-deliveries-title" className="bg-surface-solid rounded-2xl border border-border p-5">
-        <h3 id="recent-deliveries-title" className="text-base font-semibold">Recent deliveries</h3>
+        <div className="flex items-center justify-between gap-3">
+          <h3 id="recent-deliveries-title" className="text-base font-semibold">Recent deliveries</h3>
+          <a
+            href={deliveriesExportHref(tenantSlug, deliveryFilters)}
+            title={`Download the matching delivery history as CSV (up to ${MAX_DELIVERY_EXPORT_ROWS.toLocaleString('en-US')} rows, newest first)`}
+            className="text-xs text-fg-primary hover:underline"
+          >
+            Export CSV
+          </a>
+        </div>
         <p className="text-xs text-text-muted mt-1 mb-3">
           {deliveriesFiltered
             ? recentDeliveriesPage > 1
