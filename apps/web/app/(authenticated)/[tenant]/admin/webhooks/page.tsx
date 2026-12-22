@@ -10,6 +10,7 @@ import {
   deliveryDateRangeBounds,
   deliveriesPageRange,
   deliveryEventOptions,
+  deliveryPresetLinks,
   parseDeliveryHistoryParams,
   summarizeRecentDeliveries,
   RECENT_DELIVERIES_PAGE_SIZE,
@@ -169,6 +170,9 @@ export default async function AdminWebhooksPage({
     recentDeliveries,
     deliveriesQuery.eventType,
   );
+  // Server-rendered preset links match the audit trail quick ranges: computed
+  // once on the server so the UTC "today" is stable across hydration.
+  const presetLinks = deliveryPresetLinks(tenantSlug, deliveriesQuery);
 
   return (
     <div>
@@ -197,6 +201,7 @@ export default async function AdminWebhooksPage({
           to: deliveriesQuery.to,
         }}
         deliveryEventOptions={availableDeliveryEvents}
+        deliveryPresetLinks={presetLinks}
       />
     </div>
   );

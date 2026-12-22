@@ -208,6 +208,81 @@ export function isValidDateOnly(value: unknown): value is string {
 }
 
 /**
+ * Quick UTC day ranges for the admin Webhooks delivery history date filter.
+ *
+ * Dates are date-only YYYY-MM-DD strings, matching the page and API date
+ * inputs (which expand them to UTC day boundaries). "Last 7 days" includes
+ * today plus the previous 6 UTC days.
+ */
+
+export const DELIVERY_DATE_PRESET_DEFS = [
+  { id: 'last7', label: 'Last 7 days', days: 7 },
+  { id: 'last30', label: 'Last 30 days', days: 30 },
+] as const;
+
+export type DeliveryDatePresetId = (typeof DELIVERY_DATE_PRESET_DEFS)[number]['id'];
+
+const DELIVERY_PRESET_DAYS: Record<DeliveryDatePresetId, number> = { last7: 7, last30: 30 };
+
+export function deliveryPresetDateRange(
+  preset: DeliveryDatePresetId,
+  now: Date = new Date(),
+): { from: string; to: string } {
+  if (!Number.isFinite(now.getTime())) {
+    throw new RangeError('deliveryPresetDateRange requires a valid Date.');
+  }
+  const days = DELIVERY_PRESET_DAYS[preset];
+  const toDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const fromDate = new Date(toDate.getTime());
+  fromDate.setUTCDate(toDate.getUTCDate() - (days - 1));
+  return {
+    from: fromDate.toISOString().slice(0, 10),
+    to: toDate.toISOString().slice(0, 10),
+  };
+}
+
+export function deliveryDatePresetRanges(
+  now: Date = new Date(),
+): Array<{ id: DeliveryDatePresetId; label: string; from: string; to: string }> {
+  return DELIVERY_DATE_PRESET_DEFS.map((preset) => ({
+    id: preset.id,
+    label: preset.label,
+    ...deliveryPresetDateRange(preset.id, now),
+  }));
+}
+
+export interface DeliveryDatePresetLink {
+  id: DeliveryDatePresetId;
+  label: string;
+  from: string;
+  to: string;
+  href: string;
+}
+
+/**
+ * Preset links for the admin Webhooks history filter: override the date range,
+ * keep the other active filters, and reset pagination to page 1 (which omits
+ * the `page` query parameter).
+ */
+export function deliveryPresetLinks(
+  tenantSlug: string,
+  query: DeliveryHistoryQuery,
+  now: Date = new Date(),
+): DeliveryDatePresetLink[] {
+  return deliveryDatePresetRanges(now).map((preset) => ({
+    id: preset.id,
+    label: preset.label,
+    from: preset.from,
+    to: preset.to,
+    href: webhooksHistoryHref(
+      tenantSlug,
+      { ...query, from: preset.from, to: preset.to },
+      1,
+    ),
+  }));
+}
+
+/**
  * Convert inclusive YYYY-MM-DD URL dates to UTC timestamp bounds for the
  * attempted_at column. Invalid dates are ignored; an inverted range yields
  * both bounds and therefore honestly matches no rows.

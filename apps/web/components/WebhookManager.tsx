@@ -10,8 +10,10 @@ import {
   deliveriesExportHref,
   deliveryOutcomeClass,
   deliveryOutcomeLabel,
+  deliveryPresetLinks as buildDeliveryPresetLinks,
   hasDeliveryFilters,
   webhooksHistoryHref,
+  type DeliveryDatePresetLink,
   type DeliveryHistoryQuery,
   type RecentWebhookDelivery,
 } from '@/lib/webhooks/deliveries';
@@ -48,6 +50,7 @@ interface WebhookManagerProps {
   recentDeliveriesHasNext?: boolean;
   deliveryFilters?: DeliveryHistoryQuery;
   deliveryEventOptions?: string[];
+  deliveryPresetLinks?: DeliveryDatePresetLink[];
 }
 
 export default function WebhookManager({
@@ -59,6 +62,7 @@ export default function WebhookManager({
   recentDeliveriesHasNext = false,
   deliveryFilters = ALL_DELIVERY_FILTERS,
   deliveryEventOptions = [],
+  deliveryPresetLinks: presetLinksProp,
 }: WebhookManagerProps) {
   const router = useRouter();
   const [webhooks, setWebhooks] = useState<Webhook[]>(initialWebhooks);
@@ -74,6 +78,7 @@ export default function WebhookManager({
       ? [deliveryFilters.eventType]
       : [];
   const webhooksBaseHref = webhooksHistoryHref(tenantSlug, ALL_DELIVERY_FILTERS);
+  const presetLinks = presetLinksProp ?? buildDeliveryPresetLinks(tenantSlug, deliveryFilters);
 
   // Form state
   const [showForm, setShowForm] = useState(false);
@@ -656,6 +661,18 @@ export default function WebhookManager({
           <p className="text-sm text-text-muted">No deliveries recorded yet.</p>
         ) : (
           <>
+            <div className="mb-3 flex flex-wrap items-center gap-2 text-xs" aria-label="Quick date ranges">
+              <span className="text-text-muted">Quick range (UTC):</span>
+              {presetLinks.map((preset) => (
+                <a
+                  key={preset.id}
+                  href={preset.href}
+                  className="rounded-full border border-border px-3 py-1 text-xs font-medium text-text-secondary hover:bg-neutral-dark transition-colors"
+                >
+                  {preset.label}
+                </a>
+              ))}
+            </div>
             <form
               method="get"
               action={webhooksBaseHref}
