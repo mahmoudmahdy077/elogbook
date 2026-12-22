@@ -6,6 +6,7 @@ import Link from 'next/link';
 import ErrorDisplay from '@/components/ErrorDisplay';
 import EmptyState from '@/components/EmptyState';
 import MilestonesMatrix, { type MilestoneDefinitionRow } from '@/components/MilestonesMatrix';
+import MilestoneResidentFilter from '@/components/MilestoneResidentFilter';
 
 const ALLOWED_ROLES = ['director', 'institution_admin', 'admin'];
 
@@ -166,24 +167,11 @@ export default async function MilestonesPage({
         <div className="flex items-center gap-3 flex-wrap">
           {/* Resident filter for directors */}
           {isDirectorPlus && residents.length > 0 && (
-            <select
-              value={residentFilter ?? ''}
-              onChange={(e) => {
-                const val = e.target.value;
-                const params = new URLSearchParams();
-                if (val) params.set('resident', val);
-                window.location.href = `/${tenantSlug}/milestones${params.toString() ? '?' + params.toString() : ''}`;
-              }}
-              className="rounded-xl bg-surface-solid border border-border p-2.5 text-sm"
-              aria-label="Select resident"
-            >
-              <option value="">Select a Resident</option>
-              {residents.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.full_name}
-                </option>
-              ))}
-            </select>
+            <MilestoneResidentFilter
+              tenantSlug={tenantSlug}
+              residents={residents}
+              selectedResidentId={residentFilter ?? ''}
+            />
           )}
 
           <Link

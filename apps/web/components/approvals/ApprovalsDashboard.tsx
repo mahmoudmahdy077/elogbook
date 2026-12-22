@@ -81,6 +81,13 @@ export default function ApprovalsDashboard({ tenantId, tenantSlug }: Props) {
   const [previewEntryId, setPreviewEntryId] = useState<string | null>(null);
   const [supabase] = useState(() => createClient());
   const mountedRef = useRef(true);
+  // React StrictMode mounts, cleans up, and remounts effects in development.
+  // The cleanup flips mountedRef to false; restore it on mount so the second
+  // fetch is not discarded and the queue does not stay on "Loading...".
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
   const reduceMotion = useReducedMotion();
   const { show } = useToast();
 
@@ -141,10 +148,6 @@ export default function ApprovalsDashboard({ tenantId, tenantSlug }: Props) {
     }
     fetchPending();
   };
-
-  useEffect(() => {
-    return () => { mountedRef.current = false; };
-  }, []);
 
   const fetchPending = useCallback(async () => {
     setLoading(true);
