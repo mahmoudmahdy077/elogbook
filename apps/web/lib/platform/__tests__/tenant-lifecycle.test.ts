@@ -6,6 +6,7 @@ import {
   lifecycleErrorMessage,
   normalizeTenantStatus,
   requiresLifecycleReason,
+  filterTenants,
 } from '../tenant-lifecycle';
 
 describe('tenant lifecycle helper', () => {
@@ -109,5 +110,26 @@ describe('tenant lifecycle helper', () => {
     expect(lifecycleErrorMessage(403)).toContain('Platform operator access is required');
     expect(lifecycleErrorMessage(404)).toContain('Tenant not found');
     expect(lifecycleErrorMessage(500, 'database down')).toBe('database down');
+  });
+
+  it('filters tenants by case-insensitive name/slug/type query and normalized status', () => {
+    const rows = [
+      { name: 'Cairo Ortho Institute', slug: 'cairo-ortho', tenant_type: 'institution', status: 'active' },
+      { name: 'Nile Demo', slug: 'nile-demo', tenant_type: 'demo', status: 'suspended' },
+      { name: 'Legacy Archive', slug: 'legacy', tenant_type: 'institution', status: null },
+    ];
+    expect(filterTenants(rows, { query: 'ORTHO' }).map((r) => r.slug)).toEqual(['cairo-ortho']);
+    expect(filterTenants(rows, { query: 'demo' }).map((r) => r.slug)).toEqual(['nile-demo']);
+    expect(filterTenants(rows, { query: 'institution' }).map((r) => r.slug)).toEqual([
+      'cairo-ortho',
+      'legacy',
+    ]);
+    expect(filterTenants(rows, { status: 'suspended' }).map((r) => r.slug)).toEqual(['nile-demo']);
+    expect(filterTenants(rows, { status: 'active' }).map((r) => r.slug)).toEqual([
+      'cairo-ortho',
+      'legacy',
+    ]);
+    expect(filterTenants(rows, { query: 'nile', status: 'active' })).toEqual([]);
+    expect(filterTenants(rows, { query: '  ', status: '' })).toHaveLength(3);
   });
 });

@@ -1,11 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   buildTenantStatusRequest,
   checkLifecycleInput,
   lifecycleActionsFor,
   lifecycleErrorMessage,
+  filterTenants,
+  TENANT_LIFECYCLE_STATUSES,
   normalizeTenantStatus,
   type TenantLifecycleStatus,
 } from '@/lib/platform/tenant-lifecycle';
@@ -41,7 +43,13 @@ export default function PlatformTenantsTable({
   const [archiveConfirmation, setArchiveConfirmation] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<TenantLifecycleStatus | ''>('');
 
+  const visibleTenants = useMemo(
+    () => filterTenants(tenants, { query, status: statusFilter }),
+    [tenants, query, statusFilter],
+  );
   const selected = pending ? tenants.find((t) => t.id === pending.id) ?? null : null;
 
   const openAction = (id: string, to: TenantLifecycleStatus) => {
@@ -145,6 +153,40 @@ export default function PlatformTenantsTable({
             reactivate or archive a tenant below; every change is confirmed and audited.
           </p>
         </div>
+        <div className="mb-3 flex flex-wrap items-end gap-2">
+          <label className="flex flex-col gap-1 text-xs text-text-secondary">
+            Search tenants
+            <input
+              type="search"
+              aria-label="Search tenants by name, slug or type"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Name, slug or type"
+              className="pf-input"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-text-secondary">
+            Status
+            <select
+              aria-label="Filter tenants by status"
+              value={statusFilter}
+              onChange={(event) =>
+                setStatusFilter(event.target.value as TenantLifecycleStatus | '')
+              }
+              className="pf-input"
+            >
+              <option value="">All statuses</option>
+              {TENANT_LIFECYCLE_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="pf-note">
+            Showing {visibleTenants.length} of {tenants.length} tenants
+          </p>
+        </div>
         <div className="pf-table-wrap">
           <table className="pf-table pf-table--tenants">
             <caption className="sr-only">Tenants on this installation</caption>
@@ -159,7 +201,7 @@ export default function PlatformTenantsTable({
               </tr>
             </thead>
             <tbody>
-              {tenants.map((t) => {
+              {visibleTenants.map((t) => {
                 const status = normalizeTenantStatus(t.status);
                 const actions = lifecycleActionsFor(status);
                 return (
@@ -202,6 +244,18 @@ export default function PlatformTenantsTable({
                     <div className="pf-empty">
                       <p className="pf-empty__title">No tenants yet</p>
                       <p className="pf-empty__body">Create the first tenant below.</p>
+                    </div>
+                  </td>
+                </tr>
+              )}
+              {tenants.length > 0 && visibleTenants.length === 0 && !loadError && (
+                <tr>
+                  <td colSpan={6}>
+                    <div className="pf-empty">
+                      <p className="pf-empty__title">No tenants match these filters</p>
+                      <p className="pf-empty__body">
+                        Try a different search term or status, or clear the filters above.
+                      </p>
                     </div>
                   </td>
                 </tr>
