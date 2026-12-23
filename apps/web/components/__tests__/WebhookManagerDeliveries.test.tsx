@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import WebhookManager from '../WebhookManager';
+import { deliveryPresetLinks } from '@/lib/webhooks/deliveries';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
@@ -328,5 +329,57 @@ describe('WebhookManager recent deliveries', () => {
     expect(screen.getByRole('link', { name: 'Export CSV' }).getAttribute('href')).toBe(
       '/api/demo/admin/webhooks/deliveries/export?webhook=__deleted__&result=failed&event=case.approved&from=2026-12-01&to=2026-12-18',
     );
+  });
+
+  it('renders quick UTC date preset links that preserve filters and reset the page', () => {
+    const filters = {
+      webhookId: WH,
+      onlyDeleted: false,
+      outcome: 'failed' as const,
+      eventType: 'case.approved',
+      from: '2026-01-01',
+      to: '2026-01-31',
+    };
+    const presetLinks = deliveryPresetLinks('demo', filters, new Date('2026-12-21T12:00:00.000Z'));
+    render(
+      <WebhookManager
+        tenantSlug="demo"
+        initialWebhooks={[baseWebhook]}
+        recentDeliveries={deliveries.slice(0, 1)}
+        recentDeliveriesPage={3}
+        recentDeliveriesHasNext
+        deliveryFilters={filters}
+        deliveryPresetLinks={presetLinks}
+      />,
+    );
+    const ranges = screen.getByLabelText('Quick date ranges');
+    expect(ranges.textContent).toContain('Quick range (UTC):');
+    expect(screen.getByRole('link', { name: 'Last 7 days' }).getAttribute('href')).toBe(
+      `/demo/admin/webhooks?webhook=${WH}&result=failed&event=case.approved&from=2026-12-15&to=2026-12-21`,
+    );
+    expect(screen.getByRole('link', { name: 'Last 30 days' }).getAttribute('href')).toBe(
+      `/demo/admin/webhooks?webhook=${WH}&result=failed&event=case.approved&from=2026-11-22&to=2026-12-21`,
+    );
+    expect(screen.getByRole('link', { name: 'Last 7 days' }).getAttribute('href')).not.toContain('page=');
+    // Existing form inputs and clear behaviour are unchanged.
+    expect((screen.getByLabelText('Filter from date') as HTMLInputElement).value).toBe('2026-01-01');
+    expect((screen.getByLabelText('Filter to date') as HTMLInputElement).value).toBe('2026-01-31');
+    expect(screen.getByRole('link', { name: 'Clear filters' }).getAttribute('href')).toBe(
+      '/demo/admin/webhooks',
+    );
+  });
+
+  it('computes preset links itself when the server prop is omitted', () => {
+    render(
+      <WebhookManager
+        tenantSlug="demo"
+        initialWebhooks={[baseWebhook]}
+        recentDeliveries={deliveries.slice(0, 1)}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Last 7 days' }).getAttribute('href')).toMatch(
+      /^\/demo\/admin\/webhooks\?from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}$/,
+    );
+    expect(screen.getByRole('link', { name: 'Last 30 days' })).toBeTruthy();
   });
 });
