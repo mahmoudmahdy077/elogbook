@@ -1,5 +1,12 @@
 'use client';
 
+import {
+  averageApprovalRate,
+  decidedApprovalMonths,
+  formatApprovalRate,
+  type MonthlyApprovalRate,
+} from '@/lib/analytics/approval-rate';
+
 /* ===================================================================
  * Types
  * =================================================================== */
@@ -22,16 +29,11 @@ interface SupervisorRow {
   rejected: number;
 }
 
-interface MonthlyRate {
-  month: string;
-  rate: number;
-}
-
 interface AnalyticsData {
   monthlyVolume: MonthlyVolume[];
   specialtyBreakdown: SpecialtyCount[];
   supervisorWorkload: SupervisorRow[];
-  monthlyApprovalRate: MonthlyRate[];
+  monthlyApprovalRate: MonthlyApprovalRate[];
 }
 
 /* ===================================================================
@@ -339,15 +341,20 @@ function SupervisorTable({ data }: { data: SupervisorRow[] }) {
  * 4. Trend Sparkline — monthly approval rate
  * =================================================================== */
 
-function ApprovalSparkline({ data }: { data: MonthlyRate[] }) {
-  const width = 320;
-  const height = 48;
-  const padding = 4;
-  const innerW = width - padding * 2;
-  const innerH = height - padding * 2;
-  const maxRate = Math.max(0.01, ...data.map((d) => d.rate));
+function ApprovalSparkline({ data }: { data: MonthlyApprovalRate[] }) {
+  const decided = decidedApprovalMonths(data);
+  const avgRate = averageApprovalRate(data);
+  const displayRate = formatApprovalRate(avgRate);
 
-  if (data.length < 2) {
+  if (decided.length === 0) {
+    return (
+      <div className="flex items-center justify-center h-12 text-xs text-text-muted">
+        <p>No approval decisions yet</p>
+      </div>
+    );
+  }
+
+  if (decided.length < 2) {
     return (
       <div className="flex items-center justify-center h-12 text-xs text-text-muted">
         <p>Insufficient data for trend</p>
@@ -355,8 +362,15 @@ function ApprovalSparkline({ data }: { data: MonthlyRate[] }) {
     );
   }
 
-  const points = data.map((d, i) => {
-    const x = padding + (i / Math.max(data.length - 1, 1)) * innerW;
+  const width = 320;
+  const height = 48;
+  const padding = 4;
+  const innerW = width - padding * 2;
+  const innerH = height - padding * 2;
+  const maxRate = Math.max(0.01, ...decided.map((d) => d.rate));
+
+  const points = decided.map((d, i) => {
+    const x = padding + (i / Math.max(decided.length - 1, 1)) * innerW;
     const y = padding + innerH - (d.rate / maxRate) * innerH;
     return `${x},${y}`;
   });
@@ -368,10 +382,6 @@ function ApprovalSparkline({ data }: { data: MonthlyRate[] }) {
     points.map((p) => `L${p}`).join(' ') +
     ` L${padding + innerW},${padding + innerH} Z`;
 
-  const avgRate =
-    data.reduce((s, d) => s + d.rate, 0) / Math.max(data.length, 1);
-  const displayRate = `${(avgRate * 100).toFixed(0)}%`;
-
   return (
     <div className="flex items-end gap-4">
       <svg
@@ -379,10 +389,10 @@ function ApprovalSparkline({ data }: { data: MonthlyRate[] }) {
         height={height}
         viewBox={`0 0 ${width} ${height}`}
         role="img"
-        aria-label={`Monthly approval rate trend, average ${displayRate}`}
+        aria-label={`Monthly approval rate trend, average ${displayRate} across ${decided.length} months with decisions`}
         className="shrink-0"
       >
-        <title>Monthly approval rate: {displayRate} average</title>
+        <title>Monthly approval rate: {displayRate} average over {decided.length} months with decisions</title>
         {/* Area fill */}
         <path d={areaPath} fill="#34C759" opacity={0.12} />
         {/* Line */}
@@ -395,8 +405,8 @@ function ApprovalSparkline({ data }: { data: MonthlyRate[] }) {
           strokeLinejoin="round"
         />
         {/* Dots */}
-        {data.map((d, i) => {
-          const x = padding + (i / Math.max(data.length - 1, 1)) * innerW;
+        {decided.map((d, i) => {
+          const x = padding + (i / Math.max(decided.length - 1, 1)) * innerW;
           const y = padding + innerH - (d.rate / maxRate) * innerH;
           return (
             <circle
@@ -461,6 +471,7 @@ export default function AnalyticsDashboard({
   data: AnalyticsData;
 }) {
   const { monthlyVolume, specialtyBreakdown, supervisorWorkload, monthlyApprovalRate } = data;
+  const decidedMonths = decidedApprovalMonths(monthlyApprovalRate);
 
   const totalCases = monthlyVolume.reduce((s, d) => s + d.count, 0);
   const avgMonthly = Math.round(totalCases / Math.max(monthlyVolume.length, 1));
@@ -518,7 +529,7 @@ export default function AnalyticsDashboard({
           <ApprovalSparkline data={monthlyApprovalRate} />
           {/* Mini legend */}
           <div className="mt-4 space-y-1.5 text-xs text-text-muted">
-            {monthlyApprovalRate.filter((d) => d.rate > 0).slice(-3).map((d) => (
+            {decidedMonths.slice(-3).map((d) => (
               <div
                 key={d.month}
                 className="flex items-center justify-between"
@@ -529,9 +540,9 @@ export default function AnalyticsDashboard({
                 </span>
               </div>
             ))}
-            {monthlyApprovalRate.filter((d) => d.rate > 0).length > 3 && (
+            {decidedMonths.length > 3 && (
               <p className="pt-1 text-[10px] text-text-muted">
-                +{monthlyApprovalRate.filter((d) => d.rate > 0).length - 3} more months
+                +{decidedMonths.length - 3} more months
               </p>
             )}
           </div>
