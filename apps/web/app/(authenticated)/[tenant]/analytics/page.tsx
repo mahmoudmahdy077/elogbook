@@ -6,7 +6,7 @@ import AnalyticsDashboard from '@/components/AnalyticsDashboard';
 interface AnalyticsRpcResult {
   monthly_volume: { month: string; count: number }[];
   specialty_breakdown: { specialty: string; count: number }[];
-  monthly_approval_rate: { month: string; rate: number }[];
+  monthly_approval_rate: { month: string; rate: number | null }[];
   supervisor_workload: {
     supervisor_id: string;
     pending: number;
