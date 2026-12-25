@@ -1,15 +1,20 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { requirePlatformAdmin } from '@/lib/supabase/require-platform-admin';
-import { createServiceRoleClient } from '@/lib/supabase/admin';
 
 export const runtime = 'nodejs';
 
 const LIFECYCLE_STATUSES = ['active', 'suspended', 'archived'] as const;
+const MAX_REASON_LENGTH = 300;
 
 /**
- * Platform tenant lifecycle (T18). Suspend/reactivate/archive with audit
- * and optimistic concurrency (expectedUpdatedAt mismatch → 409).
+ * Platform tenant lifecycle (T18). Suspend/reactivate/archive with
+ * transactional platform audit and optimistic concurrency
+ * (expectedUpdatedAt mismatch → 409).
+ *
+ * The SECURITY DEFINER RPC re-checks active platform-admin authority,
+ * updates the tenant, and writes the platform_audit_logs row in one
+ * transaction; an audit failure rolls the change back (fail closed).
  * Suspension takes effect in guarded routes immediately; row-level
  * enforcement across direct REST/RPC/Storage is T18-full work predicated
  * on the status column this ticket's migration adds.
@@ -19,8 +24,8 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-
-  const platform = await requirePlatformAdmin(await createServerSupabase());
+  const supabase = await createServerSupabase();
+  const platform = await requirePlatformAdmin(supabase);
   if (!platform.ok) {
     return NextResponse.json({ error: platform.error }, { status: platform.status });
   }
@@ -40,67 +45,71 @@ export async function POST(
     );
   }
 
-  const adminClient = createServiceRoleClient();
-  const { data: tenant } = await adminClient
-    .from('tenants')
-    .select('id, slug, status, updated_at')
-    .eq('id', id)
-    .single();
-
-  if (!tenant) {
-    return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
+  if (reason !== undefined && typeof reason !== 'string') {
+    return NextResponse.json({ error: 'reason must be a string' }, { status: 400 });
   }
-
-  if (
-    expectedUpdatedAt !== undefined &&
-    (tenant as { updated_at?: string }).updated_at !== expectedUpdatedAt
-  ) {
+  const cleanedReason = typeof reason === 'string' ? reason.trim() : '';
+  if (cleanedReason.length > MAX_REASON_LENGTH) {
     return NextResponse.json(
-      { error: 'Tenant changed since you loaded it; reload and retry' },
-      { status: 409 },
+      { error: `reason must be ${MAX_REASON_LENGTH} characters or fewer` },
+      { status: 400 },
     );
   }
 
-  const { data: updated, error: updateError } = await adminClient
-    .from('tenants')
-    .update({
-      status,
-      status_changed_at: new Date().toISOString(),
-      status_reason: reason?.trim() || null,
-    })
-    .eq('id', id)
-    .select('id, status, status_changed_at, updated_at')
-    .single();
-
-  if (updateError || !updated) {
+  if (expectedUpdatedAt !== undefined && typeof expectedUpdatedAt !== 'string') {
     return NextResponse.json(
-      { error: updateError?.message ?? 'Could not update tenant status' },
+      { error: 'expectedUpdatedAt must be an ISO timestamp' },
+      { status: 400 },
+    );
+  }
+
+  const { data: saved, error } = await supabase.rpc('set_tenant_lifecycle_status', {
+    p_tenant_id: id,
+    p_status: status,
+    p_reason: cleanedReason || null,
+    p_expected_updated_at: expectedUpdatedAt ?? null,
+    p_expectation_set: expectedUpdatedAt !== undefined,
+  });
+
+  if (error) {
+    const code = (error as { code?: string }).code;
+    if (code === '42501') {
+      return NextResponse.json({ error: error.message }, { status: 403 });
+    }
+    if (code === '22023') {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    if (code === 'P0002') {
+      return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
+    }
+    if (code === 'P0003') {
+      return NextResponse.json(
+        { error: 'Tenant changed since you loaded it; reload and retry' },
+        { status: 409 },
+      );
+    }
+    return NextResponse.json(
+      { error: error.message || 'Could not update tenant status' },
       { status: 500 },
     );
   }
 
-  await adminClient.from('audit_logs').insert({
-    tenant_id: id,
-    user_id: platform.user.id,
-    action: 'tenant_status_change',
-    resource_type: 'tenants',
-    resource_id: id,
-    changes: {
-      from: (tenant as { status?: string }).status ?? null,
-      to: status,
-      reason: reason ?? null,
-    },
-  });
+  if (!saved || typeof saved !== 'object') {
+    return NextResponse.json(
+      { error: 'Tenant status update returned no record' },
+      { status: 500 },
+    );
+  }
 
-  const changed = updated as {
+  const updated = saved as {
     status?: string;
     status_changed_at?: string | null;
     updated_at?: string | null;
   };
   return NextResponse.json({
     success: true,
-    status: changed.status ?? status,
-    statusChangedAt: changed.status_changed_at ?? null,
-    updatedAt: changed.updated_at ?? (tenant as { updated_at?: string }).updated_at ?? null,
+    status: updated.status ?? status,
+    statusChangedAt: updated.status_changed_at ?? null,
+    updatedAt: updated.updated_at ?? null,
   });
 }
