@@ -1,24 +1,39 @@
 import { NextResponse } from 'next/server';
-import { randomBytes } from 'node:crypto';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { requirePlatformAdmin } from '@/lib/supabase/require-platform-admin';
-import { createServiceRoleClient } from '@/lib/supabase/admin';
 
 export const runtime = 'nodejs';
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const RESERVED_SLUGS = new Set([
+  'global-community',
+  'platform',
+  'api',
+  'auth',
+  'setup',
+  'update',
+  'admin',
+  'login',
+  'signup',
+  'pricing',
+  'contact',
+  'dashboard',
+  'mfa',
+  'onboarding',
+]);
 
 /**
  * POST /api/platform/tenants
  *
- * Creates an empty tenant. Before this route the platform console was
- * read-only and the setup wizard is 404 in production, so there was no way to
- * provision a hospital at all. The first administrator is invited from
+ * Creates an empty tenant atomically with its platform audit entry through
+ * the `create_platform_tenant` RPC (the RPC re-checks active platform-admin
+ * authority from auth.uid()). The first administrator is invited from
  * /[tenant]/invites (as supervisor, then promoted after MFA enrolment —
  * trg_enforce_mfa blocks director+ profiles without a verified factor).
  */
 export async function POST(request: Request) {
-  const platform = await requirePlatformAdmin(await createServerSupabase());
+  const supabase = await createServerSupabase();
+  const platform = await requirePlatformAdmin(supabase);
   if (!platform.ok) {
     return NextResponse.json({ error: platform.error }, { status: platform.status });
   }
@@ -43,42 +58,32 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  if (slug === 'global-community' || slug === 'platform' || slug === 'api') {
+  if (RESERVED_SLUGS.has(slug)) {
     return NextResponse.json({ error: 'That slug is reserved.' }, { status: 400 });
   }
 
-  const admin = createServiceRoleClient();
-
-  const { data: existing } = await admin.from('tenants').select('id').eq('slug', slug).maybeSingle();
-  if (existing) {
-    return NextResponse.json({ error: 'That slug is already taken.' }, { status: 409 });
-  }
-
-  const { data: tenant, error } = await admin
-    .from('tenants')
-    .insert({
-      name,
-      slug,
-      tenant_type: tenantType,
-      mrn_hash_salt: randomBytes(32).toString('hex'),
-      settings: {},
-      status: 'active',
-    })
-    .select('id, name, slug, tenant_type')
-    .single();
-
-  if (error || !tenant) {
-    return NextResponse.json({ error: error?.message ?? 'Could not create the tenant.' }, { status: 500 });
-  }
-
-  await admin.from('audit_logs').insert({
-    tenant_id: tenant.id,
-    user_id: platform.user.id,
-    action: 'create_tenant',
-    resource_type: 'tenants',
-    resource_id: tenant.id,
-    changes: { name, slug, tenant_type: tenantType },
+  const { data, error } = await supabase.rpc('create_platform_tenant', {
+    p_name: name,
+    p_slug: slug,
+    p_tenant_type: tenantType,
   });
 
-  return NextResponse.json({ success: true, tenant });
+  if (error || !data) {
+    const code = (error as { code?: string } | null)?.code;
+    if (code === '42501') {
+      return NextResponse.json({ error: 'Platform access required' }, { status: 403 });
+    }
+    if (code === '22023') {
+      return NextResponse.json(
+        { error: (error as { message?: string } | null)?.message ?? 'Invalid tenant details.' },
+        { status: 400 },
+      );
+    }
+    if (code === '23505') {
+      return NextResponse.json({ error: 'That slug is already taken.' }, { status: 409 });
+    }
+    return NextResponse.json({ error: 'Could not create the tenant.' }, { status: 500 });
+  }
+
+  return NextResponse.json({ success: true, tenant: data });
 }

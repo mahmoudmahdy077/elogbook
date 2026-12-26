@@ -64,6 +64,7 @@ describe('platform audit log helpers', () => {
 
   it('gives friendly labels and short actor ids', () => {
     expect(actionLabel('web_maintenance_update')).toBe('Web maintenance updated');
+    expect(actionLabel('tenant_created')).toBe('Tenant created');
     expect(actionLabel('custom_action')).toBe('custom action');
     expect(shortActor(ACTOR)).toBe('11111111');
   });
