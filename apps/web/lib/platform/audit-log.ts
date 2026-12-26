@@ -28,6 +28,7 @@ const RESOURCE_TYPE_RE = /^[A-Za-z0-9_.:-]{1,80}$/;
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   web_maintenance_update: 'Web maintenance updated',
   web_announcement_save: 'Web announcement saved',
+  tenant_created: 'Tenant created',
   tenant_status_change: 'Tenant status changed',
   platform_operator_grant: 'Platform operator granted',
   platform_operator_status: 'Platform operator status changed',
