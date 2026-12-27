@@ -11,6 +11,11 @@ import { validateOrigin, defaultTrustedOrigins } from '@/lib/csrf';
  * Audited platform-operator reset for a user who lost their authenticator.
  * Removes every TOTP factor and bumps the auth epoch, so the user must sign in
  * and enroll again. It never issues a bypass or a temporary exemption.
+ *
+ * After GoTrue deletes the factors, `complete_platform_mfa_reset` (a SECURITY
+ * DEFINER RPC) re-checks active platform-admin authority from auth.uid(),
+ * bumps the epoch and writes the platform_audit_logs and tenant audit_logs
+ * rows in one transaction (fail closed).
  */
 export async function POST(
   request: Request,
@@ -25,15 +30,18 @@ export async function POST(
     return NextResponse.json({ error: platform.error }, { status: platform.status });
   }
 
-  let body: { reason?: string };
+  let body: { reason?: unknown };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
-  const reason = (body.reason ?? '').trim().slice(0, 300);
+  const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
   if (reason.length < 3) {
     return NextResponse.json({ error: 'A reason is required for the audit log' }, { status: 400 });
+  }
+  if (reason.length > 300) {
+    return NextResponse.json({ error: 'Reason must be 300 characters or fewer' }, { status: 400 });
   }
 
   const { id } = await params;
@@ -57,20 +65,35 @@ export async function POST(
     return NextResponse.json({ error: 'Could not remove the factors' }, { status: 502 });
   }
 
-  const { error: bumpError } = await admin.rpc('bump_auth_epoch', { p_user_id: target.user_id });
-  if (bumpError) {
-    console.error('[platform/mfa-reset] epoch bump failed:', bumpError.message);
-    return NextResponse.json({ error: 'Factors removed but the sessions were not revoked' }, { status: 500 });
-  }
-
-  await admin.from('audit_logs').insert({
-    tenant_id: target.tenant_id,
-    user_id: platform.user.id,
-    action: 'mfa_factor_reset',
-    resource_type: 'profiles',
-    resource_id: target.id,
-    changes: { reason, factors_removed: removed, target_role: target.role },
+  const { data: completed, error: completeError } = await supabase.rpc('complete_platform_mfa_reset', {
+    p_profile_id: target.id,
+    p_factors_removed: removed,
+    p_reason: reason,
   });
 
-  return NextResponse.json({ success: true, factors_removed: removed, reenroll: true });
+  if (completeError || !completed || typeof completed !== 'object') {
+    if (completeError) {
+      console.error('[platform/mfa-reset] epoch/audit completion failed:', completeError.message);
+      const code = (completeError as { code?: string }).code;
+      if (code === '42501') {
+        return NextResponse.json({ error: completeError.message }, { status: 403 });
+      }
+      if (code === '22023') {
+        return NextResponse.json({ error: completeError.message }, { status: 400 });
+      }
+      if (code === 'P0002') {
+        return NextResponse.json({ error: 'User not found' }, { status: 404 });
+      }
+    }
+    return NextResponse.json(
+      { error: 'Factors removed but the sessions were not revoked' },
+      { status: 500 },
+    );
+  }
+
+  return NextResponse.json({
+    success: true,
+    factors_removed: removed,
+    reenroll: true,
+  });
 }
