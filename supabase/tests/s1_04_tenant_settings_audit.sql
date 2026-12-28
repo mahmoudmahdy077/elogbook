@@ -117,6 +117,7 @@ SELECT throws_ok(
   NULL,
   'stale expected name is rejected'
 );
+RESET ROLE;
 SELECT is(
   (SELECT name FROM public.tenants WHERE id = '00000000-0000-0000-0000-000000132001'),
   'S1 L32 Hospital',
@@ -125,6 +126,7 @@ SELECT is(
 
 -- 16-19. Active director renames the tenant; the row and the before/after
 -- audit entry commit together with a normalised name.
+SET LOCAL ROLE authenticated;
 SELECT is(
   (public.rename_tenant_institution('  S1 L32   Renamed  ', 'S1 L32 Hospital', TRUE) ->> 'name'),
   'S1 L32 Renamed',
