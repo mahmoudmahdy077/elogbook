@@ -2,7 +2,9 @@
  * Tenant admin general settings (institution profile).
  *
  *   GET — current institution display name and fixed slug
- *   PUT — rename the institution; writes an audit row with before/after
+ *   PUT — rename the institution; the SECURITY DEFINER RPC updates the tenant
+ *         and writes the before/after audit row in one transaction (fail
+ *         closed on audit failure)
  *
  * Only the tenant's own admins/directors can read or write. The slug is the
  * stable URL/tenant identifier and is deliberately not editable here.
@@ -90,6 +92,9 @@ export async function PUT(
     return NextResponse.json({ error: normalized.error }, { status: 400 });
   }
 
+  // Read the current name (after the admin guard) so the RPC can reject a
+  // concurrent rename with 409 while still doing the mutation and audit
+  // atomically in one transaction.
   const admin = createServiceRoleClient();
   const { data: existing, error: readError } = await admin
     .from('tenants')
@@ -109,37 +114,46 @@ export async function PUT(
     });
   }
 
-  const { data: updated, error: updateError } = await admin
-    .from('tenants')
-    .update({ name: normalized.value, updated_at: new Date().toISOString() })
-    .eq('id', auth.profile.tenant_id)
-    .eq('name', before.name)
-    .select('name')
-    .maybeSingle();
-  if (updateError) {
-    return NextResponse.json({ error: updateError.message }, { status: 500 });
-  }
-  if (!updated) {
+  const { data: saved, error: rpcError } = await supabase.rpc('rename_tenant_institution', {
+    p_name: normalized.value,
+    p_expected_name: before.name,
+    p_expectation_set: true,
+  });
+  if (rpcError) {
+    const code = (rpcError as { code?: string }).code;
+    if (code === '42501') {
+      return NextResponse.json({ error: rpcError.message }, { status: 403 });
+    }
+    if (code === '22023') {
+      return NextResponse.json({ error: rpcError.message }, { status: 400 });
+    }
+    if (code === 'P0002') {
+      return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
+    }
+    if (code === 'P0003') {
+      return NextResponse.json(
+        { error: 'Institution name changed since you loaded it. Reload and try again.' },
+        { status: 409 },
+      );
+    }
     return NextResponse.json(
-      { error: 'Institution name changed since you loaded it. Reload and try again.' },
-      { status: 409 },
+      { error: rpcError.message || 'Could not update institution name' },
+      { status: 500 },
     );
   }
-
-  const { error: auditError } = await admin.from('audit_logs').insert({
-    tenant_id: auth.profile.tenant_id,
-    user_id: auth.user.id,
-    action: 'tenant_settings_update',
-    resource_type: 'tenant',
-    resource_id: auth.profile.tenant_id,
-    changes: { before: { name: before.name }, after: { name: normalized.value } },
-  });
-  if (auditError) {
-    console.error('[tenant-settings] audit insert failed:', auditError.message);
+  if (!saved || typeof saved !== 'object') {
+    return NextResponse.json(
+      { error: 'Institution update returned no record' },
+      { status: 500 },
+    );
   }
-
+  const updated = saved as { name?: string; slug?: string; unchanged?: boolean };
   return NextResponse.json({
     success: true,
-    settings: { name: normalized.value, slug: before.slug },
+    ...(updated.unchanged ? { unchanged: true } : {}),
+    settings: {
+      name: updated.name ?? normalized.value,
+      slug: updated.slug ?? before.slug,
+    },
   });
 }
