@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+const mocks = vi.hoisted(() => ({ rpc: vi.fn() }));
+
 vi.mock('@/lib/supabase/server', () => ({
   createServerSupabase: vi.fn(async () => ({
     auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'u1' } } })) },
+    rpc: mocks.rpc,
   })),
 }));
 vi.mock('@/lib/supabase/require-admin', () => ({ requireTenantAdmin: vi.fn() }));
@@ -40,39 +43,35 @@ function putReq(body: unknown) {
 
 function mockAdmin(opts: {
   existing?: { id: string; name: string; slug: string } | null;
-  updated?: { name: string } | null;
-}) {
-  const calls = { update: [] as unknown[], audit: [] as unknown[] };
+} = {}) {
+  const calls = { update: [] as unknown[], insert: [] as unknown[] };
   const existing = opts.existing === undefined ? { id: 't1', name: 'Old Hospital', slug: 'demo' } : opts.existing;
   const selectSingle = vi.fn(async () => ({ data: existing, error: null }));
   const select = vi.fn(() => ({ eq: vi.fn(() => ({ single: selectSingle })) }));
-  const maybeSingle = vi.fn(async () => ({
-    data: opts.updated === undefined ? { name: 'New Hospital' } : opts.updated,
-    error: null,
-  }));
-  const updateSelect = vi.fn(() => ({ maybeSingle }));
-  const updateEq2 = vi.fn(() => ({ select: updateSelect }));
-  const updateEq1 = vi.fn(() => ({ eq: updateEq2 }));
   const update = vi.fn((patch: unknown) => {
     calls.update.push(patch);
-    return { eq: updateEq1 };
+    return {};
   });
-  const auditInsert = vi.fn(async (row: unknown) => {
-    calls.audit.push(row);
-    return { error: null };
+  const insert = vi.fn((row: unknown) => {
+    calls.insert.push(row);
+    return {};
   });
   vi.mocked(createServiceRoleClient).mockReturnValue({
     from: vi.fn((table: string) => {
       if (table === 'tenants') return { select, update };
-      return { insert: auditInsert };
+      return { insert };
     }),
   } as never);
-  return { calls, update };
+  return { calls };
 }
 
 describe('/api/[tenant]/admin/settings', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.rpc.mockResolvedValue({
+      data: { name: 'New Hospital', slug: 'demo', unchanged: false },
+      error: null,
+    });
     vi.mocked(requireTenantAdmin).mockResolvedValue(OPERATOR);
   });
 
@@ -96,41 +95,80 @@ describe('/api/[tenant]/admin/settings', () => {
     expect(unknown.status).toBe(400);
     const tooShort = await PUT(putReq({ name: ' ' }), ctx);
     expect(tooShort.status).toBe(400);
+    const control = await PUT(putReq({ name: 'New\nHospital' }), ctx);
+    expect(control.status).toBe(400);
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
-  it('updates the name and writes an audit row with before and after', async () => {
-    const { calls } = mockAdmin({ updated: { name: 'New Hospital' } });
+  it('renames through the atomic RPC with optimistic concurrency and never mutates through service role', async () => {
+    const { calls } = mockAdmin({});
     const res = await PUT(putReq({ name: '  New   Hospital ' }), ctx);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       success: true,
       settings: { name: 'New Hospital', slug: 'demo' },
     });
-    expect(calls.update).toHaveLength(1);
-    expect((calls.update[0] as { name: string }).name).toBe('New Hospital');
-    expect(calls.audit).toHaveLength(1);
-    expect(calls.audit[0]).toMatchObject({
-      tenant_id: 't1',
-      user_id: 'u1',
-      action: 'tenant_settings_update',
-      resource_type: 'tenant',
-      resource_id: 't1',
-      changes: { before: { name: 'Old Hospital' }, after: { name: 'New Hospital' } },
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    expect(mocks.rpc).toHaveBeenCalledWith('rename_tenant_institution', {
+      p_name: 'New Hospital',
+      p_expected_name: 'Old Hospital',
+      p_expectation_set: true,
     });
+    expect(calls.update).toHaveLength(0);
+    expect(calls.insert).toHaveLength(0);
   });
 
-  it('is a no-op without an audit row when the name is unchanged', async () => {
-    const { calls } = mockAdmin({ existing: { id: 't1', name: 'Old Hospital', slug: 'demo' } });
+  it('is a no-op without calling the RPC when the name is unchanged', async () => {
+    mockAdmin({});
     const res = await PUT(putReq({ name: 'Old Hospital' }), ctx);
     expect(res.status).toBe(200);
     expect((await res.json()).unchanged).toBe(true);
-    expect(calls.update).toHaveLength(0);
-    expect(calls.audit).toHaveLength(0);
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
-  it('returns 409 when another change won the race', async () => {
-    mockAdmin({ updated: null });
+  it('returns 409 when another change won the race (P0003)', async () => {
+    mockAdmin({});
+    mocks.rpc.mockResolvedValue({
+      data: null,
+      error: { code: 'P0003', message: 'tenant_conflict' },
+    });
     const res = await PUT(putReq({ name: 'New Hospital' }), ctx);
     expect(res.status).toBe(409);
+  });
+
+  it('maps RPC authority, validation and missing-tenant errors', async () => {
+    mockAdmin({});
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'active institution admin required' } });
+    expect((await PUT(putReq({ name: 'New Hospital' }), ctx)).status).toBe(403);
+
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: '22023', message: 'invalid institution name' } });
+    expect((await PUT(putReq({ name: 'New Hospital' }), ctx)).status).toBe(400);
+
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: 'P0002', message: 'Tenant not found' } });
+    expect((await PUT(putReq({ name: 'New Hospital' }), ctx)).status).toBe(404);
+  });
+
+  it('returns 500 for an unexpected RPC error or missing RPC record', async () => {
+    mockAdmin({});
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: 'XX000', message: 'audit write failed' } });
+    expect((await PUT(putReq({ name: 'New Hospital' }), ctx)).status).toBe(500);
+
+    mocks.rpc.mockResolvedValue({ data: null, error: null });
+    expect((await PUT(putReq({ name: 'New Hospital' }), ctx)).status).toBe(500);
+  });
+
+  it('returns 200 unchanged when the RPC reports the same name won the race', async () => {
+    mockAdmin({});
+    mocks.rpc.mockResolvedValue({
+      data: { name: 'Old Hospital', slug: 'demo', unchanged: true },
+      error: null,
+    });
+    const res = await PUT(putReq({ name: 'New Hospital' }), ctx);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      success: true,
+      unchanged: true,
+      settings: { name: 'Old Hospital', slug: 'demo' },
+    });
   });
 });
