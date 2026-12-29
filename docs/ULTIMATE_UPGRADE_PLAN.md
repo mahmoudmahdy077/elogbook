@@ -1,5 +1,20 @@
 # E-Logbook Ultimate Production-Ready Upgrade Plan v2
 
+> **Status (2026-12-29, cron):** Re-verified all remaining blocked premises on the current tree
+> (synced to `3ab779c`, +406 commits since the 2026-12-08 sweep). Task 48 STILL BLOCKED:
+> `gh auth status` unauthenticated and `GET .../branches/main/protection` → 401 unauth — owner
+> decision + credentials outstanding. Task 55 STILL BLOCKED: no Sentry refs in `eas.json`/
+> `app.json`, no project created — external step. Task 46 residual (eas env:create for
+> EXPO_PUBLIC_SUPABASE_*) STILL BLOCKED: `eas-cli whoami` → Not logged in. Queue state unchanged:
+> every implementable task done; only 48/55 (owner/external) remain. Pipeline health on the
+> merged tree: tsc clean (shared/web/mobile — web needed a `.next` purge: stale dev-vs-prod
+> generated route types gave phantom `"/platform" is not assignable to LayoutRoutes` errors in
+> `.next/types/validator.ts`; deleting `apps/web/.next` fixed it, no source change), 1694 tests
+> pass (web 168 files/1251+1 skipped, mobile 62 files/443), eslint 0 errors (2 pre-existing web
+> warnings), migration lint pass. A parallel swarm track (S1/S5 audit-feature PRs, #149–#167)
+> is actively committing to main — pull/ff before queue work to avoid collisions.
+
+
 > **Status (2026-12-08):** Premise-verification sweep of the 4 remaining unchecked tasks.
 > Task 46 RESOLVED in-tree — commit 0326f52 already set `apps/mobile/app.json`
 > projectId `c0d8281c-0fae-4a16-b7ba-0b7a4a170bb7` + owner `mahmahdys-team`; checkbox
