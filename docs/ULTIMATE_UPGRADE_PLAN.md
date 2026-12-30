@@ -1,5 +1,12 @@
 # E-Logbook Ultimate Production-Ready Upgrade Plan v2
 
+> **Status (2026-12-30, cron):** No new implementable work. Queue unchanged: 48/55 (and 46's
+> EAS-auth residual) still blocked — `gh auth status` unauthenticated, no `eas` CLI/auth,
+> Sentry project external; re-confirmed on this run. New tip check: pulled PRs #168/#169
+> (main at `f544324`); tsc clean (shared/web/mobile after a routine `.next` purge) and
+> suites green: web 169 files/1259+1 skipped, mobile 62 files/443. Last eslint check was
+> 2026-12-29 (0 errors, 2 pre-existing web warnings). Swarm track (#149–#169) continues.
+
 > **Status (2026-12-29, cron):** Re-verified all remaining blocked premises on the current tree
 > (synced to `3ab779c`, +406 commits since the 2026-12-08 sweep). Task 48 STILL BLOCKED:
 > `gh auth status` unauthenticated and `GET .../branches/main/protection` → 401 unauth — owner
