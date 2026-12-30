@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+const mocks = vi.hoisted(() => ({ rpc: vi.fn() }));
+
 vi.mock('@/lib/supabase/server', () => ({
   createServerSupabase: vi.fn(async () => ({
     auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'u1' } } })) },
+    rpc: mocks.rpc,
   })),
 }));
 vi.mock('@/lib/supabase/require-admin', () => ({ requireTenantAdmin: vi.fn() }));
@@ -38,37 +41,36 @@ function putReq(body: unknown) {
   }) as unknown as Parameters<typeof PUT>[0];
 }
 
-function mockAdmin(opts: { features?: unknown; upsertError?: { message: string } | null } = {}) {
-  const calls = {
-    upserts: [] as unknown[],
-    audits: [] as unknown[],
-  };
+function mockAdminFeatures(features?: unknown) {
   const maybeSingle = vi.fn(async () => ({
-    data: opts.features === undefined ? null : { features: opts.features },
+    data: features === undefined ? null : { features },
     error: null,
   }));
   const select = vi.fn(() => ({ eq: vi.fn(() => ({ maybeSingle })) }));
-  const upsert = vi.fn(async (row: unknown) => {
-    calls.upserts.push(row);
-    return { error: opts.upsertError ?? null };
-  });
-  const auditInsert = vi.fn(async (row: unknown) => {
-    calls.audits.push(row);
-    return { error: null };
-  });
   vi.mocked(createServiceRoleClient).mockReturnValue({
-    from: vi.fn((table: string) => {
-      if (table === 'tenant_settings') return { select, upsert };
-      return { insert: auditInsert };
-    }),
+    from: vi.fn(() => ({ select })),
   } as never);
-  return { calls };
 }
+
+const DEFAULT_MODULES = {
+  reflections: true,
+  milestones: true,
+  benchmarks: true,
+  compliance: true,
+  duty_hours: true,
+};
 
 describe('/api/[tenant]/admin/modules', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(requireTenantAdmin).mockResolvedValue(OPERATOR);
+    mocks.rpc.mockResolvedValue({
+      data: {
+        modules: { ...DEFAULT_MODULES, benchmarks: false },
+        unchanged: false,
+      },
+      error: null,
+    });
   });
 
   it('denies non-admins on GET and PUT', async () => {
@@ -77,71 +79,91 @@ describe('/api/[tenant]/admin/modules', () => {
     expect(res.status).toBe(403);
     const put = await PUT(putReq({ modules: { benchmarks: false } }), ctx);
     expect(put.status).toBe(403);
+    expect(mocks.rpc).not.toHaveBeenCalled();
     expect(createServiceRoleClient).not.toHaveBeenCalled();
   });
 
   it('returns all modules enabled when no settings row exists', async () => {
-    mockAdmin({});
+    mockAdminFeatures(undefined);
     const res = await GET(new Request('http://localhost/api/demo/admin/modules') as never, ctx);
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.modules.benchmarks).toBe(true);
-    expect(body.modules.reflections).toBe(true);
+    expect(body.modules).toEqual(DEFAULT_MODULES);
   });
 
   it('returns stored disabled modules', async () => {
-    mockAdmin({ features: { web_modules: { benchmarks: false } } });
+    mockAdminFeatures({ web_modules: { benchmarks: false } });
     const res = await GET(new Request('http://localhost/api/demo/admin/modules') as never, ctx);
     const body = await res.json();
     expect(body.modules.benchmarks).toBe(false);
     expect(body.modules.compliance).toBe(true);
   });
 
-  it('rejects unknown modules, non-booleans and empty updates', async () => {
-    mockAdmin({});
+  it('rejects unknown modules, non-booleans and empty updates before the RPC', async () => {
+    mockAdminFeatures({});
     expect((await PUT(putReq({ modules: { nope: false } }), ctx)).status).toBe(400);
     expect((await PUT(putReq({ modules: { benchmarks: 'off' } }), ctx)).status).toBe(400);
     expect((await PUT(putReq({ modules: {} }), ctx)).status).toBe(400);
     expect((await PUT(putReq({ wrong: true }), ctx)).status).toBe(400);
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
-  it('saves merged features and writes an audit row with before/after', async () => {
-    const { calls } = mockAdmin({
-      features: { ai_enabled: true, web_modules: { benchmarks: true } },
-    });
+  it('updates through the atomic RPC and returns the effective module map', async () => {
     const res = await PUT(putReq({ modules: { benchmarks: false, reflections: true } }), ctx);
     expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.success).toBe(true);
-    expect(body.modules.benchmarks).toBe(false);
-    expect(calls.upserts).toHaveLength(1);
-    expect(calls.upserts[0]).toMatchObject({
-      tenant_id: 't1',
-      features: {
-        ai_enabled: true,
-        web_modules: { benchmarks: false, reflections: true },
-      },
+    expect(await res.json()).toEqual({
+      success: true,
+      modules: { ...DEFAULT_MODULES, benchmarks: false },
     });
-    expect(calls.audits).toHaveLength(1);
-    expect(calls.audits[0]).toMatchObject({
-      tenant_id: 't1',
-      user_id: 'u1',
-      action: 'tenant_modules_update',
-      resource_type: 'tenant_settings',
-      resource_id: 't1',
-      changes: {
-        before: { web_modules: expect.objectContaining({ benchmarks: true }) },
-        after: { web_modules: expect.objectContaining({ benchmarks: false, reflections: true }) },
-      },
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    expect(mocks.rpc).toHaveBeenCalledWith('set_tenant_modules', {
+      p_changes: { benchmarks: false, reflections: true },
+    });
+    expect(createServiceRoleClient).not.toHaveBeenCalled();
+  });
+
+  it('reports unchanged when the RPC finds no effective toggle change', async () => {
+    mocks.rpc.mockResolvedValue({
+      data: { modules: DEFAULT_MODULES, unchanged: true },
+      error: null,
+    });
+    const res = await PUT(putReq({ modules: { benchmarks: true } }), ctx);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      success: true,
+      unchanged: true,
+      modules: DEFAULT_MODULES,
     });
   });
 
-  it('is a no-op without upsert or audit row when nothing changes', async () => {
-    const { calls } = mockAdmin({ features: { web_modules: { benchmarks: true } } });
-    const res = await PUT(putReq({ modules: { benchmarks: true } }), ctx);
-    expect(res.status).toBe(200);
-    expect((await res.json()).unchanged).toBe(true);
-    expect(calls.upserts).toHaveLength(0);
-    expect(calls.audits).toHaveLength(0);
+  it('maps RPC authority, validation and missing-tenant errors', async () => {
+    mocks.rpc.mockResolvedValue({
+      data: null,
+      error: { code: '42501', message: 'active institution admin required' },
+    });
+    expect((await PUT(putReq({ modules: { benchmarks: false } }), ctx)).status).toBe(403);
+
+    mocks.rpc.mockResolvedValue({
+      data: null,
+      error: { code: '22023', message: 'invalid module update' },
+    });
+    expect((await PUT(putReq({ modules: { benchmarks: false } }), ctx)).status).toBe(400);
+
+    mocks.rpc.mockResolvedValue({
+      data: null,
+      error: { code: 'P0002', message: 'Tenant not found' },
+    });
+    expect((await PUT(putReq({ modules: { benchmarks: false } }), ctx)).status).toBe(404);
+  });
+
+  it('returns 500 for an unexpected RPC error or missing RPC record', async () => {
+    mocks.rpc.mockResolvedValue({
+      data: null,
+      error: { code: 'XX000', message: 'audit write failed' },
+    });
+    expect((await PUT(putReq({ modules: { benchmarks: false } }), ctx)).status).toBe(500);
+
+    mocks.rpc.mockResolvedValue({ data: null, error: null });
+    expect((await PUT(putReq({ modules: { benchmarks: false } }), ctx)).status).toBe(500);
   });
 });

@@ -2,7 +2,9 @@
  * Tenant admin web module toggles.
  *
  *   GET — current module toggles for this institution (defaults: all enabled)
- *   PUT — update allowlisted module toggles; writes an audit row with before/after
+ *   PUT — update allowlisted module toggles; the SECURITY DEFINER RPC updates
+ *         `tenant_settings.features.web_modules` and writes the before/after
+ *         audit row in one transaction (fail closed on audit failure)
  *
  * Only the tenant's own admins/directors can read or write. Stored in
  * `tenant_settings.features.web_modules`; unrelated feature keys are preserved.
@@ -14,11 +16,7 @@ import { createServiceRoleClient } from '@/lib/supabase/admin';
 import { requireTenantAdmin } from '@/lib/supabase/require-admin';
 import { validateOrigin, defaultTrustedOrigins } from '@/lib/csrf';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit-redis';
-import {
-  mergeModuleFeatures,
-  parseTenantModules,
-  validateModuleUpdate,
-} from '@/lib/tenant/modules';
+import { parseTenantModules, validateModuleUpdate } from '@/lib/tenant/modules';
 
 export const runtime = 'nodejs';
 
@@ -80,52 +78,37 @@ export async function PUT(
     return NextResponse.json({ error: validated.error }, { status: 400 });
   }
 
-  const admin = createServiceRoleClient();
-  const { data: existing, error: readError } = await admin
-    .from('tenant_settings')
-    .select('features')
-    .eq('tenant_id', auth.profile.tenant_id)
-    .maybeSingle();
-  if (readError) {
-    return NextResponse.json({ error: readError.message }, { status: 500 });
-  }
-
-  const currentFeatures = (existing as { features?: unknown } | null)?.features;
-  const beforeModules = parseTenantModules(currentFeatures);
-  const nextModules = parseTenantModules(
-    mergeModuleFeatures(currentFeatures, validated.changes),
-  );
-
-  if (JSON.stringify(beforeModules) === JSON.stringify(nextModules)) {
-    return NextResponse.json({ success: true, unchanged: true, modules: nextModules });
-  }
-
-  const nextFeatures = mergeModuleFeatures(currentFeatures, validated.changes);
-  const { error: upsertError } = await admin
-    .from('tenant_settings')
-    .upsert(
-      {
-        tenant_id: auth.profile.tenant_id,
-        features: nextFeatures,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'tenant_id' },
-    );
-  if (upsertError) {
-    return NextResponse.json({ error: upsertError.message }, { status: 500 });
-  }
-
-  const { error: auditError } = await admin.from('audit_logs').insert({
-    tenant_id: auth.profile.tenant_id,
-    user_id: auth.user.id,
-    action: 'tenant_modules_update',
-    resource_type: 'tenant_settings',
-    resource_id: auth.profile.tenant_id,
-    changes: { before: { web_modules: beforeModules }, after: { web_modules: nextModules } },
+  const { data: saved, error: rpcError } = await supabase.rpc('set_tenant_modules', {
+    p_changes: validated.changes,
   });
-  if (auditError) {
-    console.error('[tenant-modules] audit insert failed:', auditError.message);
+  if (rpcError) {
+    const code = (rpcError as { code?: string }).code;
+    if (code === '42501') {
+      return NextResponse.json({ error: rpcError.message }, { status: 403 });
+    }
+    if (code === '22023') {
+      return NextResponse.json({ error: rpcError.message }, { status: 400 });
+    }
+    if (code === 'P0002') {
+      return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
+    }
+    return NextResponse.json(
+      { error: rpcError.message || 'Could not update module settings' },
+      { status: 500 },
+    );
+  }
+  if (!saved || typeof saved !== 'object') {
+    return NextResponse.json(
+      { error: 'Module update returned no record' },
+      { status: 500 },
+    );
   }
 
-  return NextResponse.json({ success: true, modules: nextModules });
+  const result = saved as { modules?: unknown; unchanged?: boolean };
+  const modules = parseTenantModules({ web_modules: result.modules });
+  return NextResponse.json({
+    success: true,
+    ...(result.unchanged ? { unchanged: true } : {}),
+    modules,
+  });
 }
