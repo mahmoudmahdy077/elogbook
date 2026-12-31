@@ -20,6 +20,8 @@ function generateToken(): string {
 const TOKEN_LIST_FIELDS =
   'id, tenant_id, description, created_by, created_at, last_used_at, revoked_at';
 
+type ScimSupabaseClient = Awaited<ReturnType<typeof createServerSupabase>>;
+
 // ---------------------------------------------------------------------------
 // Permission gate used by all handlers — now delegates to shared helper
 // ---------------------------------------------------------------------------
@@ -27,8 +29,12 @@ async function authorize(
   slug: string,
   allowInstitutionAdmin = true,
 ): Promise<
-  | { profile: { id: string; tenant_id: string; role: string }; error: null }
-  | { profile: null; error: NextResponse }
+  | {
+      profile: { id: string; tenant_id: string; role: string };
+      supabase: ScimSupabaseClient;
+      error: null;
+    }
+  | { profile: null; supabase: null; error: NextResponse }
 > {
   const supabase = await createServerSupabase();
   const allowed = allowInstitutionAdmin
@@ -36,10 +42,18 @@ async function authorize(
     : ['institution_admin', 'admin'];
   const result = await requireTenantAdmin(supabase, slug, allowed);
   if (!result.ok) {
-    return { profile: null, error: NextResponse.json({ error: result.error }, { status: result.status }) };
+    return {
+      profile: null,
+      supabase: null,
+      error: NextResponse.json({ error: result.error }, { status: result.status }),
+    };
   }
   const p = result.profile;
-  return { profile: { id: p.id, tenant_id: p.tenant_id, role: p.role }, error: null };
+  return {
+    profile: { id: p.id, tenant_id: p.tenant_id, role: p.role },
+    supabase,
+    error: null,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -101,39 +115,61 @@ export async function POST(
   const auth = await authorize(tenantSlug, false);
   if (auth.error) return auth.error;
 
-  let body: { description?: string };
+  let body: { description?: unknown };
   try {
-    body = await request.json();
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+    }
+    body = parsed as { description?: unknown };
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
+
+  let description: string | null = null;
+  if (body.description !== undefined && body.description !== null) {
+    if (typeof body.description !== 'string') {
+      return NextResponse.json({ error: 'Description must be text' }, { status: 400 });
+    }
+    const trimmed = body.description.trim();
+    if (trimmed.length > 200) {
+      return NextResponse.json({ error: 'Description must be 200 characters or fewer' }, { status: 400 });
+    }
+    description = trimmed || null;
   }
 
   const plaintext = generateToken();
   const tokenHash = hashToken(plaintext);
 
-  const adminClient = createServiceRoleClient();
-  const { data, error } = await adminClient
-    .from('scim_tokens')
-    .insert({
-      tenant_id: auth.profile.tenant_id,
-      token_hash: tokenHash,
-      description: body.description?.trim() || null,
-      created_by: auth.profile.id,
-    })
-    .select(TOKEN_LIST_FIELDS)
-    .single();
+  const { data, error } = await auth.supabase.rpc('create_scim_token', {
+    p_token_hash: tokenHash,
+    p_description: description,
+  });
 
   if (error) {
     if (error.code === '23505') {
       return NextResponse.json({ error: 'Token collision — please try again' }, { status: 409 });
     }
+    if (error.code === '42501') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+    if (error.code === '22023') {
+      return NextResponse.json({ error: 'Invalid token request' }, { status: 400 });
+    }
+    if (error.code === 'P0002') {
+      return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
+    }
     console.error('scim create error:', error.message);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 
-  await adminClient.from('audit_logs').insert({ tenant_id: auth.profile.tenant_id, user_id: auth.profile.id, action: 'scim_token_create', resource_type: 'scim_tokens', resource_id: data!.id, changes: {} });
+  const token = (data as { token?: Record<string, unknown> } | null)?.token;
+  if (!token) {
+    console.error('scim create error: RPC returned no token');
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
 
-  return NextResponse.json({ token: data, plaintext }, { status: 201 });
+  return NextResponse.json({ token, plaintext }, { status: 201 });
 }
 
 // ---------------------------------------------------------------------------
@@ -153,32 +189,28 @@ export async function DELETE(
     return NextResponse.json({ error: 'Token id is required' }, { status: 400 });
   }
 
-  const adminClient = createServiceRoleClient();
+  const { data, error } = await auth.supabase.rpc('revoke_scim_token', {
+    p_token_id: id,
+  });
 
-  // Verify token belongs to this tenant
-  const { data: existing } = await adminClient
-    .from('scim_tokens')
-    .select('id')
-    .eq('id', id)
-    .eq('tenant_id', auth.profile.tenant_id)
-    .single();
-
-  if (!existing) {
-    return NextResponse.json({ error: 'Token not found' }, { status: 404 });
-  }
-
-  const { error: updateError } = await adminClient
-    .from('scim_tokens')
-    .update({ revoked_at: new Date().toISOString() })
-    .eq('id', id)
-    .eq('tenant_id', auth.profile.tenant_id);
-
-  if (updateError) {
-    console.error('scim revoke error:', updateError.message);
+  if (error) {
+    if (error.code === 'P0002' || error.code === '22P02') {
+      return NextResponse.json({ error: 'Token not found' }, { status: 404 });
+    }
+    if (error.code === '42501') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+    if (error.code === '22023') {
+      return NextResponse.json({ error: 'Token id is required' }, { status: 400 });
+    }
+    console.error('scim revoke error:', error.message);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 
-  await adminClient.from('audit_logs').insert({ tenant_id: auth.profile.tenant_id, user_id: auth.profile.id, action: 'scim_token_revoke', resource_type: 'scim_tokens', resource_id: id, changes: {} });
+  if (!data) {
+    console.error('scim revoke error: RPC returned no result');
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
 
   return NextResponse.json({ success: true });
 }
