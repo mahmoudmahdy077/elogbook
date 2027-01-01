@@ -74,9 +74,6 @@ export async function POST(
   if (!_auth.ok) {
     return NextResponse.json({ error: _auth.error }, { status: _auth.status });
   }
-  const profile = _auth.profile;
-  const user = _auth.user;
-
   let body: {
     protocol?: string;
     metadata_url?: string;
@@ -125,11 +122,8 @@ export async function POST(
     return NextResponse.json({ error: 'OIDC requires a discovery URL' }, { status: 400 });
   }
 
-  const adminClient = createServiceRoleClient();
-
-  // SEC2-002: store via RPC so the client secret is pgp_sym_encrypt'ed
-  // in-database (migration 20261120000000) instead of written plaintext into
-  // client_secret_encrypted by the service-role client.
+  // SEC2-002/S1-L36: store via RPC so the client secret is encrypted
+  // in-database and the config change plus its audit row commit atomically.
   const { data: rpcResult, error: rpcError } = await supabase.rpc('store_sso_config', {
     p_protocol: protocol,
     p_metadata_url: metadata_url ?? null,
@@ -154,10 +148,9 @@ export async function POST(
 
   const stored = rpcResult as { error?: string; id?: string } | null;
   if (stored?.error || !stored?.id) {
-    return NextResponse.json({ error: stored?.error ?? 'Failed to create SSO configuration' }, { status: 400 });
+    const status = stored?.error === 'forbidden' ? 403 : 400;
+    return NextResponse.json({ error: stored?.error ?? 'Failed to create SSO configuration' }, { status });
   }
-
-  await adminClient.from('audit_logs').insert({ tenant_id: profile.tenant_id, user_id: user.id, action: 'sso_config_create', resource_type: 'tenant_sso_configs', resource_id: stored.id, changes: {} });
 
   return NextResponse.json({
     config: {
@@ -190,7 +183,6 @@ export async function PUT(
     return NextResponse.json({ error: _auth.error }, { status: _auth.status });
   }
   const profile = _auth.profile;
-  const user = _auth.user;
 
   let body: {
     id?: string;
@@ -296,10 +288,11 @@ export async function PUT(
 
   const stored = rpcResult as { error?: string } | null;
   if (stored?.error) {
-    return NextResponse.json({ error: stored.error }, { status: 400 });
+    const status = stored.error === 'forbidden' ? 403
+      : /not found/i.test(stored.error) ? 404
+      : 400;
+    return NextResponse.json({ error: stored.error }, { status });
   }
-
-  await adminClient.from('audit_logs').insert({ tenant_id: profile.tenant_id, user_id: user.id, action: 'sso_config_update', resource_type: 'tenant_sso_configs', resource_id: id!, changes: {} });
 
   return NextResponse.json({ success: true });
 }
@@ -321,8 +314,6 @@ export async function DELETE(
   if (!_auth.ok) {
     return NextResponse.json({ error: _auth.error }, { status: _auth.status });
   }
-  const { profile } = _auth;
-
   const { searchParams } = new URL(request.url);
   const id = searchParams.get('id');
 
@@ -330,32 +321,25 @@ export async function DELETE(
     return NextResponse.json({ error: 'Config ID is required' }, { status: 400 });
   }
 
-  const adminClient = createServiceRoleClient();
+  const { data: rpcResult, error: rpcError } = await supabase.rpc('delete_sso_config', {
+    p_config_id: id,
+  });
 
-  // Verify ownership
-  const { data: existing } = await adminClient
-    .from('tenant_sso_configs')
-    .select('id')
-    .eq('id', id)
-    .eq('tenant_id', profile.tenant_id)
-    .single();
-
-  if (!existing) {
-    return NextResponse.json({ error: 'SSO config not found' }, { status: 404 });
-  }
-
-  const { error: deleteError } = await adminClient
-    .from('tenant_sso_configs')
-    .delete()
-    .eq('id', id)
-    .eq('tenant_id', profile.tenant_id);
-
-  if (deleteError) {
-    console.error('sso delete error:', deleteError.message);
+  if (rpcError) {
+    if (rpcError.code === '22P02') {
+      return NextResponse.json({ error: 'SSO config not found' }, { status: 404 });
+    }
+    console.error('sso delete error:', rpcError.message);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 
-  await adminClient.from('audit_logs').insert({ tenant_id: profile.tenant_id, user_id: _auth.user.id, action: 'sso_config_delete', resource_type: 'tenant_sso_configs', resource_id: id, changes: {} });
+  const stored = rpcResult as { error?: string } | null;
+  if (stored?.error) {
+    const status = stored.error === 'forbidden' ? 403
+      : /not found/i.test(stored.error) ? 404
+      : 400;
+    return NextResponse.json({ error: stored.error }, { status });
+  }
 
   return NextResponse.json({ success: true });
 }
