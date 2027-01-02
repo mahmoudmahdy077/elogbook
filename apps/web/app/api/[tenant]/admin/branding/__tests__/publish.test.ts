@@ -1,7 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// T22: theme publication validates against platform ceilings, archives a
-// revision for revert, and republishes prior revisions on request.
+// T22 / S1-L37: theme publication validates against platform ceilings and
+// publishes through the atomic `publish_tenant_branding` RPC (update, revision
+// archive and audit row in one transaction). The route no longer writes to
+// tenants, tenant_theme_revisions or audit_logs through the service-role client.
+
+const mocks = vi.hoisted(() => ({
+  rpc: vi.fn(),
+}));
 
 let planFeatures: Record<string, unknown> | null = { custom_branding: true };
 const serverFrom = vi.fn((table: string) => {
@@ -26,6 +32,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createServerSupabase: vi.fn(async () => ({
     auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'u1' } } })) },
     from: serverFrom,
+    rpc: mocks.rpc,
   })),
 }));
 vi.mock('@/lib/supabase/require-admin', () => ({ requireTenantAdmin: vi.fn() }));
@@ -63,89 +70,86 @@ const ctx = { params: Promise.resolve({ tenant: 'demo' }) };
 function mockAdmin(opts: {
   existing?: Record<string, unknown>;
   revision?: Record<string, unknown> | null;
-  latestVersion?: number | null;
   revisions?: Array<Record<string, unknown>>;
 }) {
-  const calls = { update: [] as unknown[], insertRevision: [] as unknown[], audit: [] as unknown[] };
+  const writes: string[] = [];
   const tenantsSingle = vi.fn(async () => ({ data: { custom_branding: opts.existing ?? {} }, error: null }));
   const tenantsSelectEq = vi.fn(() => ({ single: tenantsSingle }));
-  const tenantsUpdateEq = vi.fn(async () => ({ error: null }));
   const tenantsUpdate = vi.fn(() => {
-    calls.update.push(true);
-    return { eq: tenantsUpdateEq };
+    writes.push('tenants.update');
+    return { eq: vi.fn(async () => ({ error: null })) };
   });
   const revSingle = vi.fn(async () => ({ data: opts.revision ?? null, error: null }));
-  const revLimit = vi.fn(async () => {
-    if (opts.revisions) return { data: opts.revisions, error: null };
-    return opts.latestVersion === null || opts.latestVersion === undefined
-      ? { data: [], error: null }
-      : { data: [{ version: opts.latestVersion }], error: null };
-  });
+  const revLimit = vi.fn(async () => ({ data: opts.revisions ?? [], error: null }));
   const revOrder = vi.fn(() => ({ limit: revLimit }));
-  let revEqCalls = 0;
-  const revEq = vi.fn(() => {
-    revEqCalls += 1;
-    // select->eq->single (revert lookup) and select->eq->order->limit
-    // (latest lookup) share the first eq; serve both continuations.
-    return { single: revSingle, order: revOrder, eq: vi.fn(() => ({ single: revSingle })) };
-  });
-  const revInsertSelect = vi.fn(() => ({
-    single: vi.fn(async () => {
-      calls.insertRevision.push(true);
-      return { data: { id: 'rev-2', version: (opts.latestVersion ?? 0) + 1 }, error: null };
-    }),
+  const revEq = vi.fn(() => ({
+    single: revSingle,
+    order: revOrder,
+    eq: vi.fn(() => ({ single: revSingle })),
   }));
   const revInsert = vi.fn(() => {
-    return { select: revInsertSelect };
+    writes.push('tenant_theme_revisions.insert');
+    return { select: vi.fn(() => ({ single: vi.fn(async () => ({ data: { id: 'x', version: 1 }, error: null })) })) };
   });
-  const auditInsert = vi.fn(async (row: unknown) => {
-    calls.audit.push(row);
+  const auditInsert = vi.fn(async () => {
+    writes.push('audit_logs.insert');
     return { error: null };
   });
   vi.mocked(createServiceRoleClient).mockReturnValue({
     from: vi.fn((table: string) => {
-      if (table === 'tenants') return { select: vi.fn(() => ({ eq: tenantsSelectEq })), update: tenantsUpdate };
+      if (table === 'tenants') {
+        return { select: vi.fn(() => ({ eq: tenantsSelectEq })), update: tenantsUpdate };
+      }
       if (table === 'tenant_theme_revisions') {
         return { select: vi.fn(() => ({ eq: revEq })), insert: revInsert };
       }
       return { insert: auditInsert };
     }),
   } as never);
-  return { calls, tenantsUpdateEq, revEqCalls: () => revEqCalls };
+  return { writes };
 }
 
-describe('POST branding publish (T22)', () => {
+function rpcOk(version = 4, revisionId = 'rev-4') {
+  mocks.rpc.mockResolvedValueOnce({
+    data: { success: true, branding: {}, version, revision_id: revisionId },
+    error: null,
+  });
+}
+
+describe('POST branding publish (T22 / S1-L37)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     planFeatures = { custom_branding: true };
+    mocks.rpc.mockReset();
   });
 
   it('denies non-operators with 403', async () => {
     vi.mocked(requireTenantAdmin).mockResolvedValue(DENIED);
     const res = await POST(postReq({ primary_color: '#007AFF' }), ctx);
     expect(res.status).toBe(403);
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
   it('blocks publishing when the active plan lacks custom_branding (503) and does not write', async () => {
     vi.mocked(requireTenantAdmin).mockResolvedValue(OPERATOR);
     planFeatures = { sso: true };
-    const { calls } = mockAdmin({});
+    const { writes } = mockAdmin({});
     const res = await POST(postReq({ primary_color: '#007AFF' }), ctx);
     expect(res.status).toBe(503);
     const body = await res.json();
     expect(body.error).toMatch(/plan/i);
-    expect(calls.update).toEqual([]);
-    expect(calls.insertRevision).toEqual([]);
-    expect(calls.audit).toEqual([]);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(writes).toEqual([]);
   });
 
   it('blocks publishing when there is no active subscription (503)', async () => {
     vi.mocked(requireTenantAdmin).mockResolvedValue(OPERATOR);
     planFeatures = null;
-    const { calls } = mockAdmin({});
+    const { writes } = mockAdmin({});
     const res = await POST(postReq({ primary_color: '#007AFF' }), ctx);
     expect(res.status).toBe(503);
-    expect(calls.update).toEqual([]);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(writes).toEqual([]);
   });
 
   it('GET is plan-gated too', async () => {
@@ -197,28 +201,49 @@ describe('POST branding publish (T22)', () => {
     expect(body.revisionsUnavailable).toBe(false);
   });
 
-  it('blocks low-contrast themes without touching tenants', async () => {
+  it('blocks low-contrast themes without calling the RPC or touching tenants', async () => {
     vi.mocked(requireTenantAdmin).mockResolvedValue(OPERATOR);
-    const { calls } = mockAdmin({});
+    const { writes } = mockAdmin({});
     const res = await POST(postReq({ primary_color: '#EEEEEE' }), ctx);
     expect(res.status).toBe(400);
     const body = await res.json();
     expect(JSON.stringify(body)).toMatch(/contrast/i);
-    expect(calls.update).toEqual([]);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(writes).toEqual([]);
   });
 
-  it('publishes valid themes with revision archive and audit', async () => {
+  it('publishes valid themes through the atomic RPC and never writes via service role', async () => {
     vi.mocked(requireTenantAdmin).mockResolvedValue(OPERATOR);
-    const { calls } = mockAdmin({ existing: {}, latestVersion: 3 });
+    const { writes } = mockAdmin({ existing: {} });
+    rpcOk(4, 'rev-4');
     const res = await POST(postReq({ primary_color: '#007AFF' }), ctx);
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.success).toBe(true);
     expect(body.version).toBe(4);
+    expect(body.revision_id).toBe('rev-4');
     expect(body.branding.primary_color).toBe('#007AFF');
-    expect(calls.update.length).toBe(1);
-    expect(calls.insertRevision.length).toBe(1);
-    expect(calls.audit.length).toBe(1);
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    expect(mocks.rpc).toHaveBeenCalledWith('publish_tenant_branding', {
+      p_config: { primary_color: '#007AFF' },
+      p_revert: false,
+    });
+    expect(writes).toEqual([]);
+  });
+
+  it('normalizes the merged config before the atomic publish', async () => {
+    vi.mocked(requireTenantAdmin).mockResolvedValue(OPERATOR);
+    mockAdmin({ existing: { logo_url: 'https://cdn.example.com/logo.png', institution_name: 'Old' } });
+    rpcOk(2, 'rev-2');
+    const res = await POST(postReq({ primary_color: ' #007AFF ', footer_text: '  Demo  ' }), ctx);
+    expect(res.status).toBe(200);
+    expect(mocks.rpc).toHaveBeenCalledWith('publish_tenant_branding', {
+      p_config: {
+        primary_color: '#007AFF',
+        footer_text: 'Demo',
+      },
+      p_revert: false,
+    });
   });
 
   it('rejects disallowed keys', async () => {
@@ -226,27 +251,79 @@ describe('POST branding publish (T22)', () => {
     mockAdmin({});
     const res = await POST(postReq({ primary_color: '#007AFF', custom_css: 'x' }), ctx);
     expect(res.status).toBe(400);
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
-  it('reverts by republishing a prior revision as a new version', async () => {
+  it('reverts by republishing a prior revision as a new version with p_revert true', async () => {
     vi.mocked(requireTenantAdmin).mockResolvedValue(OPERATOR);
-    const { calls } = mockAdmin({
+    mockAdmin({
       existing: { primary_color: '#0A84FF' },
       revision: { config: { primary_color: '#007AFF' } },
-      latestVersion: 5,
     });
+    rpcOk(6, 'rev-6');
     const res = await POST(postReq({ revert_revision_id: 'rev-1' }), ctx);
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.branding.primary_color).toBe('#007AFF');
     expect(body.version).toBe(6);
-    expect(calls.update.length).toBe(1);
+    expect(mocks.rpc).toHaveBeenCalledWith('publish_tenant_branding', {
+      p_config: { primary_color: '#007AFF' },
+      p_revert: true,
+    });
   });
 
   it('returns 404 for unknown revision ids', async () => {
     vi.mocked(requireTenantAdmin).mockResolvedValue(OPERATOR);
-    mockAdmin({ revision: null, latestVersion: null });
+    mockAdmin({ revision: null });
     const res = await POST(postReq({ revert_revision_id: 'nope' }), ctx);
     expect(res.status).toBe(404);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it('maps RPC forbidden to 403', async () => {
+    vi.mocked(requireTenantAdmin).mockResolvedValue(OPERATOR);
+    mockAdmin({});
+    mocks.rpc.mockResolvedValueOnce({ data: { error: 'forbidden' }, error: null });
+    const res = await POST(postReq({ primary_color: '#007AFF' }), ctx);
+    expect(res.status).toBe(403);
+  });
+
+  it('maps RPC plan-gate error to 503', async () => {
+    vi.mocked(requireTenantAdmin).mockResolvedValue(OPERATOR);
+    mockAdmin({});
+    mocks.rpc.mockResolvedValueOnce({
+      data: { error: 'Custom branding is not available on your plan' },
+      error: null,
+    });
+    const res = await POST(postReq({ primary_color: '#007AFF' }), ctx);
+    expect(res.status).toBe(503);
+    const body = await res.json();
+    expect(body.error).toMatch(/plan/i);
+  });
+
+  it('maps RPC validation errors to 400 with the database message', async () => {
+    vi.mocked(requireTenantAdmin).mockResolvedValue(OPERATOR);
+    mockAdmin({});
+    mocks.rpc.mockResolvedValueOnce({
+      data: { error: 'density must be compact or comfortable' },
+      error: null,
+    });
+    const res = await POST(postReq({ primary_color: '#007AFF' }), ctx);
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.error).toBe('density must be compact or comfortable');
+  });
+
+  it('returns 500 when the RPC fails or returns no published version', async () => {
+    vi.mocked(requireTenantAdmin).mockResolvedValue(OPERATOR);
+    mockAdmin({});
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: 'boom' } });
+    expect((await POST(postReq({ primary_color: '#007AFF' }), ctx)).status).toBe(500);
+
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: null });
+    expect((await POST(postReq({ primary_color: '#007AFF' }), ctx)).status).toBe(500);
+
+    mocks.rpc.mockResolvedValueOnce({ data: { success: true }, error: null });
+    expect((await POST(postReq({ primary_color: '#007AFF' }), ctx)).status).toBe(500);
   });
 });
