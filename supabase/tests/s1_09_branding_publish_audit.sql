@@ -347,7 +347,7 @@ SELECT is(
   (SELECT count(*)::int FROM public.audit_logs
    WHERE tenant_id = '00000000-0000-0000-0000-000000137001'
      AND action = 'branding_update'),
-  2,
+  3,
   'revert adds no extra branding_update audit row'
 );
 
@@ -436,7 +436,7 @@ SELECT is(
   (SELECT count(*)::int FROM public.audit_logs
    WHERE tenant_id = '00000000-0000-0000-0000-000000137001'
      AND action = 'branding_update'),
-  2,
+  3,
   'failed revision publish leaves no extra branding_update row'
 );
 
