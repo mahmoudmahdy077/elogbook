@@ -1,5 +1,12 @@
 # E-Logbook Ultimate Production-Ready Upgrade Plan v2
 
+> **Status (2027-01-02, cron):** No implementable work. Queue unchanged: 48/55 (and 46's
+> EAS-auth residual) still blocked — `gh auth status` unauthenticated (re-verified this
+> cycle), no `eas` CLI/auth, Sentry project external. Synced main to `baf21cc` (swarm PR
+> #173: S1-L36 SSO config audit). Pipeline green on merged tree: tsc clean (shared/web/mobile,
+> no `.next` purge needed), suites: web 171 files/1283+1 skipped, mobile 62 files/443 — all
+> pass. Swarm track (#149–#173) continues; cron stays off the queue until 48/55 premises clear.
+
 > **Status (2027-01-01, cron):** No implementable work. Queue unchanged: 48/55 (and 46's
 > EAS-auth residual) still blocked — `gh auth status` unauthenticated (re-run this cycle),
 > no `eas` CLI/auth, Sentry project external. Synced main to `90114c6` (swarm PRs #171–#172:
