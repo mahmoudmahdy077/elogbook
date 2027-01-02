@@ -84,7 +84,6 @@ export async function POST(
   const auth = await requireTenantAdmin(supabase, tenantSlug, ['director', 'institution_admin', 'admin']);
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const profile = auth.profile;
-  const user = auth.user;
 
   // Plan gate: custom branding is an Institution Enterprise feature.
   if (!(await hasBrandingEntitlement(supabase, profile.tenant_id))) {
@@ -182,43 +181,47 @@ export async function POST(
     return NextResponse.json({ error: policy.errors.join('; ') }, { status: 400 });
   }
 
-  const { error } = await adminClient.from('tenants').update({ custom_branding: next }).eq('id', profile.tenant_id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
-  // Archive the published version for revert (best-effort sequence).
-  const { data: latest } = await adminClient
-    .from('tenant_theme_revisions')
-    .select('version')
-    .eq('tenant_id', profile.tenant_id)
-    .order('version', { ascending: false })
-    .limit(1);
-  const latestVersion = (Array.isArray(latest) ? latest[0]?.version : null) as number | null;
-  const { data: archived, error: archiveError } = await adminClient
-    .from('tenant_theme_revisions')
-    .insert({
-      tenant_id: profile.tenant_id,
-      version: (typeof latestVersion === 'number' ? latestVersion : 0) + 1,
-      config: next,
-      status: 'published',
-      created_by: user.id,
-    })
-    .select('id, version')
-    .single();
-
-  await adminClient.from('audit_logs').insert({
-    tenant_id: profile.tenant_id,
-    user_id: user.id,
-    action: revertConfig ? 'branding_revert' : 'branding_update',
-    resource_type: 'tenant',
-    resource_id: profile.tenant_id,
-    changes: next,
+  // S1-L37: publish, revision archive and the audit row commit atomically
+  // through a SECURITY DEFINER RPC that re-checks live authority, plan
+  // entitlement and config shape from auth.uid() under a tenant row lock.
+  const { data: rpcResult, error: rpcError } = await supabase.rpc('publish_tenant_branding', {
+    p_config: next,
+    p_revert: Boolean(revertConfig),
   });
+
+  if (rpcError) {
+    console.error('branding publish error:', rpcError.message);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+
+  const published = rpcResult as {
+    error?: string;
+    success?: boolean;
+    branding?: Record<string, unknown>;
+    version?: number;
+    revision_id?: string;
+  } | null;
+
+  if (published?.error) {
+    if (published.error === 'forbidden') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+    if (published.error === PLAN_GATE_ERROR) {
+      return NextResponse.json({ error: PLAN_GATE_ERROR }, { status: 503 });
+    }
+    return NextResponse.json({ error: published.error }, { status: 400 });
+  }
+
+  if (!published?.success || typeof published.version !== 'number') {
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
 
   return NextResponse.json({
     success: true,
     branding: next,
-    version: (archived as { version?: number } | null)?.version ?? null,
-    warnings: [...policy.warnings, ...(archiveError ? ['revision archive failed'] : [])],
+    version: published.version,
+    revision_id: published.revision_id ?? null,
+    warnings: policy.warnings,
   });
 }
 
